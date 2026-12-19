@@ -4,10 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.graphics.drawable.Drawable;
+import androidx.core.splashscreen.SplashScreen;
 import android.net.Uri;
 import android.database.ContentObserver;
 import android.database.Cursor;
@@ -17,13 +15,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
-import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsetsController;
-import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.window.SplashScreen;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -31,8 +26,6 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
@@ -54,11 +47,6 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private ContentObserver screenshotObserver;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private FrameLayout rootView;
-    private FrameLayout splashView;
-    private ImageView splashLogo;
-    private boolean splashFinished = false;
     private long splashStartMs = 0;
     private static final long SPLASH_MIN_MS = 3000;
     private static final long SPLASH_MAX_MS = 6000;
@@ -74,16 +62,24 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         splashStartMs = SystemClock.elapsedRealtime();
-        // Android 12+: giữ màn chờ hệ thống (logo NTTL) tới khi đủ thời gian + trang đã tải xong
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) keepSystemSplash();
+        // Màn hình mở đầu NTTL STUDIO kiểu Unity (AndroidX SplashScreen, chạy mọi Android):
+        // giữ logo trên màn hình trắng khoảng 3 giây và tới khi trang đã tải xong, rồi mờ dần đi
+        SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
+        splashScreen.setKeepOnScreenCondition(() -> {
+            long waited = SystemClock.elapsedRealtime() - splashStartMs;
+            return waited < SPLASH_MIN_MS || (!pageLoaded && waited < SPLASH_MAX_MS);
+        });
+        splashScreen.setOnExitAnimationListener(viewProvider -> {
+            applyBarColorsForSplash(false);
+            viewProvider.getView().animate().alpha(0f).setDuration(500)
+                    .withEndAction(viewProvider::remove).start();
+        });
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();
         // Chống chụp màn hình & quay màn hình: nội dung app sẽ trắng khi bị chụp/quay
         // Chống chụp màn hình & quay màn hình: mọi ảnh chụp đều trắng xoá (FLAG_SECURE)
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
-        // Trước Android 12: dựng lớp phủ logo mở đầu kiểu Unity (sẽ phủ lên WebView ở dưới)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) buildSplashOverlay();
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#4f46e5"));
@@ -165,23 +161,9 @@ public class MainActivity extends Activity {
 
         registerScreenshotObserver();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Gắn WebView ngay từ đầu để nó tải + vẽ xong phía dưới màn chờ hệ thống,
-            // tránh cảnh vừa vào app thì trang/image chưa kịp vẽ (màn hình trống loé lên)
-            setContentView(webView);
-        } else {
-            // Lớp logo phủ lên trên WebView đã gắn sẵn: WebView vẽ xong bên dưới rồi lớp phủ mờ dần đi
-            rootView = new FrameLayout(this);
-            rootView.addView(webView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            rootView.addView(splashView, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            setContentView(rootView);
-            applyBarColorsForSplash(true);
-            if (splashLogo != null) {
-                splashLogo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(700).start();
-            }
-        }
+        // Gắn WebView ngay từ đầu để nó tải + vẽ xong phía dưới màn splash:
+        // logo mờ dần đi là thấy ngay trang đầy đủ, không còn cảnh mới vào app mà hình chưa load
+        setContentView(webView);
         // Vẫn LUÔN loadUrl kể cả khi khôi phục từ tiến trình bị giết, tránh màn hình trắng
         // (savedInstanceState không null nhưng WebView vừa tạo đang trống).
         webView.loadUrl(APP_URL);
@@ -203,79 +185,6 @@ public class MainActivity extends Activity {
             View decor = window.getDecorView();
             int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~lightFlags) | (splash ? lightFlags : 0));
-        }
-    }
-
-    /**
-     * Android 12+: giữ màn chờ hệ thống hiện logo NTTL STUDIO trên nền trắng cho đủ lâu
-     * (và tới khi trang trong WebView đã tải xong), rồi mờ dần để lộ WebView đã vẽ sẵn bên dưới.
-     */
-    private void keepSystemSplash() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        SplashScreen splashScreen = getSplashScreen();
-        splashScreen.setKeepOnScreenCondition(() -> {
-            long waited = SystemClock.elapsedRealtime() - splashStartMs;
-            return waited < SPLASH_MIN_MS || (!pageLoaded && waited < SPLASH_MAX_MS);
-        });
-        splashScreen.setOnExitAnimationListener(viewProvider -> {
-            applyBarColorsForSplash(false);
-            splashFinished = true;
-            viewProvider.getView().animate().alpha(0f).setDuration(500)
-                    .withEndAction(viewProvider::remove).start();
-        });
-    }
-
-    /**
-     * Trước Android 12: dựng lớp phủ logo mở đầu kiểu Unity.
-     * Bitmap được giải mã ngay tại đây (trước khung hình đầu tiên) để logo không hiện trễ/nửa chừng.
-     */
-    private void buildSplashOverlay() {
-        splashView = new FrameLayout(this);
-        splashView.setBackgroundColor(Color.WHITE);
-        splashLogo = new ImageView(this);
-        Bitmap logoBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.nttl_splash_logo);
-        if (logoBitmap != null) {
-            splashLogo.setImageBitmap(logoBitmap);
-        } else {
-            splashLogo.setImageResource(R.drawable.nttl_splash_logo);
-        }
-        splashLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        splashLogo.setContentDescription("NTTL STUDIO");
-        splashLogo.setAlpha(0f);
-        splashLogo.setScaleX(0.94f);
-        splashLogo.setScaleY(0.94f);
-        Drawable d = splashLogo.getDrawable();
-        float density = getResources().getDisplayMetrics().density;
-        int logoW = Math.round(300 * density);
-        int logoH = logoW;
-        if (logoBitmap != null && logoBitmap.getWidth() > 0) {
-            logoH = Math.round(logoW * ((float) logoBitmap.getHeight() / (float) logoBitmap.getWidth()));
-        } else if (d != null && d.getIntrinsicWidth() > 0 && d.getIntrinsicHeight() > 0) {
-            logoH = Math.round(logoW * ((float) d.getIntrinsicHeight() / (float) d.getIntrinsicWidth()));
-        }
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(logoW, logoH);
-        lp.gravity = Gravity.CENTER;
-        splashLogo.setLayoutParams(lp);
-        splashView.addView(splashLogo);
-        mainHandler.postDelayed(this::maybeFinishSplash, SPLASH_MIN_MS);
-    }
-
-    private void maybeFinishSplash() {
-        if (splashFinished || isFinishing() || isDestroyed()) return;
-        long waited = SystemClock.elapsedRealtime() - splashStartMs;
-        if (!pageLoaded && waited < SPLASH_MAX_MS) {
-            mainHandler.postDelayed(this::maybeFinishSplash, 250);
-            return;
-        }
-        splashFinished = true;
-        if (splashView != null) {
-            // Mờ cả lớp phủ (nền trắng + logo) để lộ WebView đã vẽ xong bên dưới, không còn cảnh trống loé lên
-            splashView.animate().alpha(0f).setDuration(550).withEndAction(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                applyBarColorsForSplash(false);
-                if (rootView != null && splashView != null) rootView.removeView(splashView);
-                splashView = null;
-            }).start();
         }
     }
 
@@ -374,7 +283,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        mainHandler.removeCallbacksAndMessages(null);
         if (screenshotObserver != null) {
             try { getContentResolver().unregisterContentObserver(screenshotObserver); } catch (Exception ignored) {}
             screenshotObserver = null;

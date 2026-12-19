@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ChatX" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#ffffff</item>
-        <item name="android:statusBarColor">#ffffff</item>
-        <item name="android:navigationBarColor">#ffffff</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#4f46e5</item>
+        <item name="android:statusBarColor">#4f46e5</item>
+        <item name="android:navigationBarColor">#1b1c2b</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <!-- Màn hình mở đầu AndroidX: logo NTTL STUDIO trên nền trắng, rồi chuyển sang Theme.ChatX -->
+    <style name="Theme.ChatX.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/nttl_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.ChatX</item>
     </style>
 </resources>
