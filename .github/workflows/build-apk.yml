@@ -61,3 +61,19 @@ jobs:
           name: ChatX-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          APK=android-app/app/build/outputs/apk/debug/app-debug.apk
+          TAG=android-v1.0
+          cp "$APK" ChatX.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ChatX.apk --clobber
+            gh release edit "$TAG" --title "ChatX Android APK v1.0 (mới nhất)"
+          else
+            gh release create "$TAG" ChatX.apk --title "ChatX Android APK v1.0" --notes "ChatX ban Android: dang nhap khong mat khau, chi can nhap ten. App bi mat an danh - go app la mat het du lieu (allowBackup=false, khong co quyen INTERNET). Tai ChatX.apk ben duoi, mo file de cai dat."
+          fi
+          ls -lh ChatX.apk
