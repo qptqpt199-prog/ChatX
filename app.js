@@ -1,0 +1,860 @@
+/* ChatX - chat qua mạng (BroadcastChannel giữa các tab) + lưu dữ liệu trên máy khách (localStorage) */
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
+function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
+const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
+
+const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', session:'chatx_session' };
+const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
+const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
+
+/* ---------- Danh bạ demo (bot trả lời tự động) ---------- */
+const BOTS = [
+  { id:'bot_linh', name:'Trần Linh Anh', username:'linhanh', color:'#db2777', bio:'Yêu nhạc và cà phê ☕', isBot:true, online:true },
+  { id:'bot_tuan', name:'Phạm Tuấn Anh', username:'tuananh', color:'#0284c7', bio:'Code cả ngày, cũng vui 😄', isBot:true, online:true },
+  { id:'bot_mai',  name:'Mai Phương',    username:'maiphuong', color:'#ea580c', bio:'Thích chụp ảnh 📸', isBot:true, online:false },
+  { id:'bot_huy',  name:'Vũ Đức Huy',    username:'duchuy', color:'#059669', bio:'Đá bóng cuối tuần ⚽', isBot:true, online:true },
+  { id:'bot_vy',   name:'Khánh Vy',      username:'khanhvy', color:'#9333ea', bio:'Team trà sữa 🧋', isBot:true, online:false },
+];
+const BOT_REPLIES = [
+  'Ừ ừ, đúng đó 😄 Bạn kể tiếp đi, mình đang nghe nè.',
+  'Haha hay quá! Vậy mà mình không nghĩ ra 😂',
+  'Ok bạn nhé, để mình xem lại rồi báo lại nha.',
+  'Thật không đó? Kể mình nghe chi tiết với 👀',
+  'Nghe hợp lý ghê. Cuối tuần này mình gặp nhau nói rõ hơn nha?',
+  'Đúng ý mình luôn á! Bạn lúc nào cũng hiểu mình 😊',
+  'Để mình gửi bạn xem sau nhé, giờ mình hơi bận xíu nhưng vẫn đọc được tin của bạn đó 💬',
+  'Hay đó! Mà này, bạn có mở thêm tab đăng nhập tài khoản khác để chat thật với mình không? Fun lắm đó 😄',
+];
+function botReply(peer, text){
+  const t = String(text||'').toLowerCase();
+  if (/(chào|hello|hi\b|alo)/.test(t)) return 'Chào bạn nè 👋 Rất vui được nói chuyện với bạn! Hôm nay của bạn thế nào?';
+  if (/(khỏe|khoẻ|how are you|đang làm|lam gi)/.test(t)) return 'Mình vẫn ổn nè, cảm ơn bạn hỏi 😊 Còn bạn thì sao, hôm nay có gì vui không?';
+  if (/(cảm ơn|cam on|thank)/.test(t)) return 'Không có chi đâu nè 🥰 Bạn cần gì cứ nhắn mình nhé!';
+  if (/(tạm biệt|tam biet|bye|ngủ ngon)/.test(t)) return 'Tạm biệt bạn nha 👋 Nhớ nhắn mình khi rảnh nhé!';
+  if (/(ăn chưa|an chua|ăn cơm)/.test(t)) return 'Mình ăn rồi nè 🍚 Bạn ăn chưa đó? Đừng bỏ bữa nha!';
+  if (/(ảnh|hình|photo|gửi.*hình)/.test(t)) return 'Ảnh đẹp quá nè 📸 Cảm ơn bạn đã chia sẻ!';
+  if (/(😂|😄|haha|hehe)/.test(t)) return '😂😂 Đúng kiểu bạn luôn á';
+  if (t.trim().endsWith('?')) return 'Câu hỏi hay đó 🤔 Theo mình thì... thử làm luôn xem sao, sai thì mình sửa tiếp. Bạn nghĩ sao?';
+  const n = (allMessages[convKey(me.id, peer.id)]||[]).length;
+  return BOT_REPLIES[n % BOT_REPLIES.length];
+}
+
+/* ---------- State ---------- */
+let me = null;
+let users = loadJSON(K.users, []);
+let allMessages = loadJSON(K.msgs, {});
+let readMap = loadJSON(K.read, {});
+let activePeerId = null;
+let replyToMsg = null;
+let searchQuery = '';
+let editColor = null;
+let typingUntil = {};              // peerId -> timestamp
+let realLastSeen = {};             // userId -> timestamp (presence qua BroadcastChannel)
+let bc = null;
+try { bc = new BroadcastChannel('chatx_channel_v1'); } catch(e){ bc = null; }
+let mediaRecorder = null, recChunks = [], recording = false;
+let callTimer = null, callSec = 0;
+
+const convKey = (a,b) => [a,b].sort().join('__');
+const contactById = id => [...BOTS, ...users].find(u => u.id === id);
+const isOnline = c => {
+  if (!c) return false;
+  if (c.isBot) return !!c.online;
+  if (c.id === me?.id) return true;
+  const last = realLastSeen[c.id];
+  return last ? (Date.now() - last < 12000) : false;
+};
+const visibleMsgs = (peerId) => (allMessages[convKey(me.id, peerId)] || []).filter(m => !(m.deletedFor||[]).includes(me.id));
+const lastReadTs = (peerId) => (readMap[me.id] || {})[convKey(me.id, peerId)] || 0;
+function unreadCount(peerId){
+  const ts = lastReadTs(peerId);
+  return visibleMsgs(peerId).filter(m => m.senderId !== me.id && m.time > ts).length;
+}
+function markRead(peerId){
+  readMap[me.id] = readMap[me.id] || {};
+  readMap[me.id][convKey(me.id, peerId)] = Date.now();
+  saveJSON(K.read, readMap);
+  bc?.postMessage({ type:'read', from:me.id, to:peerId });
+}
+function markMyMsgsSeen(peerId){
+  const arr = allMessages[convKey(me.id, peerId)] || [];
+  arr.forEach(m => { if (m.senderId === me.id) m.status = 'seen'; });
+  saveJSON(K.msgs, allMessages);
+  bc?.postMessage({ type:'read', from:me.id, to:peerId });
+}
+
+/* ---------- Toast & âm thanh ---------- */
+function toast(msg, ms=3200){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=> t.remove(), ms);
+}
+function ding(){
+  try{
+    const ctx = ding._ctx || (ding._ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .25);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .25);
+  }catch(e){}
+}
+
+/* ---------- Thời gian ---------- */
+function fmtTime(ts){
+  const d = new Date(ts), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const y = new Date(now); y.setDate(now.getDate()-1);
+  const hm = d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+  if (sameDay) return hm;
+  if (d.toDateString() === y.toDateString()) return 'Hôm qua ' + hm;
+  return d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}) + ' ' + hm;
+}
+function dayLabel(ts){
+  const d = new Date(ts), now = new Date();
+  if (d.toDateString() === now.toDateString()) return 'Hôm nay';
+  const y = new Date(now); y.setDate(now.getDate()-1);
+  if (d.toDateString() === y.toDateString()) return 'Hôm qua';
+  return d.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+}
+
+/* ---------- Seed dữ liệu ---------- */
+function ensureDemoUser(){
+  if (!users.find(u => u.username === 'demo')){
+    users.push({ id:'u_demo', name:'Nguyễn Văn An', username:'demo', pass:hashPass('123456'),
+      color:COLORS[0], bio:'Tài khoản demo — đổi tên trong Trang cá nhân nhé!', created:Date.now() });
+    saveJSON(K.users, users);
+  }
+}
+function seedBotChats(userId){
+  const seededKey = 'chatx_seeded_' + userId;
+  if (localStorage.getItem(seededKey)) return;
+  const h = 3600e3, now = Date.now();
+  const seed = {
+    bot_linh: [
+      { senderId:'bot_linh', text:'Chào bạn 👋 Mình là Linh Anh nè!', time:now-26*h },
+      { senderId:'u_demo',   text:'Chào Linh! Bạn khỏe không?', time:now-25*h },
+      { senderId:'bot_linh', text:'Mình khỏe re 😊 Bạn có thấy app này không? Nhắn tin qua lại được luôn đó, mà còn lưu trên máy mình nữa.', time:now-25*h },
+      { senderId:'u_demo',   text:'Hay quá, thử gửi ảnh với emoji luôn nè 😄', time:now-24*h },
+      { senderId:'bot_linh', text:'Đúng rồi đó! Gửi ảnh bằng nút 🖼️ ở khung chat. À mà bạn thử mở thêm một tab, đăng nhập tài khoản khác rồi nhắn qua lại xem — tin sẽ hiện tức thì như chat thật luôn á ⚡', time:now-24*h },
+    ],
+    bot_tuan: [
+      { senderId:'bot_tuan', text:'Ê bạn ơi, tối nay đá bóng không? ⚽', time:now-5*h },
+      { senderId:'bot_tuan', text:'Nhớ mang giày thể thao nha', time:now-5*h },
+    ],
+    bot_mai: [
+      { senderId:'bot_mai', text:'Mình vừa chụp được bộ ảnh đẹp lắm 📸', time:now-50*h },
+      { senderId:'u_demo',   text:'Gửi mình xem với!', time:now-49*h },
+      { senderId:'bot_mai',  text:'Để mình sửa xong đã nha, tối gửi choa 💅', time:now-49*h },
+    ],
+    bot_huy: [
+      { senderId:'bot_huy', text:'Cuối tuần này off team nè mọi người', time:now-72*h },
+    ],
+    bot_vy: [
+      { senderId:'bot_vy', text:'Trà sữa mới ngon lắm luôn á 🧋 Bạn thử chưa?', time:now-2*h },
+    ],
+  };
+  Object.entries(seed).forEach(([botId, arr]) => {
+    const k = convKey(userId, botId);
+    if (!allMessages[k]) allMessages[k] = [];
+    arr.forEach(m => allMessages[k].push({ id:uid(), type:'text', status:'seen', reactions:{}, deletedFor:[], ...m }));
+  });
+  // Người mới đăng ký (không phải demo) cũng có lịch sử chào
+  if (userId !== 'u_demo'){
+    const k = convKey(userId, 'bot_linh');
+    allMessages[k] = allMessages[k] || [];
+    allMessages[k].push({ id:uid(), type:'text', senderId:'bot_linh', status:'seen', reactions:{}, deletedFor:[],
+      text:'Chào mừng bạn đến với ChatX 🎉 Mình là Linh Anh. Cứ nhắn thử đi, mình trả lời ngay nè!', time:Date.now()-1000 });
+  }
+  saveJSON(K.msgs, allMessages);
+  localStorage.setItem(seededKey, '1');
+}
+
+/* ---------- AUTH ---------- */
+function showAuthTab(login){
+  $('#loginForm').classList.toggle('hidden', !login);
+  $('#registerForm').classList.toggle('hidden', login);
+  $('#tabLogin').classList.toggle('active', login);
+  $('#tabRegister').classList.toggle('active', !login);
+  $('#loginErr').textContent = ''; $('#regErr').textContent = '';
+}
+$('#tabLogin').onclick = () => showAuthTab(true);
+$('#tabRegister').onclick = () => showAuthTab(false);
+$$('.eye').forEach(b => b.onclick = () => {
+  const inp = document.getElementById(b.dataset.eye);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+});
+
+$('#loginForm').onsubmit = e => {
+  e.preventDefault();
+  const un = $('#loginUsername').value.trim().toLowerCase();
+  const pw = $('#loginPassword').value;
+  const u = users.find(x => x.username.toLowerCase() === un);
+  if (!u || u.pass !== hashPass(pw)){ $('#loginErr').textContent = 'Sai tên đăng nhập hoặc mật khẩu.'; return; }
+  localStorage.setItem(K.session, u.id);
+  enterApp(u);
+};
+$('#demoLoginBtn').onclick = () => {
+  const u = users.find(x => x.username === 'demo');
+  localStorage.setItem(K.session, u.id);
+  enterApp(u);
+};
+$('#registerForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('#regName').value.trim();
+  const un = $('#regUsername').value.trim().toLowerCase();
+  const pw = $('#regPassword').value;
+  const err = $('#regErr');
+  if (name.length < 2) return err.textContent = 'Hãy nhập họ tên của bạn.';
+  if (!/^[a-z0-9_.]{3,}$/.test(un)) return err.textContent = 'Tên đăng nhập: ít nhất 3 ký tự, chỉ gồm chữ thường, số, dấu . và _.';
+  if (pw.length < 6) return err.textContent = 'Mật khẩu phải có ít nhất 6 ký tự.';
+  if (users.some(x => x.username.toLowerCase() === un) || BOTS.some(x => x.username === un)) return err.textContent = 'Tên đăng nhập này đã có người dùng rồi.';
+  const u = { id:'u_' + uid(), name, username:un, pass:hashPass(pw), color:COLORS[Math.floor(Math.random()*COLORS.length)], bio:$('#regBio').value.trim(), created:Date.now() };
+  users.push(u); saveJSON(K.users, users);
+  localStorage.setItem(K.session, u.id);
+  err.textContent = '';
+  enterApp(u);
+  toast('🎉 Tạo tài khoản thành công! Chào ' + name);
+};
+
+/* ---------- Vào app ---------- */
+function applyTheme(){
+  const t = localStorage.getItem('chatx_theme_' + me.id) || 'light';
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+  $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+}
+function enterApp(user){
+  me = user;
+  users = loadJSON(K.users, users);
+  me = users.find(u => u.id === user.id) || user;
+  allMessages = loadJSON(K.msgs, allMessages);
+  readMap = loadJSON(K.read, readMap);
+  seedBotChats(me.id);
+  applyTheme();
+  $('#authScreen').classList.add('hidden');
+  $('#appScreen').classList.remove('hidden');
+  renderMe(); renderChatList(); renderOnlineRow();
+  broadcastPresence();
+  setInterval(broadcastPresence, 4000);
+  toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
+}
+function renderMe(){
+  const av = $('#meAvatar');
+  av.textContent = initials(me.name); av.style.background = me.color;
+  $('#meName').textContent = me.name;
+  $('#editAvatar').textContent = initials(me.name); $('#editAvatar').style.background = me.color;
+}
+function logout(){
+  localStorage.removeItem(K.session);
+  location.reload();
+}
+$('#logoutBtn').onclick = logout;
+$('#logoutBtn2').onclick = logout;
+$('#themeBtn').onclick = () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  if (dark) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = 'dark';
+  localStorage.setItem('chatx_theme_' + me.id, dark ? 'light' : 'dark');
+  $('#themeBtn').textContent = dark ? '🌙' : '☀️';
+};
+
+/* ---------- Danh sách chat ---------- */
+function allContacts(){
+  return [...BOTS, ...users.filter(u => u.id !== me.id).map(u => ({...u, isBot:false}))];
+}
+function renderOnlineRow(){
+  const row = $('#onlineRow'); row.innerHTML = '';
+  const list = allContacts().filter(isOnline);
+  if (!list.length){ row.innerHTML = '<span style="font-size:12px;color:var(--muted)">Không ai đang online lúc này</span>'; return; }
+  list.forEach(c => {
+    const d = document.createElement('button');
+    d.className = 'online-item';
+    d.innerHTML = `<span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot on"></span></span><span>${esc(c.name.split(' ').pop())}</span>`;
+    d.onclick = () => openConversation(c.id);
+    row.appendChild(d);
+  });
+}
+function lastMsgPreview(m){
+  if (!m) return 'Chưa có tin nhắn — bắt đầu chat nào!';
+  if (m.recalled) return 'Tin nhắn đã thu hồi';
+  if (m.type === 'image') return '📷 Hình ảnh';
+  if (m.type === 'audio') return '🎙️ Tin nhắn thoại';
+  return m.text;
+}
+function renderChatList(){
+  if (!me) return;
+  const listEl = $('#chatList'); listEl.innerHTML = '';
+  const q = searchQuery.trim().toLowerCase();
+  let contacts = allContacts().map(c => {
+    const msgs = visibleMsgs(c.id);
+    const last = msgs[msgs.length-1] || null;
+    return { c, last, unread: unreadCount(c.id) };
+  });
+  if (q){
+    contacts = contacts.filter(({c,last}) =>
+      c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q) ||
+      (last && last.text && last.text.toLowerCase().includes(q)));
+  }
+  contacts.sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
+  if (!contacts.length){
+    listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Không tìm thấy ai. Hãy tạo thêm tài khoản ở tab khác để chat nhé!</p>';
+    return;
+  }
+  contacts.forEach(({c,last,unread}) => {
+    const item = document.createElement('div');
+    item.className = 'chat-item' + (activePeerId === c.id ? ' active' : '');
+    const prefix = last && last.senderId === me.id ? 'Bạn: ' : '';
+    item.innerHTML = `
+      <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
+      <div class="chat-item-main">
+        <div class="chat-item-name"><b>${esc(c.name)}${c.isBot?' <small style="color:var(--primary)">· bot</small>':''}</b><time>${last?fmtTime(last.time):''}</time></div>
+        <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
+      </div>
+      ${unread?`<span class="unread">${unread}</span>`:''}`;
+    item.onclick = () => openConversation(c.id);
+    listEl.appendChild(item);
+  });
+}
+$('#searchInput').oninput = e => { searchQuery = e.target.value; renderChatList(); };
+
+/* ---------- Mở cuộc trò chuyện ---------- */
+function openConversation(peerId){
+  activePeerId = peerId;
+  replyToMsg = null; updateReplyBar();
+  const c = contactById(peerId);
+  $('#emptyChat').classList.add('hidden');
+  $('#chatView').classList.remove('hidden');
+  $('#appScreen').classList.add('mobile-chat');
+  $('#peerAvatar').textContent = initials(c.name);
+  $('#peerAvatar').style.background = c.color;
+  $('#peerName').textContent = c.name;
+  $('#typingAvatar').textContent = initials(c.name);
+  $('#typingAvatar').style.background = c.color;
+  updatePeerStatus();
+  renderMessages();
+  renderChatList();
+  markRead(peerId);
+  renderChatList();
+  fillInfoPanel();
+  setTimeout(() => $('#msgInput').focus(), 50);
+}
+function updatePeerStatus(){
+  const c = contactById(activePeerId);
+  const el = $('#peerStatus'), dot = $('#peerDot');
+  if (!c) return;
+  const typing = typingUntil[c.id] && typingUntil[c.id] > Date.now();
+  dot.className = 'dot' + (isOnline(c) ? ' on' : '');
+  if (typing){ el.textContent = 'Đang nhập...'; el.className = 'on'; }
+  else if (isOnline(c)){ el.textContent = 'Đang hoạt động'; el.className = 'on'; }
+  else { el.textContent = c.isBot ? 'Ngoại tuyến' : 'Ngoại tuyến'; el.className = ''; }
+  $('#typingRow').classList.toggle('hidden', !(typing && activePeerId === c.id));
+}
+$('#backBtn').onclick = () => {
+  $('#appScreen').classList.remove('mobile-chat');
+  activePeerId = null;
+  $('#chatView').classList.add('hidden');
+  $('#emptyChat').classList.remove('hidden');
+  $('#infoPanel').classList.add('hidden');
+  renderChatList();
+};
+
+/* ---------- Render tin nhắn ---------- */
+function msgById(peerId, id){ return visibleMsgs(peerId).find(m => m.id === id); }
+function renderMessages(){
+  const box = $('#messages');
+  if (!activePeerId) return;
+  const msgs = visibleMsgs(activePeerId);
+  box.innerHTML = '';
+  let lastDay = '';
+  msgs.forEach(m => {
+    const dl = dayLabel(m.time);
+    if (dl !== lastDay){ lastDay = dl; box.innerHTML += `<div class="date-sep">${esc(dl)}</div>`; }
+    const mine = m.senderId === me.id;
+    const peer = contactById(m.senderId);
+    const row = document.createElement('div');
+    row.className = 'msg-row' + (mine ? ' me' : '');
+    row.id = 'msg-' + m.id;
+    let inner = '';
+    if (!mine && peer) inner += `<span class="avatar" style="background:${peer.color}">${initials(peer.name)}</span>`;
+    let bubbleContent;
+    if (m.recalled) bubbleContent = '<i>🚫 Tin nhắn đã thu hồi</i>';
+    else if (m.type === 'image') bubbleContent = `<img src="${m.image}" alt="ảnh">` + (m.text ? `<div style="margin-top:6px">${esc(m.text).replace(/\n/g,'<br>')}</div>` : '');
+    else if (m.type === 'audio') bubbleContent = `<audio controls src="${m.image}"></audio>`;
+    else bubbleContent = esc(m.text).replace(/\n/g,'<br>');
+    const replyHtml = m.replyToId && msgById(activePeerId, m.replyToId) ? (() => {
+      const r = msgById(activePeerId, m.replyToId);
+      return `<div class="reply-quote">${esc(lastMsgPreview(r))}</div>`;
+    })() : '';
+    const myReaction = m.reactions?.[me.id];
+    const anyReaction = Object.values(m.reactions||{})[0];
+    const ticks = mine ? (m.status === 'seen' ? '<span class="seen">✓✓ đã xem</span>' : (isOnline(contactById(activePeerId)) ? '✓✓' : '✓')) : '';
+    inner += `<div class="bubble-wrap">${replyHtml}<div class="bubble" data-msg="${m.id}">${bubbleContent}</div>
+      ${anyReaction ? `<span class="reaction-badge">${esc(anyReaction)}</span>` : ''}
+      <div class="msg-meta"><span>${fmtTime(m.time)}</span>${ticks}</div></div>`;
+    inner += `<div class="msg-actions">
+      <button data-act="react" data-id="${m.id}" title="Thả ❤️">❤️</button>
+      <button data-act="reply" data-id="${m.id}" title="Trả lời">↩️</button>
+      <button data-act="menu" data-id="${m.id}" title="Thêm">⋯</button></div>`;
+    row.innerHTML = inner;
+    if (m.recalled) row.classList.add('msg', 'deleted');
+    box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
+  updatePeerStatus();
+}
+$('#messages').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (btn){
+    const m = msgById(activePeerId, btn.dataset.id);
+    if (!m) return;
+    if (btn.dataset.act === 'react') toggleReaction(m);
+    if (btn.dataset.act === 'reply') startReply(m);
+    if (btn.dataset.act === 'menu') showContextMenu(btn.getBoundingClientRect(), m);
+    e.stopPropagation();
+    return;
+  }
+  const bubble = e.target.closest('.bubble');
+  if (bubble){
+    const m = msgById(activePeerId, bubble.dataset.msg);
+    if (m && e.detail === 2) toggleReaction(m); // double-click thả tim
+  }
+});
+$('#messages').addEventListener('contextmenu', e => {
+  const bubble = e.target.closest('.bubble');
+  if (!bubble) return;
+  e.preventDefault();
+  const m = msgById(activePeerId, bubble.dataset.msg);
+  if (m) showContextMenu(bubble.getBoundingClientRect(), m);
+});
+
+/* ---------- Gửi tin ---------- */
+function pushMessage(peerId, msg){
+  const k = convKey(me.id, peerId);
+  allMessages[k] = allMessages[k] || [];
+  allMessages[k].push(msg);
+  saveJSON(K.msgs, allMessages);
+  bc?.postMessage({ type:'message', from:me.id, to:peerId, msg });
+}
+function sendText(text, type='text', extra={}){
+  if (!activePeerId) return;
+  const peer = contactById(activePeerId);
+  const msg = {
+    id:uid(), senderId:me.id, type, text:text||'', time:Date.now(),
+    status: peer.isBot ? 'delivered' : 'sent',
+    reactions:{}, deletedFor:[], replyToId: replyToMsg?.id || null, ...extra
+  };
+  pushMessage(activePeerId, msg);
+  replyToMsg = null; updateReplyBar();
+  renderMessages(); renderChatList();
+  markRead(activePeerId);
+  if (peer.isBot) scheduleBotReply(peer, type === 'text' ? text : '[ảnh]');
+}
+function scheduleBotReply(peer, userText){
+  setTimeout(() => { typingUntil[peer.id] = Date.now() + 4000; updatePeerStatus(); }, 600);
+  setTimeout(() => {
+    delete typingUntil[peer.id];
+    const reply = botReply(peer, userText);
+    const msg = { id:uid(), senderId:peer.id, type:'text', text:reply, time:Date.now(), status:'seen', reactions:{}, deletedFor:[], replyToId:null };
+    const k = convKey(me.id, peer.id);
+    allMessages[k] = allMessages[k] || [];
+    allMessages[k].push(msg);
+    markMyMsgsSeen(peer.id);
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === peer.id){ markRead(peer.id); }
+    else { notifyIncoming(peer, reply); ding(); }
+    renderMessages(); renderChatList(); updatePeerStatus();
+  }, 2600 + Math.random()*1400);
+}
+function mutedPeers(){
+  return loadJSON('chatx_muted_' + me.id, []);
+}
+function notifyIncoming(peer, text){
+  if (mutedPeers().includes(peer.id)) return;
+  if ('Notification' in window && Notification.permission === 'granted' && document.hidden){
+    try { new Notification(peer.name + ' đã nhắn tin', { body:text.slice(0,120), icon:'' }); } catch(e){}
+  }
+}
+const msgInput = $('#msgInput');
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
+  if (activePeerId && !contactById(activePeerId)?.isBot){
+    bc?.postMessage({ type:'typing', from:me.id, to:activePeerId });
+  }
+});
+msgInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendCurrent();
+  }
+});
+$('#sendBtn').onclick = sendCurrent;
+function sendCurrent(){
+  const text = msgInput.value.trim();
+  if (!text) return;
+  msgInput.value = ''; msgInput.style.height = 'auto';
+  sendText(text);
+}
+
+/* Emoji + ảnh + ghi âm */
+const EMOJIS = ['😊','😂','❤️','👍','🎉','😍','🤔','😮','😢','🙏','🔥','💯','👏','🥰','😴','🤣','✨','☕','🍜','🧋','⚽','🎵','📸','🌸','🚀','💬','👋','🙌','😎','🤗','💪','🎂'];
+(function buildEmoji(){
+  const p = $('#emojiPicker');
+  EMOJIS.forEach(em => {
+    const b = document.createElement('button');
+    b.textContent = em; b.type = 'button';
+    b.onclick = () => { msgInput.value += em; msgInput.focus(); msgInput.dispatchEvent(new Event('input')); };
+    p.appendChild(b);
+  });
+})();
+$('#emojiBtn').onclick = e => { e.stopPropagation(); $('#emojiPicker').classList.toggle('hidden'); };
+document.addEventListener('click', e => {
+  if (!e.target.closest('#emojiPicker') && !e.target.closest('#emojiBtn')) $('#emojiPicker').classList.add('hidden');
+});
+$('#imageBtn').onclick = () => $('#imageInput').click();
+$('#imageInput').onchange = e => {
+  const file = e.target.files[0];
+  if (!file || !activePeerId) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1100, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width*scale); canvas.height = Math.round(img.height*scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      sendText('', 'image', { image: canvas.toDataURL('image/jpeg', .85) });
+    };
+    img.onerror = () => sendText('', 'image', { image: reader.result });
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+};
+$('#micBtn').onclick = async () => {
+  if (recording){ mediaRecorder?.stop(); return; }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    mediaRecorder = new MediaRecorder(stream);
+    recChunks = [];
+    mediaRecorder.ondataavailable = ev => recChunks.push(ev.data);
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recording = false; $('#micBtn').classList.remove('recording'); $('#micBtn').textContent = '🎙️';
+      const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+      const r = new FileReader();
+      r.onload = () => sendText('', 'audio', { image: r.result });
+      r.readAsDataURL(blob);
+    };
+    mediaRecorder.start();
+    recording = true;
+    $('#micBtn').classList.add('recording'); $('#micBtn').textContent = '⏹️';
+    toast('🎙️ Đang ghi âm... bấm lại nút mic để gửi');
+  }catch(err){
+    toast('Không mở được mic. Hãy cho phép quyền ghi âm trong trình duyệt nhé!');
+  }
+};
+
+/* ---------- Trả lời, cảm xúc, menu ---------- */
+function updateReplyBar(){
+  const bar = $('#replyBar');
+  if (!replyToMsg){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  $('#replyText').textContent = lastMsgPreview(replyToMsg);
+}
+$('#cancelReply').onclick = () => { replyToMsg = null; updateReplyBar(); };
+function startReply(m){ replyToMsg = m; updateReplyBar(); msgInput.focus(); }
+function toggleReaction(m){
+  const arr = allMessages[convKey(me.id, activePeerId)] || [];
+  const target = arr.find(x => x.id === m.id);
+  if (!target) return;
+  target.reactions = target.reactions || {};
+  if (target.reactions[me.id]) delete target.reactions[me.id];
+  else target.reactions[me.id] = '❤️';
+  saveJSON(K.msgs, allMessages);
+  bc?.postMessage({ type:'reaction', from:me.id, to:activePeerId, msgId:m.id, emoji:target.reactions[me.id]||null });
+  renderMessages();
+}
+function showContextMenu(rect, m){
+  closeContextMenu();
+  const menu = document.createElement('div');
+  menu.className = 'context-menu'; menu.id = 'contextMenu';
+  const mine = m.senderId === me.id;
+  menu.innerHTML = `<div class="r-row">${['❤️','😂','😮','😢','👍'].map(e=>`<button data-r="${e}">${e}</button>`).join('')}</div>
+    <button data-a="reply">↩️ Trả lời</button>
+    <button data-a="copy">📋 Sao chép</button>
+    ${mine && !m.recalled ? '<button data-a="recall">🚫 Thu hồi tin nhắn</button>' : ''}
+    <button data-a="delete" class="danger">🗑️ Xoá phía tôi</button>`;
+  document.body.appendChild(menu);
+  const x = Math.min(rect.left, window.innerWidth - 210), y = Math.min(rect.bottom + 6, window.innerHeight - 230);
+  menu.style.left = Math.max(8,x) + 'px';
+  menu.style.top = Math.max(8,y) + 'px';
+  menu.onclick = e => {
+    const r = e.target.closest('[data-r]'), a = e.target.closest('[data-a]');
+    if (r){
+      const arr = allMessages[convKey(me.id, activePeerId)] || [];
+      const t = arr.find(x => x.id === m.id);
+      if (t){ t.reactions = t.reactions||{}; t.reactions[me.id] = r.dataset.r; saveJSON(K.msgs, allMessages);
+        bc?.postMessage({ type:'reaction', from:me.id, to:activePeerId, msgId:m.id, emoji:r.dataset.r }); renderMessages(); }
+    }
+    if (a){
+      const act = a.dataset.a;
+      if (act === 'reply') startReply(m);
+      if (act === 'copy'){ navigator.clipboard?.writeText(lastMsgPreview(m)); toast('📋 Đã sao chép tin nhắn'); }
+      if (act === 'recall'){
+        const arr = allMessages[convKey(me.id, activePeerId)] || [];
+        const t = arr.find(x => x.id === m.id);
+        if (t){ t.recalled = true; t.text = ''; saveJSON(K.msgs, allMessages);
+          bc?.postMessage({ type:'recall', from:me.id, to:activePeerId, msgId:m.id }); renderMessages(); renderChatList(); }
+      }
+      if (act === 'delete'){
+        const arr = allMessages[convKey(me.id, activePeerId)] || [];
+        const t = arr.find(x => x.id === m.id);
+        if (t){ t.deletedFor = [...(t.deletedFor||[]), me.id]; saveJSON(K.msgs, allMessages); renderMessages(); renderChatList(); }
+      }
+    }
+    closeContextMenu();
+  };
+  setTimeout(() => document.addEventListener('pointerdown', outsideMenu, { once:true }), 0);
+}
+function outsideMenu(e){ if (!e.target.closest('.context-menu')) closeContextMenu(); }
+function closeContextMenu(){ $('#contextMenu')?.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeContextMenu(); $('#emojiPicker').classList.add('hidden'); } });
+
+/* ---------- BroadcastChannel: chat người thật giữa các tab ---------- */
+function broadcastPresence(){
+  if (!me) return;
+  bc?.postMessage({ type:'presence', userId:me.id, name:me.name });
+}
+if (bc){
+  bc.onmessage = ev => {
+    const d = ev.data || {};
+    if (!me) return;
+    if (d.type === 'presence'){
+      if (d.userId === me.id) return;
+      realLastSeen[d.userId] = Date.now();
+      renderOnlineRow(); renderChatList();
+      if (activePeerId === d.userId) updatePeerStatus();
+      return;
+    }
+    if (d.to !== me.id) return;
+    if (d.type === 'typing'){
+      typingUntil[d.from] = Date.now() + 2500;
+      if (activePeerId === d.from) updatePeerStatus();
+    }
+    if (d.type === 'read'){
+      const arr = allMessages[convKey(me.id, d.from)] || [];
+      arr.forEach(m => { if (m.senderId === me.id) m.status = 'seen'; });
+      saveJSON(K.msgs, allMessages);
+      if (activePeerId === d.from) renderMessages();
+    }
+    if (d.type === 'reaction' || d.type === 'recall'){
+      allMessages = loadJSON(K.msgs, allMessages);
+      if (activePeerId === d.from){ renderMessages(); renderChatList(); }
+    }
+    if (d.type === 'clear'){
+      allMessages = loadJSON(K.msgs, allMessages);
+      if (activePeerId === d.from){ renderMessages(); }
+      renderChatList();
+    }
+  };
+}
+// Tab khác ghi localStorage -> tải lại (dự phòng khi không có BroadcastChannel)
+window.addEventListener('storage', e => {
+  if (!me) return;
+  if (e.key === K.msgs){
+    const before = JSON.stringify(allMessages);
+    allMessages = loadJSON(K.msgs, allMessages);
+    if (JSON.stringify(allMessages) !== before){
+      const peer = activePeerId;
+      const incoming = peer ? visibleMsgs(peer).filter(m => m.senderId === peer && m.time > lastReadTs(peer)) : [];
+      renderChatList();
+      if (peer){ renderMessages(); if (incoming.length){ markRead(peer); renderChatList(); } }
+      if (incoming.length && (!peer || peer !== incoming[0].senderId)){ ding(); }
+    }
+  }
+  if (e.key === K.users){ users = loadJSON(K.users, users); renderChatList(); renderOnlineRow(); }
+});
+
+/* ---------- Thông tin hội thoại ---------- */
+function fillInfoPanel(){
+  const c = contactById(activePeerId);
+  if (!c) return;
+  $('#infoAvatar').textContent = initials(c.name);
+  $('#infoAvatar').style.background = c.color;
+  $('#infoName').textContent = c.name;
+  $('#infoUsername').textContent = '@' + c.username + (c.isBot ? ' · bạn demo tự động trả lời' : ' · người dùng trên máy này');
+  $('#infoBio').textContent = c.bio || '';
+  const imgs = visibleMsgs(activePeerId).filter(m => m.type === 'image' && m.image);
+  $('#sharedImages').innerHTML = imgs.length ? imgs.map(m => `<img src="${m.image}" data-full="${m.id}">`).join('') : '<small style="color:var(--muted)">Chưa có ảnh nào</small>';
+  const muted = mutedPeers().includes(c.id);
+  $('#muteBtn').textContent = muted ? '🔔 Đã tắt — bấm để bật lại' : '🔕 Tắt thông báo đoạn chat này';
+}
+$('#peerInfoBtn').onclick = () => { fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
+$('#infoBtn').onclick = () => { fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
+$('#closeInfo').onclick = () => $('#infoPanel').classList.add('hidden');
+$('#sharedImages').addEventListener('click', e => {
+  const img = e.target.closest('img[data-full]');
+  if (!img) return;
+  const m = msgById(activePeerId, img.dataset.full);
+  if (m){ const el = document.getElementById('msg-' + m.id); el?.scrollIntoView({ behavior:'smooth', block:'center' }); }
+});
+$('#muteBtn').onclick = () => {
+  const c = contactById(activePeerId); if (!c) return;
+  let m = mutedPeers();
+  m = m.includes(c.id) ? m.filter(x => x !== c.id) : [...m, c.id];
+  saveJSON('chatx_muted_' + me.id, m);
+  fillInfoPanel();
+  toast(m.includes(c.id) ? '🔕 Đã tắt thông báo với ' + c.name : '🔔 Đã bật lại thông báo');
+};
+$('#clearConvBtn').onclick = () => {
+  const c = contactById(activePeerId); if (!c) return;
+  if (!confirm('Xoá toàn bộ tin nhắn với ' + c.name + '? Hành động này không hoàn tác được.')) return;
+  delete allMessages[convKey(me.id, c.id)];
+  saveJSON(K.msgs, allMessages);
+  bc?.postMessage({ type:'clear', from:me.id, to:c.id });
+  renderMessages(); renderChatList(); fillInfoPanel();
+  toast('🗑️ Đã xoá đoạn chat');
+};
+$('#searchInChatBtn').onclick = () => {
+  const kw = prompt('Tìm từ khoá trong đoạn chat:');
+  if (!kw) return;
+  const msgs = visibleMsgs(activePeerId);
+  const hits = msgs.filter(m => (m.text||'').toLowerCase().includes(kw.toLowerCase()));
+  if (!hits.length) return toast('Không tìm thấy tin nhắn nào chứa "' + kw + '"');
+  toast('🔍 Tìm thấy ' + hits.length + ' tin nhắn — đang nhảy tới tin đầu tiên');
+  document.getElementById('msg-' + hits[0].id)?.scrollIntoView({ behavior:'smooth', block:'center' });
+};
+
+/* ---------- Cuộc trò chuyện mới ---------- */
+function renderContactPicker(filter=''){
+  const el = $('#contactList'); el.innerHTML = '';
+  const q = filter.trim().toLowerCase();
+  allContacts()
+    .filter(c => !q || c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q))
+    .forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'contact-item';
+      b.innerHTML = `<span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
+        <span><b>${esc(c.name)}</b><small>@${esc(c.username)}${c.isBot?' · bot demo':''} — ${isOnline(c)?'đang online':'ngoại tuyến'}</small></span>`;
+      b.onclick = () => { $('#newChatModal').classList.add('hidden'); openConversation(c.id); };
+      el.appendChild(b);
+    });
+  if (!el.children.length) el.innerHTML = '<p style="padding:12px;color:var(--muted);font-size:14px">Không tìm thấy người dùng này trên máy.</p>';
+}
+function openModal(id){ $('#' + id).classList.remove('hidden'); }
+function closeModal(id){ $('#' + id).classList.add('hidden'); }
+$$('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
+['newChatBtn','emptyNewBtn'].forEach(id => $('#'+id).onclick = () => { renderContactPicker($('#newChatSearch').value); openModal('newChatModal'); });
+$('#newChatSearch').oninput = e => renderContactPicker(e.target.value);
+$('#addByUsernameBtn').onclick = () => {
+  const un = $('#addUsername').value.trim().toLowerCase().replace(/^@/,'');
+  if (!un) return;
+  const c = allContacts().find(x => x.username.toLowerCase() === un);
+  if (!c) return toast('Không có người dùng @' + un + ' trên máy này. Hãy nhờ họ tạo tài khoản trước nhé!');
+  closeModal('newChatModal');
+  openConversation(c.id);
+  toast('✅ Đã thêm ' + c.name);
+};
+
+/* ---------- Trang cá nhân / cài đặt ---------- */
+$('#meMini').onclick = () => {
+  $('#editName').value = me.name;
+  $('#editBio').value = me.bio || '';
+  $('#editPassword').value = '';
+  editColor = me.color;
+  renderMe();
+  const row = $('#colorRow'); row.innerHTML = '';
+  COLORS.forEach(col => {
+    const d = document.createElement('span');
+    d.className = 'color-dot' + (col === editColor ? ' sel' : '');
+    d.style.background = col;
+    d.onclick = () => { editColor = col; $$('.color-dot').forEach(x => x.classList.remove('sel')); d.classList.add('sel');
+      $('#editAvatar').style.background = col; };
+    row.appendChild(d);
+  });
+  openModal('profileModal');
+};
+$('#saveProfileBtn').onclick = () => {
+  const name = $('#editName').value.trim();
+  if (name.length < 2) return toast('Hãy nhập họ tên hợp lệ');
+  const pw = $('#editPassword').value;
+  if (pw && pw.length < 6) return toast('Mật khẩu mới phải có ít nhất 6 ký tự');
+  const idx = users.findIndex(u => u.id === me.id);
+  if (idx >= 0){
+    users[idx].name = name; users[idx].bio = $('#editBio').value.trim(); users[idx].color = editColor;
+    if (pw) users[idx].pass = hashPass(pw);
+  }
+  saveJSON(K.users, users);
+  me = users.find(u => u.id === me.id) || me;
+  renderMe(); renderChatList(); closeModal('profileModal');
+  toast('✅ Đã lưu thay đổi');
+};
+$('#exportBtn').onclick = () => {
+  const data = { app:'ChatX', exportedAt:new Date().toISOString(), user:{...me, pass:undefined}, messages:allMessages, read:readMap };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chatx-du-lieu-' + me.username + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('⬇️ Đã tải xuống dữ liệu của bạn');
+};
+$('#notifyBtn').onclick = async () => {
+  if (!('Notification' in window)) return toast('Trình duyệt này không hỗ trợ thông báo');
+  const p = await Notification.requestPermission();
+  toast(p === 'granted' ? '🔔 Đã bật thông báo trình duyệt' : 'Chưa được cấp quyền thông báo');
+};
+$('#deleteAccountBtn').onclick = () => {
+  if (!confirm('Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy này?')) return;
+  users = users.filter(u => u.id !== me.id);
+  saveJSON(K.users, users);
+  Object.keys(allMessages).forEach(k => {
+    if (k.split('__').includes(me.id)) delete allMessages[k];
+  });
+  saveJSON(K.msgs, allMessages);
+  localStorage.removeItem('chatx_seeded_' + me.id);
+  toast('Đã xoá tài khoản');
+  logout();
+};
+
+/* ---------- Gọi thoại / video (mô phỏng giao diện cuộc gọi) ---------- */
+function startCall(video){
+  const c = contactById(activePeerId);
+  if (!c) return;
+  $('#callAvatar').textContent = initials(c.name);
+  $('#callAvatar').style.background = c.color;
+  $('#callName').textContent = c.name;
+  $('#callStatus').textContent = c.isBot ? 'Đang kết nối tới bạn demo...' : (isOnline(c) ? 'Đang đổ chuông...' : 'Đối phương ngoại tuyến — để lại tin nhắn nhé');
+  $('#callTimer').textContent = '';
+  $('#callMuteBtn').classList.remove('off'); $('#callCamBtn').classList.remove('off');
+  openModal('callModal');
+  callSec = 0;
+  clearInterval(callTimer);
+  callTimer = setInterval(() => {
+    callSec++;
+    $('#callStatus').textContent = `Đang ${video ? 'gọi video' : 'gọi thoại'} • ${c.name} đã kết nối`;
+    const mm = String(Math.floor(callSec/60)).padStart(2,'0'), ss = String(callSec%60).padStart(2,'0');
+    $('#callTimer').textContent = `${mm}:${ss}`;
+  }, 1000);
+}
+$('#callAudioBtn').onclick = () => startCall(false);
+$('#callVideoBtn').onclick = () => startCall(true);
+$('#endCallBtn').onclick = () => {
+  clearInterval(callTimer);
+  closeModal('callModal');
+  toast('📞 Cuộc gọi đã kết thúc' + (callSec ? ' (' + Math.floor(callSec/60) + ':' + String(callSec%60).padStart(2,'0') + ')' : ''));
+};
+$('#callMuteBtn').onclick = e => { e.currentTarget.classList.toggle('off'); toast(e.currentTarget.classList.contains('off') ? '🎙️ Đã tắt mic' : '🎙️ Đã bật mic'); };
+$('#callCamBtn').onclick = e => { e.currentTarget.classList.toggle('off'); toast(e.currentTarget.classList.contains('off') ? '🎥 Đã tắt camera' : '🎥 Đã bật camera'); };
+
+/* ---------- Khởi tạo ---------- */
+ensureDemoUser();
+const savedId = localStorage.getItem(K.session);
+if (savedId){
+  const u = users.find(x => x.id === savedId);
+  if (u) enterApp(u); else localStorage.removeItem(K.session);
+}
