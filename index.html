@@ -134,6 +134,11 @@
         </div>
       </div>
 
+      <div id="grpTabBar" class="grp-tabbar hidden">
+        <button id="grpTabChat" class="grp-tab">💬 Chat tổng</button>
+        <button id="grpTabPosts" class="grp-tab">📝 Bài viết</button>
+      </div>
+
       <div id="messages" class="messages"></div>
       <div id="typingRow" class="typing-row hidden"><div class="avatar small-av" id="typingAvatar">?</div><div class="typing-bubble"><span></span><span></span><span></span></div></div>
 
@@ -151,6 +156,23 @@
         <button id="sendBtn" class="send-btn" title="Gửi">➤</button>
       </div>
       <div id="emojiPicker" class="emoji-picker hidden"></div>
+
+      <div id="postsPane" class="hidden">
+        <div class="post-composer">
+          <div class="avatar" id="postMeAvatar">?</div>
+          <div class="post-composer-main">
+            <textarea id="postInput" rows="2" placeholder="💬 Đăng bài vào nhóm... (Enter để đăng, Shift+Enter xuống dòng)"></textarea>
+            <img id="postImagePreview" class="post-img-preview hidden" alt="">
+            <div class="post-composer-row">
+              <button id="postImageBtn" type="button" class="post-attach-btn">🖼️ Thêm ảnh</button>
+              <input type="file" id="postImageInput" accept="image/*" hidden>
+              <span class="post-composer-spacer"></span>
+              <button id="postSubmitBtn" class="btn-primary small">📝 Đăng bài</button>
+            </div>
+          </div>
+        </div>
+        <div id="postsList" class="posts-list"></div>
+      </div>
     </div>
   </main>
 

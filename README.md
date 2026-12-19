@@ -41,7 +41,9 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 
 - Nút **👥 Tạo nhóm** ở sidebar: đặt tên nhóm, chọn **logo** (ảnh tự nén nhỏ), tick chọn bạn bè thêm ngay và bấm ☆ để đặt họ làm **quản trị viên** ngay khi tạo. Bạn là chủ nhóm 👑.
 - Mỗi nhóm có **mã mời 🔑 6 ký tự** — gửi mã cho bất kỳ ai, họ bấm **🔑 Vào bằng mã** là vào nhóm ngay, không cần kết bạn trước. Chủ nhóm bấm *Tạo mã mới* để vô hiệu mã cũ.
-- Trong nhóm thì **đăng bài như chat chung**: tin nhắn hiện kèm tên người gửi, hỗ trợ gửi ảnh, trả lời, thả cảm xúc, thu hồi; có dòng hệ thống khi có người vào/rời nhóm, đổi tên, đổi logo.
+- Nhóm có **hai mục riêng như Facebook**, bấm tab nào vào mục đó (app nhớ mục đã chọn cho từng nhóm, vào nhóm lần đầu mặc định ở mục Bài viết):
+  - **💬 Chat tổng**: nhắn tin như chat thường theo thứ tự thời gian — tin hiện kèm tên người gửi, gửi ảnh, trả lời, thả cảm xúc, thu hồi.
+  - **📝 Bài viết**: bảng tin kiểu Facebook — **bài mới nhất ở trên cùng**, khung đăng bài ở trên cùng (văn bản + ảnh đính kèm, Enter để đăng), mỗi bài có nút **❤️ Thích**, **💬 Bình luận** ngay dưới bài; bình luận thả tim và xoá được; chủ bài/chủ nhóm/quản trị viên xoá được bài. Vào nhóm muộn vẫn xem được bài viết cũ nhờ đồng bộ kèm theo khi tham gia.
 - Bấm nút ⓘ khi đang ở trong nhóm để mở thông tin nhóm: **đổi tên ✏️, đổi logo 🖼️** (chủ nhóm + quản trị viên), xem mã mời + sao chép, thêm bạn bè vào nhóm, danh sách thành viên kèm vai trò.
 - Phân quyền: chủ nhóm 👑 đặt/hạ **quản trị viên ⭐** và tạo mã mời mới; chủ nhóm/quản trị viên mời thành viên ra khỏi nhóm (quản trị viên không mời được quản trị viên khác); chủ nhóm rời nhóm sẽ chuyển quyền cho quản trị viên đầu tiên (hoặc thành viên lâu nhất), chủ nhóm là người cuối cùng rời thì nhóm bị xoá; chủ nhóm/quản trị viên có thể **giải tán nhóm** — toàn bộ nhóm và bài viết bị xoá sạch ở máy mọi thành viên.
 - **Rời nhóm = mất dấu** (khác chat 1-1): khi một thành viên rời nhóm hoặc bị mời ra, toàn bộ bài viết, ảnh, tin thoại, tim cảm xúc của người đó trong nhóm — cùng các dòng hệ thống nhắc tới họ (vừa tham gia, được phong quản trị viên...) — bị xoá sạch ở máy mọi thành viên còn lại, và **không có thông báo rời nhóm**. Bình luận/trả lời của người khác vào bài của họ vẫn còn, chỉ mất phần trích dẫn.
@@ -58,6 +60,7 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 | `chatx_remote_v1` | Hồ sơ bạn bè ở máy khác (tên, @username, màu) nhận qua relay |
 | `chatx_session` | Tài khoản đang đăng nhập |
 | `chatx_groups_v1` | Các nhóm đã tham gia: tên, logo, mã mời, chủ nhóm, quản trị viên, thành viên |
+| `chatx_groupposts_v1` | Bài viết trong từng nhóm kèm bình luận và tim cảm xúc |
 | `chatx_muted_<userId>`, `chatx_theme_<userId>` | Đoạn chat đã tắt thông báo, giao diện sáng/tối từng người dùng |
 
 ## Cấu trúc

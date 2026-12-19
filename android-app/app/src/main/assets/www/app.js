@@ -10,7 +10,7 @@ const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d9
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
 
-const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session', groups:'chatx_groups_v1' };
+const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session', groups:'chatx_groups_v1', groupPosts:'chatx_groupposts_v1' };
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
 
@@ -22,6 +22,7 @@ let readMap = loadJSON(K.read, {});
 let friendsDB = loadJSON(K.friends, {});
 let remoteUsers = loadJSON(K.remote, {});
 let groupsDB = loadJSON(K.groups, {});
+let postsDB = loadJSON(K.groupPosts, {});
 let activePeerId = null;
 let replyToMsg = null;
 let searchQuery = '';
@@ -372,6 +373,7 @@ function enterApp(user){
   readMap = loadJSON(K.read, readMap);
   friendsDB = loadJSON(K.friends, friendsDB);
   groupsDB = loadJSON(K.groups, groupsDB);
+  postsDB = loadJSON(K.groupPosts, postsDB);
   purgeOrphanConversations();
   applyTheme();
   $('#authScreen').classList.add('hidden');
@@ -454,7 +456,15 @@ function renderChatList(){
     (last && last.text && last.text.toLowerCase().includes(q)));
   const groupEntries = Object.values(groupsDB).map(g => {
     const msgs = visibleMsgs('grp_' + g.id);
-    return { type:'group', g, last: msgs[msgs.length-1] || null, unread: unreadCount('grp_' + g.id) };
+    const lastMsg = msgs[msgs.length-1] || null;
+    const posts = postsDB[g.id] || [];
+    const lastPost = posts.length ? posts.reduce((a,b) => (b.time > (a?.time || 0) ? b : a), null) : null;
+    let last = lastMsg, lastKind = 'chat';
+    if (lastPost && (!lastMsg || lastPost.time > lastMsg.time)){
+      last = { ...lastPost, type: lastPost.image ? 'image' : 'text', senderName:lastPost.authorName, senderId:lastPost.senderId };
+      lastKind = 'post';
+    }
+    return { type:'group', g, last, unread: unreadCount('grp_' + g.id) + unreadPosts(g), lastKind };
   }).filter(({g,last}) => !q || g.name.toLowerCase().includes(q) || g.code.toLowerCase() === q.replace(/^#/,'') ||
     (last && last.text && last.text.toLowerCase().includes(q)));
   const entries = [...userEntries, ...groupEntries].sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
@@ -484,7 +494,7 @@ function renderChatList(){
         <span class="avatar-wrap"><span class="avatar" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : initials(g.name)}</span><span class="dot on"></span></span>
         <div class="chat-item-main">
           <div class="chat-item-name"><b>${esc(g.name)} <span class="grp-tag">👥 Nhóm</span></b><time>${last?fmtTime(last.time):''}</time></div>
-          <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
+          <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + (en.lastKind === 'post' ? '📝 ' : '') + lastMsgPreview(last))}</div>
         </div>
         ${unread?`<span class="unread">${unread}</span>`:''}`;
     } else {
@@ -507,6 +517,7 @@ $('#searchInput').oninput = e => { searchQuery = e.target.value; renderChatList(
 function openConversation(peerId){
   if (isGroupId(peerId)) return openGroupConversation(peerId);
   activePeerId = peerId;
+  resetGroupChrome();
   replyToMsg = null; updateReplyBar();
   const c = contactById(peerId);
   $('#emptyChat').classList.add('hidden');
@@ -549,6 +560,7 @@ function updatePeerStatus(){
   $('#typingRow').classList.toggle('hidden', !(typing && activePeerId === c.id));
 }
 $('#backBtn').onclick = () => {
+  resetGroupChrome();
   $('#appScreen').classList.remove('mobile-chat');
   activePeerId = null;
   $('#chatView').classList.add('hidden');
@@ -1133,6 +1145,7 @@ function gPublish(gid, kind, extra = {}, opts = {}){
   return mqttPublish(groupTopic(gid), relayMsg(kind, { groupId:gid, ...extra }), opts);
 }
 function saveGroups(){ saveJSON(K.groups, groupsDB); }
+function savePosts(){ saveJSON(K.groupPosts, postsDB); }
 function normalizeMember(m){
   return { handle:String(m?.handle || '').toLowerCase(), name:m?.name || m?.handle || 'Thành viên', color:m?.color || '#666' };
 }
@@ -1146,7 +1159,8 @@ function publishGroupCodeTopic(g){
   mqttPublish(codeTopic(g.code), relayMsg('g-code', { groupId:g.id, group:publicGroup(g) }), { retain:true, qos:1 });
 }
 function publishGroupSnapshot(g, kind = 'g-meta'){
-  gPublish(g.id, kind, { group:publicGroup(g) }, { retain:true, qos:1 });
+  const extra = kind === 'g-sync' ? { posts: postsDB[g.id] || [] } : {};
+  gPublish(g.id, kind, { group:publicGroup(g), ...extra }, { retain:true, qos:1 });
   publishGroupCodeTopic(g);
 }
 function clearRetained(topic){
@@ -1213,6 +1227,8 @@ function removeGroupLocal(gid){
   if (!g) return;
   delete groupsDB[gid];
   saveGroups();
+  if (postsDB[gid]){ delete postsDB[gid]; savePosts(); }
+  try { localStorage.removeItem('chatx_grouppostread_' + gid); } catch(e){}
   const k = convKey(me.id, groupPid(gid));
   if (allMessages[k]){ delete allMessages[k]; saveJSON(K.msgs, allMessages); }
   try { mqttClient?.unsubscribe?.(groupTopic(gid)); } catch(e){}
@@ -1232,6 +1248,7 @@ function wipeMemberContent(gid, handle){
   if (!h) return;
   const g = groupsDB[gid];
   if (!g) return;
+  wipeMemberPosts(gid, h);
   const k = convKey(me.id, groupPid(gid));
   const arr = allMessages[k];
   if (!arr || !arr.length) return;
@@ -1272,7 +1289,7 @@ function refreshGroupHeader(g){
 function inviteUserToGroup(g, handle){
   const h = String(handle || '').toLowerCase();
   if (!h || h === myHandle()) return;
-  mqttPublish(userTopic(h), relayMsg('g-invite', { groupId:g.id, group:publicGroup(g) }));
+  mqttPublish(userTopic(h), relayMsg('g-invite', { groupId:g.id, group:publicGroup(g), posts: postsDB[g.id] || [] }));
 }
 function genGroupCode(){
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -1314,6 +1331,28 @@ function compressImageFile(file, maxDim, cb){
   reader.readAsDataURL(file);
 }
 
+function mergePosts(gid, incoming){
+  if (!incoming || !incoming.length) return;
+  postsDB[gid] = postsDB[gid] || [];
+  let changed = false;
+  incoming.forEach(ip => {
+    if (!ip || !ip.id) return;
+    const ex = postsDB[gid].find(p => p.id === ip.id);
+    if (!ex){ postsDB[gid].push(JSON.parse(JSON.stringify(ip))); changed = true; return; }
+    ex.comments = ex.comments || [];
+    (ip.comments || []).forEach(ic => { if (ic && ic.id && !ex.comments.some(c => c.id === ic.id)){ ex.comments.push(ic); changed = true; } });
+    ex.reactions = ex.reactions || {};
+    Object.entries(ip.reactions || {}).forEach(([k2, v]) => { if (ex.reactions[k2] !== v){ ex.reactions[k2] = v; changed = true; } });
+    (ip.comments || []).forEach(ic => {
+      const ec = ex.comments.find(c => c.id === ic.id);
+      if (!ec) return;
+      ec.reactions = ec.reactions || {};
+      Object.entries(ic.reactions || {}).forEach(([k2, v]) => { if (ec.reactions[k2] !== v){ ec.reactions[k2] = v; changed = true; } });
+    });
+  });
+  if (changed) savePosts();
+}
+
 /* ----- Mở nhóm ----- */
 function openGroupConversation(grpId){
   const gid = grpIdOf(grpId);
@@ -1326,13 +1365,15 @@ function openGroupConversation(grpId){
   $('#appScreen').classList.add('mobile-chat');
   refreshGroupHeader(g);
   const mi = $('#msgInput');
-  if (mi) mi.placeholder = '📝 Đăng bài vào nhóm...';
+  if (mi) mi.placeholder = '💬 Nhắn tin vào nhóm...';
+  const pma = $('#postMeAvatar');
+  if (pma){ pma.textContent = initials(me.name); pma.style.background = me.color; }
   updatePeerStatus();
-  renderMessages();
+  applyGroupTab();
   renderChatList();
   markRead(grpId);
   renderChatList();
-  setTimeout(() => $('#msgInput').focus(), 50);
+  setTimeout(() => { (currentGroupTab(gid) === 'posts' ? $('#postInput') : $('#msgInput'))?.focus(); }, 50);
 }
 
 /* ----- Tạo nhóm ----- */
@@ -1644,6 +1685,10 @@ function handleGroupMessage(topic, d){
       }
       if (activePeerId === grpId) renderMessages();
     }
+    if (Array.isArray(d.posts) && d.posts.length){
+      mergePosts(gid, d.posts);
+      if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    }
     renderChatList();
     return;
   }
@@ -1724,6 +1769,72 @@ function handleGroupMessage(topic, d){
     renderChatList();
     return;
   }
+  if (d.kind === 'g-post-new'){
+    const g = groupsDB[gid];
+    if (!g || !d.post) return;
+    postsDB[gid] = postsDB[gid] || [];
+    if (postsDB[gid].some(p => p.id === d.post.id)) return;
+    postsDB[gid].push(d.post);
+    savePosts();
+    if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    else { notifyIncoming({ id:grpId, name:g.name }, '📝 Bài viết mới trong nhóm'); ding(); }
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-post-react'){
+    const post = (postsDB[gid] || []).find(p => p.id === d.postId);
+    if (!post) return;
+    post.reactions = post.reactions || {};
+    if (d.emoji) post.reactions[fromId] = d.emoji; else delete post.reactions[fromId];
+    savePosts();
+    if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-post-delete'){
+    const g = groupsDB[gid];
+    const post = (postsDB[gid] || []).find(p => p.id === d.postId);
+    if (!g || !post) return;
+    const sr = roleOf(g, fromHandle);
+    if (post.authorHandle !== fromHandle && sr !== 'owner' && sr !== 'admin') return;
+    postsDB[gid] = postsDB[gid].filter(p => p.id !== d.postId);
+    savePosts();
+    if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-comment-new'){
+    const post = (postsDB[gid] || []).find(p => p.id === d.postId);
+    if (!post || !d.comment) return;
+    post.comments = post.comments || [];
+    if (post.comments.some(c => c.id === d.comment.id)) return;
+    post.comments.push(d.comment);
+    savePosts();
+    if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    return;
+  }
+  if (d.kind === 'g-comment-react'){
+    const post = (postsDB[gid] || []).find(p => p.id === d.postId);
+    const comment = post?.comments?.find(c => c.id === d.commentId);
+    if (!comment) return;
+    comment.reactions = comment.reactions || {};
+    if (d.emoji) comment.reactions[fromId] = d.emoji; else delete comment.reactions[fromId];
+    savePosts();
+    if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    return;
+  }
+  if (d.kind === 'g-comment-delete'){
+    const g = groupsDB[gid];
+    const post = (postsDB[gid] || []).find(p => p.id === d.postId);
+    const comment = post?.comments?.find(c => c.id === d.commentId);
+    if (!g || !comment) return;
+    const sr = roleOf(g, fromHandle);
+    if (comment.authorHandle !== fromHandle && sr !== 'owner' && sr !== 'admin') return;
+    post.comments = post.comments.filter(c => c.id !== d.commentId);
+    savePosts();
+    if (activePeerId === grpId && currentGroupTab(gid) === 'posts') renderPosts(gid);
+    return;
+  }
   if (d.kind === 'g-post'){
     const g = groupsDB[gid];
     if (!g || !d.msg) return;
@@ -1769,6 +1880,280 @@ function handleGroupMessage(topic, d){
     return;
   }
 }
+
+
+/* ----- Nhóm: 2 mục riêng — Chat tổng (nhắn tin thường) và Bài viết (kiểu Facebook, bài mới lên đầu) ----- */
+let groupTabs = loadJSON('chatx_group_tabs', {});
+let pendingPostImage = '';
+function currentGroupTab(gid){ return groupTabs[gid] === 'chat' ? 'chat' : 'posts'; }
+function resetGroupChrome(){
+  const tb = $('#grpTabBar');
+  if (tb) tb.classList.add('hidden');
+  const pp = $('#postsPane');
+  if (pp) pp.classList.add('hidden');
+  ['#messages', '#typingRow', '#replyBar', '#emojiPicker'].forEach(s => { const el = $(s); if (el) el.style.display = ''; });
+  const comp = document.querySelector('.composer');
+  if (comp) comp.style.display = '';
+}
+function applyGroupTab(){
+  const gid = isGroupId(activePeerId) ? grpIdOf(activePeerId) : null;
+  const tb = $('#grpTabBar');
+  if (!gid){ if (tb) tb.classList.add('hidden'); return; }
+  if (tb) tb.classList.remove('hidden');
+  const tab = currentGroupTab(gid);
+  $('#grpTabChat')?.classList.toggle('active', tab === 'chat');
+  $('#grpTabPosts')?.classList.toggle('active', tab === 'posts');
+  const isPosts = tab === 'posts';
+  $('#postsPane')?.classList.toggle('hidden', !isPosts);
+  ['#messages', '#typingRow', '#replyBar', '#emojiPicker'].forEach(s => { const el = $(s); if (el) el.style.display = isPosts ? 'none' : ''; });
+  const comp = document.querySelector('.composer');
+  if (comp) comp.style.display = isPosts ? 'none' : '';
+  renderMessages();
+  if (isPosts) renderPosts(gid);
+}
+function setGroupTab(tab){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  groupTabs[gid] = tab;
+  saveJSON('chatx_group_tabs', groupTabs);
+  applyGroupTab();
+  setTimeout(() => { (tab === 'posts' ? $('#postInput') : $('#msgInput'))?.focus(); }, 50);
+}
+function unreadPosts(g){
+  const ts = Number(localStorage.getItem('chatx_grouppostread_' + g.id) || 0);
+  return (postsDB[g.id] || []).filter(p => p.time > ts && p.authorHandle !== myHandle()).length;
+}
+function markPostsRead(gid){
+  try { localStorage.setItem('chatx_grouppostread_' + gid, String(Date.now())); } catch(e){}
+}
+function renderPosts(gid){
+  const list = $('#postsList');
+  if (!list || !gid) return;
+  const g = groupsDB[gid];
+  const posts = (postsDB[gid] || []).slice().sort((a,b) => b.time - a.time);
+  if (!posts.length){
+    list.innerHTML = '<div class="posts-empty">📝 Chưa có bài viết nào trong nhóm.<br>Hãy là người đầu tiên đăng bài!</div>';
+    markPostsRead(gid);
+    return;
+  }
+  const myR = myRole(g);
+  list.innerHTML = posts.map(post => {
+    const role = roleOf(g, post.authorHandle);
+    const roleTag = role === 'owner' ? ' <span class="post-role">👑 Chủ nhóm</span>' : role === 'admin' ? ' <span class="post-role">⭐ Quản trị viên</span>' : '';
+    const canDel = post.authorHandle === myHandle() || myR === 'owner' || myR === 'admin';
+    const rc = Object.keys(post.reactions || {}).length;
+    const iLiked = !!(post.reactions || {})[me.id];
+    const comments = (post.comments || []).slice().sort((a,b) => a.time - b.time).map(cm => {
+      const cCanDel = cm.authorHandle === myHandle() || myR === 'owner' || myR === 'admin';
+      const cLiked = !!(cm.reactions || {})[me.id];
+      const cCount = Object.keys(cm.reactions || {}).length;
+      return `<div class="comment-row">
+        <span class="avatar" style="background:${esc(cm.authorColor || '#666')}">${esc(initials(cm.authorName || '?'))}</span>
+        <div class="comment-body">
+          <b>${esc(cm.authorName || cm.authorHandle)}</b>
+          <div class="ctext">${esc(cm.text).replace(/\n/g, '<br>')}</div>
+          <div class="comment-meta">
+            <button data-cact="react" data-post="${post.id}" data-comment="${cm.id}" class="${cLiked ? 'on' : ''}">❤️${cCount ? ' ' + cCount : ''}</button>
+            <time>${fmtTime(cm.time)}</time>
+            ${cCanDel ? `<button data-cact="del" data-post="${post.id}" data-comment="${cm.id}">🗑️ Xoá</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="post-card" data-postid="${post.id}">
+      <div class="post-head">
+        <span class="avatar" style="background:${esc(post.authorColor || '#666')}">${esc(initials(post.authorName || '?'))}</span>
+        <div class="post-head-main"><b>${esc(post.authorName || post.authorHandle)}${roleTag}</b><small>${fmtTime(post.time)} · @${esc(post.authorHandle || '')}</small></div>
+        ${canDel ? `<button class="post-menu-btn" data-postact="delpost" data-post="${post.id}" title="Xoá bài viết">🗑️</button>` : ''}
+      </div>
+      ${post.text ? `<div class="post-text">${esc(post.text).replace(/\n/g, '<br>')}</div>` : ''}
+      ${post.image ? `<img class="post-img" src="${esc(post.image)}" alt="ảnh bài viết">` : ''}
+      <div class="post-acts">
+        <button data-postact="react" data-post="${post.id}" class="${iLiked ? 'on' : ''}">❤️ Thích${rc ? ' · ' + rc : ''}</button>
+        <button data-postact="focuscomment" data-post="${post.id}">💬 Bình luận${post.comments?.length ? ' (' + post.comments.length + ')' : ''}</button>
+      </div>
+      <div class="post-comments">
+        ${comments}
+        <div class="comment-input-row">
+          <input class="comment-input" data-post="${post.id}" type="text" placeholder="💬 Viết bình luận... (Enter gửi)">
+          <button class="comment-send" data-cact="send" data-post="${post.id}" title="Gửi bình luận">➤</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  markPostsRead(gid);
+}
+function updatePostImagePreview(){
+  const pv = $('#postImagePreview');
+  if (!pv) return;
+  if (pendingPostImage){ pv.src = pendingPostImage; pv.classList.remove('hidden'); }
+  else { pv.classList.add('hidden'); pv.removeAttribute('src'); }
+}
+function submitPost(){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  const text = $('#postInput').value.trim();
+  if (!text && !pendingPostImage) return toast('Hãy viết gì đó hoặc thêm ảnh rồi đăng bài nhé');
+  const post = { id:uid(), authorHandle:myHandle(), authorName:me.name, authorColor:me.color, senderId:me.id,
+    text, image:pendingPostImage || '', time:Date.now(), reactions:{}, comments:[] };
+  postsDB[gid] = postsDB[gid] || [];
+  postsDB[gid].push(post);
+  savePosts();
+  gPublish(gid, 'g-post-new', { post });
+  if (JSON.stringify(post).length >= 200000) toast('⚠️ Bài quá lớn nên chỉ lưu trên máy này, chưa gửi qua relay được');
+  $('#postInput').value = '';
+  pendingPostImage = '';
+  updatePostImagePreview();
+  renderPosts(gid);
+  renderChatList();
+  const pane = $('#postsPane');
+  if (pane) pane.scrollTop = 0;
+  toast('📝 Đã đăng bài vào nhóm');
+}
+function submitComment(postId, inputEl){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  const text = inputEl.value.trim();
+  if (!text) return;
+  const post = (postsDB[gid] || []).find(p => p.id === postId);
+  if (!post) return;
+  const comment = { id:uid(), authorHandle:myHandle(), authorName:me.name, authorColor:me.color, senderId:me.id, text, time:Date.now(), reactions:{} };
+  post.comments = post.comments || [];
+  post.comments.push(comment);
+  savePosts();
+  gPublish(gid, 'g-comment-new', { postId, comment });
+  renderPosts(gid);
+  const inp = document.querySelector('.comment-input[data-post="' + postId + '"]');
+  inp?.focus();
+}
+function togglePostReaction(postId){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  const post = (postsDB[gid] || []).find(p => p.id === postId);
+  if (!post) return;
+  post.reactions = post.reactions || {};
+  let emoji = null;
+  if (post.reactions[me.id]) delete post.reactions[me.id];
+  else { post.reactions[me.id] = '❤️'; emoji = '❤️'; }
+  savePosts();
+  gPublish(gid, 'g-post-react', { postId, emoji });
+  renderPosts(gid);
+  renderChatList();
+}
+function toggleCommentReaction(postId, commentId){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  const post = (postsDB[gid] || []).find(p => p.id === postId);
+  const cm = post?.comments?.find(c => c.id === commentId);
+  if (!cm) return;
+  cm.reactions = cm.reactions || {};
+  let emoji = null;
+  if (cm.reactions[me.id]) delete cm.reactions[me.id];
+  else { cm.reactions[me.id] = '❤️'; emoji = '❤️'; }
+  savePosts();
+  gPublish(gid, 'g-comment-react', { postId, commentId, emoji });
+  renderPosts(gid);
+}
+function deletePostUI(postId){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  const post = (postsDB[gid] || []).find(p => p.id === postId);
+  if (!post) return;
+  if (!confirm('Xoá bài viết này? Toàn bộ bình luận dưới bài cũng xoá theo, không hoàn tác được.')) return;
+  postsDB[gid] = postsDB[gid].filter(p => p.id !== postId);
+  savePosts();
+  gPublish(gid, 'g-post-delete', { postId });
+  renderPosts(gid);
+  renderChatList();
+  toast('🗑️ Đã xoá bài viết');
+}
+function deleteCommentUI(postId, commentId){
+  if (!isGroupId(activePeerId)) return;
+  const gid = grpIdOf(activePeerId);
+  const post = (postsDB[gid] || []).find(p => p.id === postId);
+  if (!post) return;
+  if (!confirm('Xoá bình luận này?')) return;
+  post.comments = (post.comments || []).filter(c => c.id !== commentId);
+  savePosts();
+  gPublish(gid, 'g-comment-delete', { postId, commentId });
+  renderPosts(gid);
+  toast('🗑️ Đã xoá bình luận');
+}
+function wipeMemberPosts(gid, handle){
+  const h = String(handle || '').toLowerCase();
+  if (!h) return;
+  const arr = postsDB[gid];
+  if (!arr) return;
+  const ids = new Set();
+  const remote = Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === h);
+  if (remote) ids.add(remote.id);
+  let changed = false;
+  arr.forEach(p => {
+    if (String(p.authorHandle || '').toLowerCase() === h && p.senderId) ids.add(p.senderId);
+    (p.comments || []).forEach(c => { if (String(c.authorHandle || '').toLowerCase() === h && c.senderId) ids.add(c.senderId); });
+  });
+  const kept = arr.filter(p => {
+    if (String(p.authorHandle || '').toLowerCase() === h){ changed = true; return false; }
+    return true;
+  });
+  kept.forEach(p => {
+    if (p.reactions) ids.forEach(id => { if (p.reactions[id]){ delete p.reactions[id]; changed = true; } });
+    const before = (p.comments || []).length;
+    p.comments = (p.comments || []).filter(c => String(c.authorHandle || '').toLowerCase() !== h);
+    if (p.comments.length !== before) changed = true;
+    p.comments.forEach(c => { if (c.reactions) ids.forEach(id => { if (c.reactions[id]){ delete c.reactions[id]; changed = true; } }); });
+  });
+  if (changed){
+    postsDB[gid] = kept;
+    savePosts();
+  }
+}
+
+/* ----- Gắn nút bấm mục Bài viết ----- */
+$('#grpTabChat').onclick = () => setGroupTab('chat');
+$('#grpTabPosts').onclick = () => setGroupTab('posts');
+$('#postSubmitBtn').onclick = submitPost;
+$('#postImageBtn').onclick = () => $('#postImageInput').click();
+$('#postImageInput').onchange = e => {
+  const f = e.target.files[0];
+  if (f) compressImageFile(f, 1100, url => { pendingPostImage = url || ''; updatePostImagePreview(); if (url) toast('🖼️ Đã đính kèm ảnh vào bài — bấm Đăng bài nhé'); });
+  e.target.value = '';
+};
+$('#postInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); submitPost(); }
+});
+$('#postsList').addEventListener('click', e => {
+  if (!isGroupId(activePeerId)) return;
+  const img = e.target.closest('.post-img');
+  if (img){ openImageViewer(img.getAttribute('src')); return; }
+  const pb = e.target.closest('[data-postact]');
+  if (pb){
+    const act = pb.dataset.postact, postId = pb.dataset.post;
+    if (act === 'react') togglePostReaction(postId);
+    else if (act === 'delpost') deletePostUI(postId);
+    else if (act === 'focuscomment'){
+      const inp = document.querySelector('.comment-input[data-post="' + postId + '"]');
+      inp?.scrollIntoView({ behavior:'smooth', block:'center' });
+      inp?.focus();
+    }
+    return;
+  }
+  const cb = e.target.closest('[data-cact]');
+  if (cb){
+    const act = cb.dataset.cact, postId = cb.dataset.post;
+    if (act === 'send'){
+      const inp = document.querySelector('.comment-input[data-post="' + postId + '"]');
+      if (inp) submitComment(postId, inp);
+    }
+    else if (act === 'react') toggleCommentReaction(postId, cb.dataset.comment);
+    else if (act === 'del') deleteCommentUI(postId, cb.dataset.comment);
+  }
+});
+$('#postsList').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const inp = e.target.closest('.comment-input');
+  if (inp){ e.preventDefault(); submitComment(inp.dataset.post, inp); }
+});
 
 /* ----- Gắn nút bấm nhóm ----- */
 $('#createGroupBtn').onclick = openCreateGroupModal;
