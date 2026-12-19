@@ -57,9 +57,8 @@ public class MainActivity extends Activity {
 
         Window window = getWindow();
         // Chống chụp màn hình & quay màn hình: nội dung app sẽ trắng khi bị chụp/quay
-        // TAM TAT KHOA CHUP MAN HINH (FLAG_SECURE) de chup anh dang APKPure.
-        // Khi nao muon bat lai chong chup/quay man hinh: bo dau "//" dong duoi day.
-        // window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        // Chống chụp màn hình & quay màn hình: mọi ảnh chụp đều trắng xoá (FLAG_SECURE)
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         window.setStatusBarColor(Color.parseColor("#4f46e5"));
         window.setNavigationBarColor(Color.parseColor("#1b1c2b"));
 
