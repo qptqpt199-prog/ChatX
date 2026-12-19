@@ -87,6 +87,15 @@ Chỉ có một thư viện đóng gói sẵn trong `vendor/mqtt.min.js` (mqtt.j
 
 - **1.0.1**: bỏ toàn bộ bot và liên hệ mẫu — app chỉ còn người dùng thật. Cập nhật trực tiếp lên cùng một Release `android-v1.0` (không tạo release mới). Từ đợt build này APK dùng **một chữ ký cố định** (`android-app/app/chatx-release.keystore`, mật khẩu nằm trong `app/build.gradle`) và mã gói mới `vn.chatx.secret` (thay cho `vn.chatx.app` của các bản đầu dùng chữ ký debug tạm ngẫu nhiên của CI) — bản mới cài đặt như app riêng, không xung đột với bản cũ; các lần cập nhật sau đó cài đè trực tiếp được.
 
+**Hai bản APK trong cùng một Release `android-v1.0`** — cùng một code, chọn theo đời máy:
+
+| Bản | File tải | Android yêu cầu | Ghi chú |
+|---|---|---|---|
+| Bản chính | `ChatX.apk` | Android 8.0 trở lên (API 26+) | Package `vn.chatx.secret` |
+| **Used Items** (máy cổ) | `ChatX-UsedItems-Android-cu.apk` | **Android 5.0 – 7.x** (API 21+) | Tên app “ChatX Used Items”, package `vn.chatx.secret.useditems` — app riêng, dữ liệu riêng, cài cạnh bản chính được |
+
+Máy Android 5–7 nên cập nhật **Android System WebView/Chrome** nếu máy cho phép, vì tính năng (gửi ảnh, ghi âm…) phụ thuộc WebView của máy; máy quá cũ/ngừng hỗ trợ từ lâu có thể giảm một số tính năng phụ.
+
 Thư mục `android-app/` chứa project Android gốc bọc toàn bộ web app trong một `WebView` (`MainActivity.java` nạp `assets/www/index.html`). CI trên GitHub Actions (`.github/workflows/build-apk.yml`) tự build và cho tải file APK ở mục **Artifacts** của lần chạy workflow *Build Android APK*.
 
 ### Đăng nhập kiểu bí mật

@@ -23,6 +23,19 @@ android {
         versionName "1.0.1"
     }
 
+    flavorDimensions.add("edition")
+    productFlavors {
+        standard {
+            dimension "edition"
+        }
+        usedItems {
+            dimension "edition"
+            applicationIdSuffix ".useditems"
+            minSdk 21
+            resValue "string", "app_name", "ChatX Used Items"
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled false
