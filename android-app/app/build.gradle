@@ -6,6 +6,15 @@ android {
     namespace 'vn.chatx.app'
     compileSdk 34
 
+    signingConfigs {
+        release {
+            storeFile file('chatx-release.keystore')
+            storePassword 'chatx123456'
+            keyAlias 'chatx'
+            keyPassword 'chatx123456'
+        }
+    }
+
     defaultConfig {
         applicationId "vn.chatx.app"
         minSdk 26
@@ -17,9 +26,11 @@ android {
     buildTypes {
         debug {
             minifyEnabled false
+            if (file('chatx-release.keystore').exists()) signingConfig signingConfigs.release
         }
         release {
             minifyEnabled false
+            if (file('chatx-release.keystore').exists()) signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

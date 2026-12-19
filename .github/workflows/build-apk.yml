@@ -49,6 +49,17 @@ jobs:
         working-directory: android-app
         run: gradle wrapper --gradle-version 8.7 --distribution-type bin
 
+      - name: Ensure stable signing keystore
+        run: |
+          KS=android-app/app/chatx-release.keystore
+          if [ -f "$KS" ]; then
+            echo "Da co keystore co dinh"
+          else
+            echo "Chua co keystore - tao moi (chi xay ra 1 lan duy nhat)"
+            keytool -genkeypair -v -keystore "$KS" -alias chatx -keyalg RSA -keysize 2048 -validity 10000 -storepass chatx123456 -keypass chatx123456 -dname "CN=ChatX, OU=ChatX, O=ChatX, C=VN"
+          fi
+          ls -lh "$KS"
+
       - name: Build debug APK
         working-directory: android-app
         run: ./gradlew assembleDebug --no-daemon --stacktrace
@@ -87,6 +98,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ChatX.apk
+          if [ -f android-app/app/chatx-release.keystore ]; then git add android-app/app/chatx-release.keystore; fi
           if git diff --cached --quiet; then
             echo "APK khong doi, bo qua commit"
           else
