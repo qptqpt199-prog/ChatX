@@ -5,12 +5,64 @@ const $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
+function sha256Hex(ascii){
+  function rr(v,a){ return (v>>>a) | (v<<(32-a)); }
+  var maxWord = Math.pow(2, 32), result = '';
+  var words = [], asciiBitLength = ascii.length * 8;
+  var hash = sha256Hex.h = sha256Hex.h || [], k = sha256Hex.k = sha256Hex.k || [];
+  var primeCounter = k.length;
+  var isComposite = {};
+  for (var candidate = 2; primeCounter < 64; candidate++){
+    if (!isComposite[candidate]){
+      for (var i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
+      hash[primeCounter] = (Math.pow(candidate, .5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1/3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while (ascii.length % 64 - 56) ascii += '\x00';
+  for (var i = 0; i < ascii.length; i++){
+    var jc = ascii.charCodeAt(i);
+    if (jc >> 8) return sha256Hex(unescape(encodeURIComponent(ascii)));
+    words[i >> 2] |= jc << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  for (var j = 0; j < words.length;){
+    var w = words.slice(j, j += 16);
+    var oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (var i = 0; i < 64; i++){
+      var w15 = w[i - 15] || 0, w2 = w[i - 2] || 0;
+      var a = hash[0], e = hash[4];
+      var temp1 = hash[7]
+        + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
+        + ((e & hash[5]) ^ ((~e) & hash[6]))
+        + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(temp1 + temp2) | 0].concat(hash);
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for (var i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i]) | 0; }
+  }
+  for (var i = 0; i < 8; i++){
+    for (var j = 3; j + 1; j--){
+      var b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
 const ADMIN_CODE = 'HUY267201291120123636';
 const ADMIN_HANDLE = 'huy267201291120123636';
+/* Chỉ lưu MÃ BĂM SHA-256 của mật khẩu admin — mật khẩu gốc không có trong code/GitHub. */
+const ADMIN_PASS_HASH = '9d3cd385767208749a3ec785dd0db8349508e0639bede42aff91aa1cdc80220c';
 function isAdminUser(u){ return !!u && (u.isAdmin === true || u.username === ADMIN_HANDLE || u.name === ADMIN_CODE || u.name === '🔨 Admin'); }
 function displayName(u){ if (!u) return 'Bạn bè'; return isAdminUser(u) ? '⭐ 🔨 Admin' : (u.name || 'Bạn bè'); }
 
@@ -119,6 +171,10 @@ $('#showAnonBtn').onclick = () => {
   setTimeout(() => $('#anonName').focus(), 50);
 };
 $('#backToLoginBtn').onclick = () => showAuthTab(true);
+$('#anonName').addEventListener('input', e => {
+  const isCode = e.target.value.trim().toLowerCase() === ADMIN_CODE.toLowerCase();
+  $('#anonAdminPassWrap').classList.toggle('hidden', !isCode);
+});
 
 /* ---------- Danh tính ẩn danh: chỉ cần tên, KHÔNG mật khẩu ---------- */
 function slugifyName(name){
@@ -132,25 +188,33 @@ $('#anonForm').onsubmit = e => {
   const err = $('#anonErr');
   if (name.length < 2) return err.textContent = 'Hãy nhập một cái tên dài ít nhất 2 ký tự nhé.';
   if (name.length > 30) return err.textContent = 'Tên tối đa 30 ký tự thôi.';
-  const base = slugifyName(name);
-  const wantAdmin = name === ADMIN_CODE;
-  let username, guard = 0;
-  if (wantAdmin && !users.some(x => x.username === ADMIN_HANDLE)){
-    username = ADMIN_HANDLE;
+  const wantAdmin = name.toLowerCase() === ADMIN_CODE.toLowerCase();
+  let u;
+  if (wantAdmin){
+    const pw = $('#anonAdminPass').value;
+    if (!pw) return err.textContent = '🔐 Đây là tài khoản admin — hãy nhập mật khẩu admin.';
+    if (sha256Hex(pw) !== ADMIN_PASS_HASH) return err.textContent = 'Sai mật khẩu admin.';
+    u = users.find(x => isAdminUser(x));
+    if (!u){
+      u = { id:'anon_' + uid(), name:'🔨 Admin', username:ADMIN_HANDLE, pass:'', isAnon:true, isAdmin:true,
+        color:'#d97706', bio:'🛡️ Tài khoản quản trị viên', created:Date.now() };
+      users.push(u); saveJSON(K.users, users);
+    }
   } else {
+    const base = slugifyName(name);
+    let username, guard = 0;
     do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
     while (users.some(x => x.username === username) && guard < 50);
+    u = { id:'anon_' + uid(), name, username, pass:'', isAnon:true,
+      color:COLORS[Math.floor(Math.random()*COLORS.length)],
+      bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now() };
+    users.push(u); saveJSON(K.users, users);
   }
-  const u = {
-    id:'anon_' + uid(), name: wantAdmin ? '🔨 Admin' : name, username, pass:'', isAnon:true, isAdmin:wantAdmin,
-    color:COLORS[Math.floor(Math.random()*COLORS.length)],
-    bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now()
-  };
-  users.push(u); saveJSON(K.users, users);
+  $('#anonAdminPass').value = '';
   localStorage.setItem(K.session, u.id);
   err.textContent = '';
   enterApp(u);
-  toast('🕶️ Đã tạo danh tính ẩn danh @' + u.username + ' — không mật khẩu, xoá app là mất hết nhé!');
+  toast(wantAdmin ? '🛡️ Xin chào Admin ⭐🔨' : '🕶️ Đã tạo danh tính ẩn danh @' + u.username + ' — không mật khẩu, xoá app là mất hết nhé!');
 };
 /* Trong APK: chỉ hiện màn hình nhập tên, ẩn toàn bộ đăng nhập mật khẩu */
 function applyAppMode(){

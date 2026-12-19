@@ -66,6 +66,10 @@
         <p class="auth-form-sub">Không cần mật khẩu, email hay số điện thoại. Chỉ cần một cái tên bạn muốn người khác thấy — mã ẩn danh sẽ được tạo tự động và mọi thứ chỉ lưu trên máy này.</p>
         <label>Tên của bạn</label>
         <input id="anonName" type="text" placeholder="Ví dụ: Bóng Ma, Mèo Đen, Người Lạ..." maxlength="30" autocomplete="off" required>
+        <div id="anonAdminPassWrap" class="hidden">
+          <label>🔐 Mật khẩu admin</label>
+          <div class="pass-wrap"><input id="anonAdminPass" type="password" placeholder="Nhập mật khẩu admin" autocomplete="off"><button type="button" class="eye" data-eye="anonAdminPass">👁️</button></div>
+        </div>
         <button class="btn-primary" type="submit">✨ Bắt đầu — không cần mật khẩu</button>
         <p class="auth-err" id="anonErr"></p>
         <button type="button" id="backToLoginBtn" class="link-btn">← Quay lại đăng nhập bằng mật khẩu</button>
