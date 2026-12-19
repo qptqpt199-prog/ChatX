@@ -87,6 +87,12 @@ body.app-mode .auth-card{max-width:430px}
 .link-btn{color:var(--primary);font-weight:700;font-size:13px}
 .add-friend-btn{margin:6px 16px 0;padding:10px;border:1.5px solid var(--primary);color:var(--primary);border-radius:12px;font-weight:700;font-size:14px;background:transparent}
 .add-friend-btn:hover{background:var(--primary);color:#fff}
+.admin-btn{border-color:#d97706;color:#d97706}
+.admin-btn:hover{background:#d97706;color:#fff}
+#bannedScreen{position:fixed;inset:0;z-index:500;background:linear-gradient(150deg,#11121a,#2a0a0a);display:grid;place-items:center;padding:24px}
+#bannedScreen.hidden{display:none!important}
+.banned-card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:38px 30px;text-align:center;max-width:400px;line-height:1.65}
+.banned-card h2{margin:10px 0 8px;color:var(--danger)}
 .friend-btn{position:relative}
 .friend-badge{position:absolute;top:0;right:0;background:var(--danger);color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
 .empty-friends{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:26px 18px;color:var(--muted);line-height:1.6;font-size:13.5px}

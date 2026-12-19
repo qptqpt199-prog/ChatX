@@ -9,8 +9,12 @@ function initials(name){ const parts = String(name||'?').trim().split(/\s+/); re
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
+const ADMIN_CODE = 'HUY267201291120123636';
+const ADMIN_HANDLE = 'huy267201291120123636';
+function isAdminUser(u){ return !!u && (u.isAdmin === true || u.username === ADMIN_HANDLE || u.name === ADMIN_CODE || u.name === '🔨 Admin'); }
+function displayName(u){ if (!u) return 'Bạn bè'; return isAdminUser(u) ? '⭐ 🔨 Admin' : (u.name || 'Bạn bè'); }
 
-const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session' };
+const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', bans:'chatx_bans_v1', session:'chatx_session' };
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
 
@@ -129,11 +133,16 @@ $('#anonForm').onsubmit = e => {
   if (name.length < 2) return err.textContent = 'Hãy nhập một cái tên dài ít nhất 2 ký tự nhé.';
   if (name.length > 30) return err.textContent = 'Tên tối đa 30 ký tự thôi.';
   const base = slugifyName(name);
+  const wantAdmin = name === ADMIN_CODE;
   let username, guard = 0;
-  do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
-  while (users.some(x => x.username === username) && guard < 50);
+  if (wantAdmin && !users.some(x => x.username === ADMIN_HANDLE)){
+    username = ADMIN_HANDLE;
+  } else {
+    do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
+    while (users.some(x => x.username === username) && guard < 50);
+  }
   const u = {
-    id:'anon_' + uid(), name, username, pass:'', isAnon:true,
+    id:'anon_' + uid(), name: wantAdmin ? '🔨 Admin' : name, username, pass:'', isAnon:true, isAdmin:wantAdmin,
     color:COLORS[Math.floor(Math.random()*COLORS.length)],
     bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now()
   };
@@ -285,6 +294,10 @@ function removeFriend(otherId){
   wipeConversation(otherId);
   fEntry(me.id).friends = fEntry(me.id).friends.filter(id => id !== otherId);
   fEntry(otherId).friends = fEntry(otherId).friends.filter(id => id !== me.id);
+  const otherHandle = contactById(otherId)?.username || '';
+  const mf = fEntry(me.id);
+  mf.in = mf.in.filter(r => r.from !== otherId);
+  mf.out = mf.out.filter(r => r.to !== otherId && r.handle !== otherHandle);
   saveFriendsDB();
   bc?.postMessage({ type:'friend-removed', from:me.id, to:otherId });
   publishToUserTopic(otherId, 'friend-removed');
@@ -298,12 +311,12 @@ function renderFriendSections(){
   const note = $('#notifEmptyNote'); if (note) note.classList.toggle('hidden', mine.in.length > 0 || mine.out.length > 0);
   inc.innerHTML = mine.in.length ? '<b class="sub-title">👥 Lời mời kết bạn đến</b>' + mine.in.map(r => {
     const u = contactById(r.from); if (!u) return '';
-    return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
+    return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(displayName(u))}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
   }).join('') : '';
   out.innerHTML = mine.out.length ? '<b class="sub-title">⏳ Đã gửi lời mời</b>' + mine.out.map(r => {
     const u = r.to ? contactById(r.to) : null;
     if (!u && !r.handle) return '';
-    const label = u ? u.name : ('@' + r.handle);
+    const label = u ? displayName(u) : ('@' + r.handle);
     const sub = u ? ('@' + u.username + ' — đang chờ chấp nhận') : ('@' + r.handle + ' — đang chờ chấp nhận (qua mạng)');
     const fid = u ? u.id : r.handle;
     const fact = u ? 'cancel' : 'cancel-remote';
@@ -352,13 +365,18 @@ function enterApp(user){
   renderMe(); renderChatList(); renderOnlineRow(); updateFriendBadge();
   broadcastPresence();
   connectMqtt();
+  if (mqttConnected && me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} friendIds().forEach(subscribePair); }
+  if (isAdminUser(me)) publishBanList();
+  fetchGeoInfo();
+  evaluateBan();
   setInterval(broadcastPresence, 4000);
   toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
 }
 function renderMe(){
   const av = $('#meAvatar');
   av.textContent = initials(me.name); av.style.background = me.color;
-  $('#meName').textContent = me.name;
+  $('#meName').textContent = isAdminUser(me) ? '⭐ 🔨 Admin' : me.name;
+  $('#adminBtn')?.classList.toggle('hidden', !isAdminUser(me));
   if (me.isAnon || IS_APP) $('#meStatus').textContent = '🕶️ Ẩn danh · @' + me.username;
   $('#editAvatar').textContent = initials(me.name); $('#editAvatar').style.background = me.color;
 }
@@ -446,7 +464,7 @@ function renderChatList(){
     item.innerHTML = `
       <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
       <div class="chat-item-main">
-        <div class="chat-item-name"><b>${esc(c.name)}</b><time>${last?fmtTime(last.time):''}</time></div>
+        <div class="chat-item-name"><b>${esc(displayName(c))}</b><time>${last?fmtTime(last.time):''}</time></div>
         <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
       </div>
       ${unread?`<span class="unread">${unread}</span>`:''}`;
@@ -466,7 +484,7 @@ function openConversation(peerId){
   $('#appScreen').classList.add('mobile-chat');
   $('#peerAvatar').textContent = initials(c.name);
   $('#peerAvatar').style.background = c.color;
-  $('#peerName').textContent = c.name;
+  $('#peerName').textContent = displayName(c);
   $('#typingAvatar').textContent = initials(c.name);
   $('#typingAvatar').style.background = c.color;
   updatePeerStatus();
@@ -843,11 +861,95 @@ window.onScreenshotDetected = function(){
   } catch(e){}
 };
 
+/* ---------- Admin: cấm người dùng / IP / quốc gia qua relay ---------- */
+let myGeo = { ip:'', country:'' };
+function loadBans(){
+  const b = loadJSON(K.bans, { users:[], ips:[], countries:[] });
+  b.users = b.users || []; b.ips = b.ips || []; b.countries = b.countries || [];
+  return b;
+}
+function publishBanList(){
+  if (!mqttClient || !isAdminUser(me)) return;
+  try { mqttClient.publish(RT + '/admin/bans', JSON.stringify({ kind:'banlist', bans:loadBans() }), { qos:1, retain:true }); } catch(e){}
+}
+async function fetchGeoInfo(){
+  try {
+    const r = await fetch('https://ipapi.co/json/');
+    if (r.ok){ const j = await r.json(); myGeo = { ip:j.ip || '', country:j.country_code || '' }; }
+  } catch(e){}
+  if (!myGeo.ip){
+    try { const r2 = await fetch('https://api.ipify.org?format=json'); const j2 = await r2.json(); myGeo.ip = j2.ip || ''; } catch(e){}
+  }
+  evaluateBan();
+  renderAdminPanel();
+}
+function evaluateBan(){
+  if (isAdminUser(me)) return;
+  const bans = loadBans();
+  const reasons = [];
+  if (me?.username && bans.users.includes(String(me.username).toLowerCase())) reasons.push('người dùng @' + me.username);
+  if (myGeo.ip && bans.ips.includes(myGeo.ip)) reasons.push('địa chỉ IP ' + myGeo.ip);
+  const cc = String(myGeo.country || '').toUpperCase();
+  if (cc && bans.countries.includes(cc)) reasons.push('quốc gia ' + cc);
+  if (reasons.length) showBannedScreen(reasons.join(', '));
+}
+function showBannedScreen(reason){
+  const rs = $('#bannedReason');
+  if (rs) rs.textContent = 'Thiết bị/tài khoản của bạn bị cấm vì: ' + reason + '. Nếu bạn nghĩ đây là nhầm lẫn, hãy liên hệ quản trị viên.';
+  $('#bannedScreen')?.classList.remove('hidden');
+  $('#appScreen')?.classList.add('hidden');
+  $('#authScreen')?.classList.add('hidden');
+}
+function renderAdminPanel(){
+  if (!isAdminUser(me)) return;
+  const g = $('#adminGeoNote');
+  if (g) g.textContent = '🌐 IP của bạn: ' + (myGeo.ip || 'đang kiểm tra...') + ' • Quốc gia: ' + (myGeo.country || '...');
+  const el = $('#banList'); if (!el) return;
+  const bans = loadBans();
+  const row = (val, type, label) => `<div class="friend-sec-row"><span class="fmain"><b>${esc(label)}</b><small>${esc(type === 'users' ? '@' + val : val)}</small></span><button class="fact-btn fact-ghost fact-remove" data-unban="${esc(val)}" data-unban-type="${type}">Gỡ cấm</button></div>`;
+  let h = '';
+  bans.users.forEach(v => { h += row(v, 'users', 'Người dùng bị cấm'); });
+  bans.ips.forEach(v => { h += row(v, 'ips', 'IP bị cấm'); });
+  bans.countries.forEach(v => { h += row(v, 'countries', 'Quốc gia bị cấm'); });
+  el.innerHTML = h || '<p class="modal-note">Chưa cấm ai.</p>';
+}
+function addBan(type, raw){
+  let val = String(raw || '').trim();
+  if (type === 'users') val = val.replace(/^@/, '').toLowerCase();
+  if (type === 'countries') val = val.toUpperCase();
+  if (type === 'ips') val = val.toLowerCase();
+  if (!val) return toast('Hãy nhập giá trị cần cấm');
+  if (type === 'countries' && !/^[A-Z]{2}$/.test(val)) return toast('Mã quốc gia gồm 2 chữ cái, ví dụ VN, US, CN');
+  const bans = loadBans();
+  if (bans[type].includes(val)) return toast('Đã có trong danh sách cấm rồi');
+  bans[type].push(val);
+  saveJSON(K.bans, bans);
+  publishBanList();
+  renderAdminPanel();
+  toast('⛔ Đã cấm ' + (type === 'users' ? '@' + val : type === 'ips' ? 'IP ' + val : 'quốc gia ' + val) + ' — đồng bộ qua relay ngay');
+}
+function removeBan(type, val){
+  const bans = loadBans();
+  bans[type] = bans[type].filter(v => v !== val);
+  saveJSON(K.bans, bans);
+  publishBanList();
+  renderAdminPanel();
+  toast('✅ Đã gỡ cấm ' + val);
+}
+$('#adminBtn')?.addEventListener('click', () => { renderAdminPanel(); openModal('adminModal'); });
+$('#banUserBtn')?.addEventListener('click', () => addBan('users', $('#banUserInput').value));
+$('#banIpBtn')?.addEventListener('click', () => addBan('ips', $('#banIpInput').value));
+$('#banCountryBtn')?.addEventListener('click', () => addBan('countries', $('#banCountryInput').value));
+$('#adminModal')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-unban]');
+  if (b) removeBan(b.dataset.unbanType, b.dataset.unban);
+});
+
 /* ---------- Relay qua mạng (MQTT công cộng) — kết bạn & nhắn xuyên máy ---------- */
 let mqttClient = null, mqttConnected = false, lastTypingSent = 0;
 const RELAY_URL = 'wss://broker.hivemq.com:8884/mqtt';
 const RT = 'chatx1';
-function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, ...extra }; }
+function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, isAdmin:isAdminUser(me), ...extra }; }
 function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
 function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
 function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
@@ -870,17 +972,18 @@ function publishToPeer(peerId, payload){
   return mqttPublish(pairTopic(me.username, u.username), payload);
 }
 function subscribePair(peerId){
+  if (!me) return;
   const u = contactById(peerId);
   if (u?.username && mqttClient){ try { mqttClient.subscribe(pairTopic(me.username, u.username)); } catch(e){} }
 }
 function saveRemoteUser(p){
   if (!p || !p.fromId || p.fromId === me.id) return;
   if (users.some(u => u.id === p.fromId)) return;
-  remoteUsers[p.fromId] = { id:p.fromId, name:p.name || p.handle || 'Bạn bè', username:p.handle || '', color:p.color || '#666', isRemote:true };
+  remoteUsers[p.fromId] = { id:p.fromId, name:p.name || p.handle || 'Bạn bè', username:p.handle || '', color:p.color || '#666', isRemote:true, isAdmin:!!p.isAdmin };
   saveJSON(K.remote, remoteUsers);
 }
 function publishPresence(){
-  if (!mqttConnected) return;
+  if (!me || !mqttConnected) return;
   friendIds().forEach(id => publishToPeer(id, relayMsg('presence')));
 }
 function cancelRemoteRequest(handle){
@@ -895,25 +998,36 @@ function connectMqtt(){
   if (!window.mqtt){ setRelayStatus('💾 Lưu trên máy này'); return; }
   try {
     mqttClient = window.mqtt.connect(RELAY_URL, {
-      clientId: 'chatx-' + String(me.username || 'user').replace(/[^a-zA-Z0-9-_]/g, '-') + '-' + uid(),
+      clientId: 'chatx-' + String(me?.username || 'guest').replace(/[^a-zA-Z0-9-_]/g, '-') + '-' + uid(),
       reconnectPeriod: 5000, connectTimeout: 12000, keepalive: 30, queueQoSZero: true
     });
   } catch(e){ setRelayStatus('🌐 Relay: không khả dụng'); return; }
   mqttClient.on('connect', () => {
     mqttConnected = true;
     setRelayStatus('🌐 Relay qua mạng: đã kết nối');
-    try { mqttClient.subscribe(userTopic(me.username)); } catch(e){}
-    friendIds().forEach(subscribePair);
+    try { mqttClient.subscribe(RT + '/admin/bans'); } catch(e){}
+    if (me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} }
+    if (me) friendIds().forEach(subscribePair);
     publishPresence();
+    if (isAdminUser(me)) publishBanList();
   });
   mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus('🌐 Relay: mất kết nối, đang thử lại...'); });
   mqttClient.on('error', () => setRelayStatus('🌐 Relay: đang kết nối lại...'));
   mqttClient.on('message', (topic, payload) => handleRelayMessage(topic, payload));
-  setInterval(() => { if (mqttConnected) publishPresence(); }, 15000);
+  setInterval(() => { if (me && mqttConnected) publishPresence(); }, 15000);
 }
 function handleRelayMessage(topic, payload){
   let d;
   try { d = JSON.parse(typeof payload === 'string' ? payload : new TextDecoder().decode(payload)); } catch(e){ return; }
+  if (topic === RT + '/admin/bans'){
+    const bans = d.bans || d;
+    if (bans && (Array.isArray(bans.users) || Array.isArray(bans.ips) || Array.isArray(bans.countries))){
+      saveJSON(K.bans, { users:bans.users||[], ips:bans.ips||[], countries:bans.countries||[] });
+      evaluateBan();
+      renderAdminPanel();
+    }
+    return;
+  }
   if (!me || !d || d.fromId === me.id) return;
   saveRemoteUser(d);
   const fromId = d.fromId;
@@ -926,7 +1040,9 @@ function handleRelayMessage(topic, payload){
   if (d.kind === 'friend-request'){
     const mine = fEntry(me.id);
     if (mine.friends.includes(fromId)){ publishToUserTopic(fromId, 'friend-accepted'); subscribePair(fromId); return; }
-    if (mine.out.some(r => r.to === fromId || r.handle === d.handle)){ acceptFriendRequest(fromId); return; }
+    // Dọn lời mời đã gửi cũ còn sót để lần kết bạn lại này hiện thông báo tử tế thay vì tự chấp nhận ngầm
+    mine.out = mine.out.filter(r => !(r.to === fromId || r.handle === d.handle));
+    saveFriendsDB();
     if (!mine.in.some(r => r.from === fromId)) mine.in.push({ from:fromId, ts:Date.now() });
     saveFriendsDB();
     refreshFriendsUI();
@@ -957,6 +1073,9 @@ function handleRelayMessage(topic, payload){
     mine.friends = mine.friends.filter(id => id !== fromId);
     saveFriendsDB();
     wipeConversation(fromId);
+    mine.in = mine.in.filter(r => r.from !== fromId);
+    mine.out = mine.out.filter(r => r.to !== fromId && r.handle !== d.handle);
+    saveFriendsDB();
     if (activePeerId === fromId) $('#backBtn').click();
     refreshFriendsUI();
     return;
@@ -1029,7 +1148,7 @@ function fillInfoPanel(){
   if (!c) return;
   $('#infoAvatar').textContent = initials(c.name);
   $('#infoAvatar').style.background = c.color;
-  $('#infoName').textContent = c.name;
+  $('#infoName').textContent = displayName(c);
   $('#infoUsername').textContent = '@' + c.username + ' · người dùng trên máy này';
   $('#infoBio').textContent = c.bio || '';
   const imgs = visibleMsgs(activePeerId).filter(m => m.type === 'image' && m.image);
@@ -1194,6 +1313,8 @@ $('#deleteAccountBtn').onclick = () => {
 /* ---------- Khởi tạo ---------- */
 applyAppMode();
 purgeDemoAccount();
+connectMqtt();
+fetchGeoInfo();
 const savedId = localStorage.getItem(K.session);
 if (savedId){
   const u = users.find(x => x.id === savedId);
