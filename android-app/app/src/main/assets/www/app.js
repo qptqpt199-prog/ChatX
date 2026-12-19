@@ -228,8 +228,6 @@ function refreshFriendsUI(){
 }
 function sendFriendRequest(targetId){
   if (!me || targetId === me.id) return;
-  const tgt = contactById(targetId);
-  if (tgt && (tgt.gonePending || tgt.goneHidden)) return toast('🚫 Tài khoản @' + (tgt.username || '') + ' không còn tồn tại nữa (đã xoá app/danh tính) — không mời kết bạn được');
   const mine = fEntry(me.id), theirs = fEntry(targetId);
   if (mine.friends.includes(targetId)){ toast('Đã là bạn bè rồi'); return; }
   if (mine.in.some(r => r.from === targetId)){ acceptFriendRequest(targetId); return; }
@@ -251,7 +249,6 @@ function acceptFriendRequest(fromId){
   bc?.postMessage({ type:'friend-accepted', from:me.id, to:fromId });
   publishToUserTopic(fromId, 'friend-accepted');
   subscribePair(fromId);
-  subscribeGone(contactById(fromId)?.username);
   refreshFriendsUI();
   toast('🎉 Đã trở thành bạn bè! Giờ nhắn tin được rồi.');
 }
@@ -386,8 +383,6 @@ function enterApp(user){
   connectMqtt();
   if (mqttConnected && me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} friendIds().forEach(subscribePair); Object.keys(groupsDB).forEach(subscribeGroup); }
   setInterval(broadcastPresence, 4000);
-  if (!window.__goneCheckerOn){ window.__goneCheckerOn = true; setInterval(checkGonePending, Math.max(250, Math.min(20000, GONE_HIDE_MS))); }
-  checkGonePending();
   toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
 }
 function renderMe(){
@@ -674,7 +669,6 @@ function sendText(text, type='text', extra={}){
   if (!activePeerId) return;
   const peer = contactById(activePeerId);
   if (peer?.deleted) return toast('🚫 Tài khoản này đã bị xoá — toàn bộ đoạn chat đã bị xoá');
-  if (peer?.gonePending || peer?.goneHidden) return toast('🚫 Tài khoản này không còn xuất hiện nữa (có thể đã xoá app) — tin nhắn sẽ không tới được');
   const msg = {
     id:uid(), senderId:me.id, senderName:me.name, senderColor:me.color, senderHandle:me.username, type, text:text||'', time:Date.now(),
     status: 'sent',
@@ -930,15 +924,6 @@ const RT = 'chatx1';
 function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, ...extra }; }
 function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
 function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
-function goneTopic(h){ return RT + '/gone/' + String(h || '').toLowerCase(); }
-const goneSubscribed = new Set();
-function subscribeGone(handle){
-  if (!mqttClient || !me || !handle) return;
-  const h = String(handle).toLowerCase();
-  if (goneSubscribed.has(h)) return;
-  goneSubscribed.add(h);
-  try { mqttClient.subscribe(goneTopic(h)); } catch(e){}
-}
 function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
 function mqttPublish(topic, payload, opts = {}){
   if (!mqttClient) return false;
@@ -978,7 +963,6 @@ function saveRemoteUser(p){
   const prev = remoteUsers[p.fromId] || {};
   remoteUsers[p.fromId] = { ...prev, id:p.fromId, name:p.name || prev.name || p.handle || 'Bạn bè', username:p.handle || prev.username || '', color:p.color || prev.color || '#666', isRemote:true };
   saveJSON(K.remote, remoteUsers);
-  if (p.handle) subscribeGone(p.handle);
 }
 function publishPresence(){
   if (!me || !mqttConnected) return;
@@ -997,8 +981,7 @@ function connectMqtt(){
   try {
     mqttClient = window.mqtt.connect(RELAY_URL, {
       clientId: 'chatx-' + String(me?.username || 'guest').replace(/[^a-zA-Z0-9-_]/g, '-') + '-' + uid(),
-      reconnectPeriod: 5000, connectTimeout: 12000, keepalive: 30, queueQoSZero: true,
-      will: { topic: goneTopic(me.username), payload: JSON.stringify({ kind:'account-gone', fromId:me.id, handle:me.username, name:me.name }), qos:1, retain:true }
+      reconnectPeriod: 5000, connectTimeout: 12000, keepalive: 30, queueQoSZero: true
     });
   } catch(e){ setRelayStatus('🌐 Relay: không khả dụng'); return; }
   mqttClient.on('connect', () => {
@@ -1007,12 +990,6 @@ function connectMqtt(){
     if (me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} }
     if (me) friendIds().forEach(subscribePair);
     if (me) Object.keys(groupsDB).forEach(subscribeGroup);
-    if (me){
-      goneSubscribed.clear();
-      try { mqttClient.publish(goneTopic(me.username), '', { retain:true, qos:1 }); } catch(e){}
-      Object.values(remoteUsers).forEach(u => { if (u.username) subscribeGone(u.username); });
-      friendIds().forEach(id => { const u = contactById(id); if (u?.username) subscribeGone(u.username); });
-    }
     publishPresence();
   });
   mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus('🌐 Relay: mất kết nối, đang thử lại...'); });
@@ -1020,105 +997,13 @@ function connectMqtt(){
   mqttClient.on('message', (topic, payload) => handleRelayMessage(topic, payload));
   setInterval(() => { if (me && mqttConnected) publishPresence(); }, 15000);
 }
-const GONE_HIDE_MS = window.__GONE_HIDE_MS ?? 60000;
-const GONE_WIPE_MS = window.__GONE_WIPE_MS ?? (7 * 24 * 3600 * 1000);
-function findRemoteByHandle(handle){
-  const h = String(handle || '').toLowerCase();
-  if (!h) return null;
-  return Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === h) || null;
-}
-function handleAccountGone(d){
-  const handle = String(d.handle || '').toLowerCase();
-  if (!handle || handle === myHandle()) return;
-  let u = findRemoteByHandle(handle);
-  if (u && u.deleted) return;
-  if (!u){
-    const stubId = d.fromId || ('gone_' + handle);
-    if (users.some(x => x.id === stubId)) return;
-    u = { id:stubId, name:d.name || handle, username:handle, color:d.color || '#666', isRemote:true };
-    remoteUsers[stubId] = u;
-  }
-  if (!u.gonePending){
-    u.gonePending = true;
-    u.goneSince = Date.now();
-    saveJSON(K.remote, remoteUsers);
-  }
-}
-function restoreIfGone(handle){
-  const h = String(handle || '').toLowerCase();
-  if (!h || h === myHandle()) return;
-  const u = findRemoteByHandle(h);
-  if (!u || (!u.gonePending && !u.goneHidden) || u.deleted) return;
-  const wasFriend = u.wasFriendBeforeGone;
-  delete u.gonePending; delete u.goneHidden; delete u.goneSince; delete u.wasFriendBeforeGone;
-  saveJSON(K.remote, remoteUsers);
-  if (wasFriend && !friendIds().includes(u.id)){
-    fEntry(me.id).friends.push(u.id);
-    saveFriendsDB();
-    subscribePair(u.id);
-    subscribeGone(u.username);
-    refreshFriendsUI();
-  }
-}
-function sweepGoneFromGroups(handle){
-  const h = String(handle || '').toLowerCase();
-  Object.values(groupsDB).forEach(g => {
-    if (!(g.members || []).some(m => m.handle === h)) return;
-    wipeMemberContent(g.id, h);
-    const wasOwner = g.owner === h;
-    g.members = g.members.filter(m => m.handle !== h);
-    g.admins = (g.admins || []).filter(x => x !== h);
-    if (wasOwner && g.members.length){
-      const succ = (g.admins || []).find(x => g.members.some(m => m.handle === x)) || g.members[0].handle;
-      g.owner = succ;
-      g.admins = g.admins.filter(x => x !== succ);
-    }
-    g.updatedAt = Date.now();
-  });
-  Object.keys(groupsDB).forEach(gid => {
-    const g = groupsDB[gid];
-    if (g && !(g.members || []).some(m => m.handle === myHandle())){
-      delete groupsDB[gid];
-      if (postsDB[gid]) delete postsDB[gid];
-      const k2 = convKey(me.id, groupPid(gid));
-      if (allMessages[k2]) delete allMessages[k2];
-    }
-  });
-  saveGroups(); savePosts(); saveJSON(K.msgs, allMessages);
-}
-function checkGonePending(){
-  if (!me) return;
-  const now = Date.now();
-  let changed = false;
-  Object.values(remoteUsers).forEach(u => {
-    if (u.deleted || !u.gonePending) return;
-    const age = now - (u.goneSince || now);
-    if (!u.goneHidden && age > GONE_HIDE_MS){
-      u.goneHidden = true;
-      u.wasFriendBeforeGone = friendIds().includes(u.id);
-      if (u.wasFriendBeforeGone){
-        fEntry(me.id).friends = fEntry(me.id).friends.filter(id => id !== u.id);
-        saveFriendsDB();
-      }
-      changed = true;
-      toast('👻 Tài khoản @' + (u.username || '') + ' không còn xuất hiện nữa — đã ẩn khỏi danh sách bạn bè. Nếu họ mở lại app, tài khoản sẽ hiện lại.');
-    }
-    if (u.goneHidden && age > GONE_WIPE_MS){
-      sweepGoneFromGroups(u.username);
-      applyAccountDeleted(u.id, u.username);
-    }
-  });
-  if (changed){ saveJSON(K.remote, remoteUsers); refreshFriendsUI(); }
-}
 function handleRelayMessage(topic, payload){
   let d;
   try { d = JSON.parse(typeof payload === 'string' ? payload : new TextDecoder().decode(payload)); } catch(e){ return; }
   if (!me || !d || d.fromId === me.id) return;
   saveRemoteUser(d);
   const fromId = d.fromId;
-  if (d.kind !== 'account-gone' && d.handle) restoreIfGone(d.handle);
   if (d.groupId || d.kind === 'g-code' || d.kind === 'g-code-dead' || topic.startsWith(RT + '/g/') || topic.startsWith(RT + '/code/')){ handleGroupMessage(topic, d); return; }
-  if (topic.startsWith(RT + '/gone/') || d.kind === 'account-gone'){ handleAccountGone(d); return; }
   if (d.kind === 'presence'){
     realLastSeen[fromId] = Date.now();
     if (activePeerId === fromId) updatePeerStatus();
@@ -1144,7 +1029,6 @@ function handleRelayMessage(topic, payload){
     if (!mine.friends.includes(fromId)) mine.friends.push(fromId);
     saveFriendsDB();
     subscribePair(fromId);
-    subscribeGone(d.handle);
     refreshFriendsUI();
     toast('🎉 ' + (d.name || 'Bạn bè') + ' đã chấp nhận kết bạn qua mạng!');
     ding();
@@ -2408,9 +2292,6 @@ $('#addByUsernameBtn').onclick = () => {
   // Không có trên máy này -> kết bạn qua mạng theo @handle, ở bất cứ đâu
   const existingFriend = friendIds().find(id => contactById(id)?.username === un);
   if (existingFriend){ closeModal('newChatModal'); openConversation(existingFriend); return; }
-  const knownGone = Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === un && (u.gonePending || u.goneHidden));
-  if (knownGone) return toast('🚫 Tài khoản @' + un + ' không còn tồn tại nữa (đã xoá app/danh tính) — không mời kết bạn được');
-  const proceedRemoteInvite = () => {
   const mine = fEntry(me.id);
   if (mine.out.some(r => r.handle === un)) return toast('Đã gửi lời mời tới @' + un + ' rồi, chờ họ chấp nhận nhé');
   mine.out.push({ handle:un, ts:Date.now() });
@@ -2422,13 +2303,6 @@ $('#addByUsernameBtn').onclick = () => {
   }
   refreshFriendsUI();
   toast('✅ Đã gửi lời mời qua mạng tới @' + un + ' — chờ họ chấp nhận');
-  };
-  subscribeGone(un);
-  setTimeout(() => {
-    const g2 = Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === un && (u.gonePending || u.goneHidden));
-    if (g2) return toast('🚫 Tài khoản @' + un + ' không còn tồn tại nữa (đã xoá app/danh tính) — không gửi lời mời');
-    proceedRemoteInvite();
-  }, 1000);
 };
 
 /* ---------- Trang cá nhân / cài đặt ---------- */
