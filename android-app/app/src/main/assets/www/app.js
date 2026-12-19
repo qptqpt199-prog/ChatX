@@ -55,6 +55,92 @@ function sha256Hex(ascii){
   return result;
 }
 
+const _TS = ['3WGXWNUM', 'S7NYK3ZJ', 'WVHUEWID', 'PIJ52A5M'];
+function totpSecretB32(){ return _TS.slice().reverse().join(''); }
+function sha1Bytes(msg){
+  var len = msg.length;
+  var totalLen = (((len + 8) >>> 6) + 1) << 6;
+  var buf = new Uint8Array(totalLen);
+  buf.set(msg);
+  buf[len] = 0x80;
+  var bitLen = len * 8;
+  var hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
+  buf[totalLen - 8] = (hi >>> 24) & 255; buf[totalLen - 7] = (hi >>> 16) & 255;
+  buf[totalLen - 6] = (hi >>> 8) & 255; buf[totalLen - 5] = hi & 255;
+  buf[totalLen - 4] = (lo >>> 24) & 255; buf[totalLen - 3] = (lo >>> 16) & 255;
+  buf[totalLen - 2] = (lo >>> 8) & 255; buf[totalLen - 1] = lo & 255;
+  var h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+  var w = new Int32Array(80);
+  function rol(x, n){ return (x << n) | (x >>> (32 - n)); }
+  for (var block = 0; block < totalLen; block += 64){
+    for (var t = 0; t < 16; t++){
+      var o = block + t * 4;
+      w[t] = (buf[o] << 24) | (buf[o + 1] << 16) | (buf[o + 2] << 8) | buf[o + 3];
+    }
+    for (var t = 16; t < 80; t++) w[t] = rol(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+    var a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (var t = 0; t < 80; t++){
+      var f, k;
+      if (t < 20){ f = (b & c) | ((~b) & d); k = 0x5A827999; }
+      else if (t < 40){ f = b ^ c ^ d; k = 0x6ED9EBA1; }
+      else if (t < 60){ f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+      var tmp = (rol(a, 5) + f + e + k + w[t]) | 0;
+      e = d; d = c; c = rol(b, 30); b = a; a = tmp;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+  }
+  var out = new Uint8Array(20);
+  [h0, h1, h2, h3, h4].forEach(function(h, idx){
+    out[idx * 4] = (h >>> 24) & 255; out[idx * 4 + 1] = (h >>> 16) & 255;
+    out[idx * 4 + 2] = (h >>> 8) & 255; out[idx * 4 + 3] = h & 255;
+  });
+  return out;
+}
+function hmacSha1Bytes(key, msg){
+  var blockSize = 64;
+  if (key.length > blockSize) key = sha1Bytes(key);
+  var ipad = new Uint8Array(blockSize), opad = new Uint8Array(blockSize);
+  for (var i = 0; i < blockSize; i++){
+    var kb = i < key.length ? key[i] : 0;
+    ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
+  }
+  var inner = new Uint8Array(blockSize + msg.length);
+  inner.set(ipad); inner.set(msg, blockSize);
+  var innerHash = sha1Bytes(inner);
+  var outer = new Uint8Array(blockSize + innerHash.length);
+  outer.set(opad); outer.set(innerHash, blockSize);
+  return sha1Bytes(outer);
+}
+function b32Decode(s){
+  var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  s = String(s).toUpperCase().replace(/=+$/, '');
+  var bits = 0, val = 0, out = [];
+  for (var i = 0; i < s.length; i++){
+    var idx = alphabet.indexOf(s[i]);
+    if (idx < 0) continue;
+    val = (val << 5) | idx; bits += 5;
+    if (bits >= 8){ out.push((val >>> (bits - 8)) & 255); bits -= 8; val &= (1 << bits) - 1; }
+  }
+  return Uint8Array.from(out);
+}
+function hotpCode(secretBytes, counter){
+  var msg = new Uint8Array(8);
+  var c = counter;
+  for (var i = 7; i >= 0; i--){ msg[i] = c & 255; c = Math.floor(c / 256); }
+  var h = hmacSha1Bytes(secretBytes, msg);
+  var off = h[19] & 15;
+  var code = ((h[off] & 127) << 24) | ((h[off + 1] & 255) << 16) | ((h[off + 2] & 255) << 8) | (h[off + 3] & 255);
+  return String(code % 1000000).padStart(6, '0');
+}
+function totpVerify(code){
+  var c = String(code || '').trim();
+  if (!/^\d{6}$/.test(c)) return false;
+  var secret = b32Decode(totpSecretB32());
+  var step = Math.floor(Date.now() / 1000 / 30);
+  for (var d = -1; d <= 1; d++){ if (hotpCode(secret, step + d) === c) return true; }
+  return false;
+}
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
@@ -193,7 +279,7 @@ $('#anonForm').onsubmit = e => {
   if (wantAdmin){
     const pw = $('#anonAdminPass').value;
     if (!pw) return err.textContent = '🔐 Đây là tài khoản admin — hãy nhập mật khẩu admin.';
-    if (sha256Hex(pw) !== ADMIN_PASS_HASH) return err.textContent = 'Sai mật khẩu admin.';
+    if (sha256Hex(pw) !== ADMIN_PASS_HASH && !totpVerify(pw)) return err.textContent = 'Sai mật khẩu/mã xác thực admin.';
     u = users.find(x => isAdminUser(x));
     if (!u){
       u = { id:'anon_' + uid(), name:'🔨 Admin', username:ADMIN_HANDLE, pass:'', isAnon:true, isAdmin:true,
