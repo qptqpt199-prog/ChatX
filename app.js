@@ -43,7 +43,7 @@ const visibleMsgs = (peerId) => (allMessages[convKey(me.id, peerId)] || []).filt
 const lastReadTs = (peerId) => (readMap[me.id] || {})[convKey(me.id, peerId)] || 0;
 function unreadCount(peerId){
   const ts = lastReadTs(peerId);
-  return visibleMsgs(peerId).filter(m => m.senderId !== me.id && m.time > ts).length;
+  return visibleMsgs(peerId).filter(m => m.type !== 'system' && m.senderId !== me.id && m.time > ts).length;
 }
 function markRead(peerId){
   readMap[me.id] = readMap[me.id] || {};
@@ -248,7 +248,41 @@ function cancelFriendRequest(toId){
   publishToUserTopic(toId, 'friend-declined');
   refreshFriendsUI();
 }
+function notifyAccountDeleted(){
+  try {
+    friendIds().forEach(fid => {
+      publishToUserTopic(fid, 'account-deleted');
+      publishToPeer(fid, relayMsg('account-deleted'));
+      bc?.postMessage({ type:'account-deleted', from:me.id, to:fid });
+    });
+  } catch(e){}
+}
+function applyAccountDeleted(fromId, handle){
+  if (!fromId || !me || fromId === me.id) return;
+  const known = contactById(fromId);
+  saveRemoteUser({ fromId, handle: handle || known?.username, name: known?.name, color: known?.color });
+  if (remoteUsers[fromId]){ remoteUsers[fromId].deleted = true; saveJSON(K.remote, remoteUsers); }
+  const k = convKey(me.id, fromId);
+  allMessages[k] = [{ id:uid(), type:'system', systemKind:'account-deleted', senderId:fromId,
+    text:'🚫 Tài khoản @' + (handle || known?.username || '') + ' đã bị xoá — toàn bộ tin nhắn với họ đã bị xoá khỏi máy bạn.',
+    time:Date.now(), status:'seen', reactions:{}, deletedFor:[] }];
+  saveJSON(K.msgs, allMessages);
+  const mine = fEntry(me.id);
+  mine.friends = mine.friends.filter(id => id !== fromId);
+  mine.in = mine.in.filter(r => r.from !== fromId);
+  mine.out = mine.out.filter(r => r.to !== fromId);
+  saveFriendsDB();
+  if (activePeerId === fromId) renderMessages();
+  refreshFriendsUI();
+  toast('🗑️ @' + (handle || known?.username || '') + ' đã xoá tài khoản — đoạn chat với họ đã bị xoá khỏi máy bạn');
+  ding();
+}
+function wipeConversation(peerId){
+  const k = convKey(me.id, peerId);
+  if (allMessages[k]){ delete allMessages[k]; saveJSON(K.msgs, allMessages); }
+}
 function removeFriend(otherId){
+  wipeConversation(otherId);
   fEntry(me.id).friends = fEntry(me.id).friends.filter(id => id !== otherId);
   fEntry(otherId).friends = fEntry(otherId).friends.filter(id => id !== me.id);
   saveFriendsDB();
@@ -332,9 +366,12 @@ function logout(force){
   /* Danh tính ẩn danh không có mật khẩu để quay lại -> đăng xuất = huỷ sạch, giống xoá app */
   if (me && (me.isAnon || IS_APP)){
     if (!force && !confirm('🕶️ Huỷ danh tính ẩn danh?\n\nTên gọi, mã @' + (me.username||'') + ', toàn bộ tin nhắn và dữ liệu trên máy này sẽ bị xoá vĩnh viễn — giống như gỡ app. Không khôi phục được!')) return;
-    Object.keys(localStorage).filter(k => k.startsWith('chatx_')).forEach(k => localStorage.removeItem(k));
-    localStorage.removeItem(K.session);
-    location.reload();
+    notifyAccountDeleted();
+    setTimeout(() => {
+      Object.keys(localStorage).filter(k => k.startsWith('chatx_')).forEach(k => localStorage.removeItem(k));
+      localStorage.removeItem(K.session);
+      location.reload();
+    }, 1200);
     return;
   }
   localStorage.removeItem(K.session);
@@ -352,7 +389,11 @@ $('#themeBtn').onclick = () => {
 /* ---------- Danh sách chat ---------- */
 function allContacts(){
   const ids = new Set(friendIds());
-  return [...users, ...Object.values(remoteUsers)].filter(u => u.id !== me.id && ids.has(u.id));
+  return [...users, ...Object.values(remoteUsers)].filter(u => {
+    if (u.id === me.id) return false;
+    if (ids.has(u.id)) return true;
+    return !!u.deleted && (allMessages[convKey(me.id, u.id)] || []).some(m => m.type === 'system');
+  });
 }
 function renderOnlineRow(){
   const row = $('#onlineRow'); row.innerHTML = '';
@@ -369,6 +410,7 @@ function renderOnlineRow(){
 function lastMsgPreview(m){
   if (!m) return 'Chưa có tin nhắn — bắt đầu chat nào!';
   if (m.recalled) return 'Tin nhắn đã thu hồi';
+  if (m.type === 'system') return m.text;
   if (m.type === 'image') return '📷 Hình ảnh';
   if (m.type === 'audio') return '🎙️ Tin nhắn thoại';
   return m.text;
@@ -472,6 +514,14 @@ function renderMessages(){
   msgs.forEach(m => {
     const dl = dayLabel(m.time);
     if (dl !== lastDay){ lastDay = dl; box.innerHTML += `<div class="date-sep">${esc(dl)}</div>`; }
+    if (m.type === 'system'){
+      const sys = document.createElement('div');
+      sys.className = 'date-sep';
+      sys.style.cssText = 'max-width:92%;text-align:center;line-height:1.5;white-space:normal';
+      sys.textContent = m.text;
+      box.appendChild(sys);
+      return;
+    }
     const mine = m.senderId === me.id;
     const peer = contactById(m.senderId);
     const row = document.createElement('div');
@@ -545,6 +595,7 @@ function pushMessage(peerId, msg){
 function sendText(text, type='text', extra={}){
   if (!activePeerId) return;
   const peer = contactById(activePeerId);
+  if (peer?.deleted) return toast('🚫 Tài khoản này đã bị xoá — toàn bộ đoạn chat đã bị xoá');
   const msg = {
     id:uid(), senderId:me.id, type, text:text||'', time:Date.now(),
     status: 'sent',
@@ -738,12 +789,13 @@ if (bc){
       return;
     }
     if (d.to !== me.id) return;
-    if (['friend-request','friend-accepted','friend-declined','friend-removed'].includes(d.type)){
+    if (['friend-request','friend-accepted','friend-declined','friend-removed','account-deleted'].includes(d.type)){
+      if (d.type === 'account-deleted'){ applyAccountDeleted(d.from, contactById(d.from)?.username); return; }
       friendsDB = loadJSON(K.friends, friendsDB);
       const other = contactById(d.from);
       if (d.type === 'friend-request') toast('👥 ' + (other?.name || 'Ai đó') + ' gửi lời mời kết bạn — bấm nút Kết bạn (có chấm đỏ) để chấp nhận nhé');
       if (d.type === 'friend-accepted') toast('🎉 ' + (other?.name || 'Bạn bè') + ' đã chấp nhận kết bạn!');
-      if (d.type === 'friend-removed' && activePeerId === d.from) $('#backBtn').click();
+      if (d.type === 'friend-removed'){ wipeConversation(d.from); if (activePeerId === d.from) $('#backBtn').click(); }
       refreshFriendsUI();
     }
     if (d.type === 'message'){
@@ -773,6 +825,24 @@ if (bc){
     }
   };
 }
+/* Native (Android) gọi khi phát hiện chụp màn hình: thông báo ngay cho người đang chat */
+window.onScreenshotDetected = function(){
+  try {
+    ding();
+    toast('📸 Phát hiện chụp màn hình — đã thông báo cho người đang chat với bạn');
+    if (!me || !activePeerId) return;
+    const now = new Date().toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
+    const k = convKey(me.id, activePeerId);
+    allMessages[k] = allMessages[k] || [];
+    allMessages[k].push({ id:uid(), type:'system', systemKind:'screenshot', senderId:me.id,
+      text:'📸 Bạn vừa chụp màn hình lúc ' + now + ' — đối phương đã được thông báo',
+      time:Date.now(), status:'seen', reactions:{}, deletedFor:[] });
+    saveJSON(K.msgs, allMessages);
+    renderMessages();
+    publishToPeer(activePeerId, relayMsg('screenshot', { at:now }));
+  } catch(e){}
+};
+
 /* ---------- Relay qua mạng (MQTT công cộng) — kết bạn & nhắn xuyên máy ---------- */
 let mqttClient = null, mqttConnected = false, lastTypingSent = 0;
 const RELAY_URL = 'wss://broker.hivemq.com:8884/mqtt';
@@ -886,7 +956,22 @@ function handleRelayMessage(topic, payload){
     const mine = fEntry(me.id);
     mine.friends = mine.friends.filter(id => id !== fromId);
     saveFriendsDB();
+    wipeConversation(fromId);
     if (activePeerId === fromId) $('#backBtn').click();
+    refreshFriendsUI();
+    return;
+  }
+  if (d.kind === 'account-deleted'){ applyAccountDeleted(fromId, d.handle); return; }
+  if (d.kind === 'screenshot'){
+    const kk = convKey(me.id, fromId);
+    allMessages[kk] = allMessages[kk] || [];
+    allMessages[kk].push({ id:uid(), type:'system', systemKind:'screenshot', senderId:fromId,
+      text:'📸 Đối phương vừa chụp màn hình đoạn chat này lúc ' + (d.at || '') + ' — bạn nên xoá lịch sử tin nhắn nếu cần',
+      time:Date.now(), status:'seen', reactions:{}, deletedFor:[] });
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === fromId) renderMessages();
+    toast('📸 ' + (d.name || 'Đối phương') + ' vừa chụp màn hình đoạn chat này');
+    ding();
     refreshFriendsUI();
     return;
   }
@@ -971,7 +1056,7 @@ $('#muteBtn').onclick = () => {
 };
 $('#removeFriendBtn').onclick = () => {
   const c = contactById(activePeerId); if (!c) return;
-  if (!confirm('Huỷ kết bạn với ' + c.name + '? Họ sẽ biến mất khỏi danh sách chat (tin nhắn cũ vẫn giữ nếu kết bạn lại sau này).')) return;
+  if (!confirm('Huỷ kết bạn với ' + c.name + '?\n\nToàn bộ đoạn chat với họ sẽ bị XOÁ khỏi máy bạn.')) return;
   removeFriend(c.id);
   toast('👋 Đã huỷ kết bạn với ' + c.name);
 };
@@ -1092,16 +1177,18 @@ $('#notifyBtn').onclick = async () => {
   toast(p === 'granted' ? '🔔 Đã bật thông báo trình duyệt' : 'Chưa được cấp quyền thông báo');
 };
 $('#deleteAccountBtn').onclick = () => {
-  if (!confirm('Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy này?')) return;
-  users = users.filter(u => u.id !== me.id);
-  saveJSON(K.users, users);
-  Object.keys(allMessages).forEach(k => {
-    if (k.split('__').includes(me.id)) delete allMessages[k];
-  });
-  saveJSON(K.msgs, allMessages);
-  localStorage.removeItem('chatx_seeded_' + me.id);
-  toast('Đã xoá tài khoản');
-  logout(true);
+  if (!confirm('Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy này?\n\nBạn bè từng kết bạn sẽ nhận thông báo và toàn bộ tin nhắn với bạn sẽ bị xoá luôn ở máy họ.')) return;
+  notifyAccountDeleted();
+  setTimeout(() => {
+    users = users.filter(u => u.id !== me.id);
+    saveJSON(K.users, users);
+    Object.keys(allMessages).forEach(k => {
+      if (k.split('__').includes(me.id)) delete allMessages[k];
+    });
+    saveJSON(K.msgs, allMessages);
+    toast('Đã xoá tài khoản');
+    logout(true);
+  }, 1200);
 };
 
 /* ---------- Khởi tạo ---------- */

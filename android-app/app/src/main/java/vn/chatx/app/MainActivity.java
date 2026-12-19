@@ -6,8 +6,14 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.database.ContentObserver;
+import android.database.Cursor;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -35,6 +41,7 @@ public class MainActivity extends Activity {
     private static final String APP_URL = "file:///android_asset/www/index.html";
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
+    private ContentObserver screenshotObserver;
 
     /** Bridge tối thiểu để app.js nhận ra mình đang chạy trong APK. */
     public static class AndroidBridge {
@@ -49,6 +56,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();
+        // Chống chụp màn hình & quay màn hình: nội dung app sẽ trắng khi bị chụp/quay
+        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         window.setStatusBarColor(Color.parseColor("#4f46e5"));
         window.setNavigationBarColor(Color.parseColor("#1b1c2b"));
 
@@ -130,10 +139,43 @@ public class MainActivity extends Activity {
             }
         });
 
+        registerScreenshotObserver();
+
         setContentView(webView);
         // LUÔN tải lại trang: khi app bị Android khôi phục từ nền sau khi bị giết tiến trình,
         // savedInstanceState không null nhưng WebView vừa tạo đang trống -> màn hình trắng nếu bỏ qua loadUrl.
         webView.loadUrl(APP_URL);
+    }
+
+    /**
+     * Cố gắng phát hiện chụp màn hình bằng cách quan sát MediaStore.
+     * Android không có API chính thức cho việc này nên đây là cách tiếp cận tốt nhất có thể:
+     * khi phát hiện ảnh chụp mới, báo lên JS để thông báo cho người đang chat.
+     * (FLAG_SECURE ở trên mới là lớp chặn chụp/quay thật sự.)
+     */
+    private void registerScreenshotObserver() {
+        try {
+            screenshotObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    super.onChange(selfChange, uri);
+                    if (webView == null || uri == null) return;
+                    try (Cursor c = getContentResolver().query(uri,
+                            new String[]{MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.DATE_ADDED},
+                            null, null, null)) {
+                        if (c != null && c.moveToFirst()) {
+                            String name = c.getString(0);
+                            long added = c.getLong(1);
+                            long nowSec = System.currentTimeMillis() / 1000;
+                            if (name != null && name.toLowerCase().contains("screenshot") && Math.abs(nowSec - added) < 120) {
+                                webView.evaluateJavascript("window.onScreenshotDetected && window.onScreenshotDetected()", null);
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }
+            };
+            getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, screenshotObserver);
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -200,6 +242,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (screenshotObserver != null) {
+            try { getContentResolver().unregisterContentObserver(screenshotObserver); } catch (Exception ignored) {}
+            screenshotObserver = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;
