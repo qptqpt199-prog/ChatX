@@ -2,6 +2,12 @@
 
 App nhắn tin qua mạng có đăng nhập, giao diện kiểu Messenger/Zalo. **Toàn bộ dữ liệu (tài khoản, tin nhắn, ảnh) được lưu thẳng trên máy khách** bằng `localStorage` — không có máy chủ lưu trữ trung gian.
 
+## 📜 Giấy phép & liên hệ mua lại
+
+ChatX phát hành theo giấy phép **GNU GPL v3.0** — xem toàn văn trong file [`LICENSE`](LICENSE).
+
+💌 **Muốn mua lại app/code xin liên hệ Gmail: qptqt199@gmail.com**
+
 ## Chạy app
 
 Chỉ cần một server tĩnh ở thư mục này, ví dụ:
