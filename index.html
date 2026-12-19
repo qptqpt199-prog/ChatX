@@ -86,7 +86,7 @@
         <div class="me-mini-text"><b id="meName">...</b><span id="meStatus" class="online-txt">● Đang hoạt động</span></div>
       </div>
       <div class="side-head-btns">
-        <button id="newChatBtn" class="icon-btn friend-btn" title="Kết bạn">👥<span id="friendBadge" class="friend-badge hidden">0</span></button>
+        <button id="notifBtn" class="icon-btn friend-btn" title="Thông báo kết bạn">🔔<span id="friendBadge" class="friend-badge hidden">0</span></button>
         <button id="themeBtn" class="icon-btn" title="Đổi giao diện sáng / tối">🌙</button>
       </div>
     </div>
@@ -126,8 +126,6 @@
           <b id="peerName">...</b><span id="peerStatus">Đang hoạt động</span>
         </div>
         <div class="chat-head-btns">
-          <button class="icon-btn" id="callAudioBtn" title="Gọi thoại">📞</button>
-          <button class="icon-btn" id="callVideoBtn" title="Gọi video">🎥</button>
           <button class="icon-btn" id="infoBtn" title="Thông tin hội thoại">ⓘ</button>
         </div>
       </div>
@@ -144,7 +142,7 @@
         <button class="icon-btn" id="emojiBtn" title="Emoji">😊</button>
         <button class="icon-btn" id="imageBtn" title="Gửi ảnh">🖼️</button>
         <input type="file" id="imageInput" accept="image/*" hidden>
-        <textarea id="msgInput" rows="1" placeholder="Nhắn tin... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+        <textarea id="msgInput" rows="1" placeholder="Nhắn tin..."></textarea>
         <button class="icon-btn" id="micBtn" title="Ghi âm">🎙️</button>
         <button id="sendBtn" class="send-btn" title="Gửi">➤</button>
       </div>
@@ -200,34 +198,24 @@
 <!-- New chat modal -->
 <div id="newChatModal" class="modal hidden">
   <div class="modal-card">
-    <div class="modal-head"><b>Kết bạn 👥</b><button class="icon-btn" data-close="newChatModal">✕</button></div>
+    <div class="modal-head"><b>➕ Kết bạn</b><button class="icon-btn" data-close="newChatModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0">Nhập mã <b>@username</b> của người kia và gửi lời mời. Bên kia sẽ nhận được <b>thông báo 🔔</b> — họ bấm chấp nhận là hai người nhắn tin được, ở bất cứ đâu.</p>
+    <label>Mã @username của bạn bè</label>
+    <div class="add-row"><input id="addUsername" type="text" placeholder="@ten-1234"><button class="btn-primary small" id="addByUsernameBtn">Gửi lời mời</button></div>
+    <p class="modal-note">💡 Mã của bạn nằm ngay dưới tên mình ở cột bên trái (ví dụ <b>@bong-ma-4821</b>) — gửi mã đó cho bạn bè để họ kết bạn với bạn.</p>
+  </div>
+</div>
+
+<div id="notifModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>🔔 Thông báo kết bạn</b><button class="icon-btn" data-close="notifModal">✕</button></div>
     <div id="incomingSection"></div>
     <div id="outgoingSection"></div>
-    <b class="sub-title">Mọi người trên máy này</b>
-    <input id="newChatSearch" type="text" placeholder="Tìm theo tên hoặc @username..." style="margin-top:8px">
-    <div id="contactList" class="contact-list"></div>
-    <hr>
-    <b class="sub-title">Kết bạn bằng mã @username</b>
-    <div class="add-row"><input id="addUsername" type="text" placeholder="@ten-1234"><button class="btn-primary small" id="addByUsernameBtn">Kết bạn</button></div>
-    <p class="modal-note">Nhập mã <b>@username</b> của người kia để gửi lời mời — ở bất cứ đâu, không cần cùng máy. Lời mời và tin nhắn được chuyển qua relay công cộng tới thiết bị của họ. Họ chấp nhận thì mới hiện trong danh sách chat và nhắn tin được.</p>
+    <p class="modal-note" id="notifEmptyNote">Chưa có lời mời nào. Khi ai đó gửi lời mời kết bạn, nó sẽ hiện ở đây để bạn bấm chấp nhận.</p>
   </div>
 </div>
 
-<!-- Call modal -->
-<div id="callModal" class="modal hidden">
-  <div class="call-card">
-    <div class="avatar huge pulse" id="callAvatar">?</div>
-    <h3 id="callName">...</h3>
-    <p id="callStatus">Đang gọi...</p>
-    <p id="callTimer" class="call-timer"></p>
-    <div class="call-actions">
-      <button class="call-btn mute" id="callMuteBtn">🎙️</button>
-      <button class="call-btn end" id="endCallBtn">📞</button>
-      <button class="call-btn cam" id="callCamBtn">🎥</button>
-    </div>
-  </div>
-</div>
-
+<div id="imageModal" class="modal hidden"><div class="lightbox-card"><img id="lightboxImg" class="lightbox-img" alt="ảnh toàn màn hình"></div></div>
 <div id="contextMenu" class="context-menu hidden"></div>
 <div id="toasts"></div>
 

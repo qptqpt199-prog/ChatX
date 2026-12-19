@@ -30,7 +30,6 @@ let realLastSeen = {};             // userId -> timestamp (presence qua Broadcas
 let bc = null;
 try { bc = new BroadcastChannel('chatx_channel_v1'); } catch(e){ bc = null; }
 let mediaRecorder = null, recChunks = [], recording = false;
-let callTimer = null, callSec = 0;
 
 const convKey = (a,b) => [a,b].sort().join('__');
 const contactById = id => users.find(u => u.id === id) || remoteUsers[id];
@@ -204,7 +203,6 @@ function updateFriendBadge(){
 function refreshFriendsUI(){
   renderChatList(); renderOnlineRow(); updateFriendBadge();
   renderFriendSections();
-  renderContactPicker($('#newChatSearch')?.value || '');
 }
 function sendFriendRequest(targetId){
   if (!me || targetId === me.id) return;
@@ -263,6 +261,7 @@ function renderFriendSections(){
   const inc = $('#incomingSection'), out = $('#outgoingSection');
   if (!inc || !out) return;
   const mine = myFriendsData();
+  const note = $('#notifEmptyNote'); if (note) note.classList.toggle('hidden', mine.in.length > 0 || mine.out.length > 0);
   inc.innerHTML = mine.in.length ? '<b class="sub-title">👥 Lời mời kết bạn đến</b>' + mine.in.map(r => {
     const u = contactById(r.from); if (!u) return '';
     return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
@@ -278,8 +277,6 @@ function renderFriendSections(){
   }).join('') : '';
 }
 function openFriendModal(){
-  renderFriendSections();
-  renderContactPicker($('#newChatSearch')?.value || '');
   openModal('newChatModal');
 }
 
@@ -519,6 +516,8 @@ $('#messages').addEventListener('click', e => {
     e.stopPropagation();
     return;
   }
+  const imgEl = e.target.closest('.bubble img');
+  if (imgEl){ openImageViewer(imgEl.getAttribute('src')); return; }
   const bubble = e.target.closest('.bubble');
   if (bubble){
     const m = msgById(activePeerId, bubble.dataset.msg);
@@ -657,6 +656,13 @@ function updateReplyBar(){
 }
 $('#cancelReply').onclick = () => { replyToMsg = null; updateReplyBar(); };
 function startReply(m){ replyToMsg = m; updateReplyBar(); msgInput.focus(); }
+function openImageViewer(src){
+  const m = $('#imageModal'), im = $('#lightboxImg');
+  if (!m || !im || !src) return;
+  im.src = src;
+  m.classList.remove('hidden');
+}
+$('#imageModal')?.addEventListener('click', () => $('#imageModal').classList.add('hidden'));
 function toggleReaction(m){
   const arr = allMessages[convKey(me.id, activePeerId)] || [];
   const target = arr.find(x => x.id === m.id);
@@ -990,35 +996,12 @@ $('#searchInChatBtn').onclick = () => {
 };
 
 /* ---------- Cuộc trò chuyện mới ---------- */
-function renderContactPicker(filter=''){
-  const el = $('#contactList'); el.innerHTML = '';
-  const q = filter.trim().toLowerCase();
-  const mine = myFriendsData();
-  const all = allUsersList();
-  if (!all.length){
-    el.innerHTML = '<p style="padding:12px;color:var(--muted);font-size:14px;line-height:1.6">Chưa có ai khác trên máy này. Hãy nhờ bạn bè tạo tài khoản trước (bản web: mở tab khác, đăng nhập tài khoản kia), rồi kết bạn bằng @username của họ.</p>';
-    return;
-  }
-  const list = all.filter(c => !q || c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q));
-  if (!list.length){ el.innerHTML = '<p style="padding:12px;color:var(--muted);font-size:14px">Không tìm thấy ai.</p>'; return; }
-  list.forEach(c => {
-    let action;
-    if (mine.friends.includes(c.id)) action = `<button class="fact-btn fact-chat" data-fact="chat" data-fact-id="${c.id}">💬 Nhắn</button>`;
-    else if (mine.in.some(r => r.from === c.id)) action = `<button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${c.id}">✓ Chấp nhận</button>`;
-    else if (mine.out.some(r => r.to === c.id)) action = `<button class="fact-btn fact-ghost" data-fact="cancel" data-fact-id="${c.id}">Đã gửi lời mời</button>`;
-    else action = `<button class="fact-btn fact-add" data-fact="add" data-fact-id="${c.id}">➕ Kết bạn</button>`;
-    const d = document.createElement('div');
-    d.className = 'contact-item';
-    d.style.cursor = 'default';
-    d.innerHTML = `<span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span><span style="flex:1;min-width:0"><b>${esc(c.name)}</b><small>@${esc(c.username)} — ${isOnline(c)?'đang online':'ngoại tuyến'}</small></span>${action}`;
-    el.appendChild(d);
-  });
-}
 function openModal(id){ $('#' + id).classList.remove('hidden'); }
 function closeModal(id){ $('#' + id).classList.add('hidden'); }
 $$('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
-['newChatBtn','emptyNewBtn','addFriendBtn'].forEach(id => { const el = $('#'+id); if (el) el.onclick = openFriendModal; });
-$('#newChatModal').addEventListener('click', e => {
+['emptyNewBtn','addFriendBtn'].forEach(id => { const el = $('#'+id); if (el) el.onclick = openFriendModal; });
+$('#notifBtn').onclick = () => { renderFriendSections(); openModal('notifModal'); };
+const friendModalClick = e => {
   const t = e.target.closest('[data-fact]');
   if (!t) return;
   const act = t.dataset.fact, fid = t.dataset.factId;
@@ -1028,8 +1011,8 @@ $('#newChatModal').addEventListener('click', e => {
   else if (act === 'cancel') cancelFriendRequest(fid);
   else if (act === 'cancel-remote') cancelRemoteRequest(fid);
   else if (act === 'chat'){ closeModal('newChatModal'); openConversation(fid); }
-});
-$('#newChatSearch').oninput = e => renderContactPicker(e.target.value);
+};
+['newChatModal','notifModal'].forEach(mid => document.getElementById(mid)?.addEventListener('click', friendModalClick));
 $('#addByUsernameBtn').onclick = () => {
   const un = $('#addUsername').value.trim().toLowerCase().replace(/^@/,'');
   if (!un) return;
@@ -1120,36 +1103,6 @@ $('#deleteAccountBtn').onclick = () => {
   toast('Đã xoá tài khoản');
   logout(true);
 };
-
-/* ---------- Gọi thoại / video (mô phỏng giao diện cuộc gọi) ---------- */
-function startCall(video){
-  const c = contactById(activePeerId);
-  if (!c) return;
-  $('#callAvatar').textContent = initials(c.name);
-  $('#callAvatar').style.background = c.color;
-  $('#callName').textContent = c.name;
-  $('#callStatus').textContent = isOnline(c) ? 'Đang đổ chuông...' : 'Đối phương ngoại tuyến — để lại tin nhắn nhé';
-  $('#callTimer').textContent = '';
-  $('#callMuteBtn').classList.remove('off'); $('#callCamBtn').classList.remove('off');
-  openModal('callModal');
-  callSec = 0;
-  clearInterval(callTimer);
-  callTimer = setInterval(() => {
-    callSec++;
-    $('#callStatus').textContent = `Đang ${video ? 'gọi video' : 'gọi thoại'} • ${c.name} đã kết nối`;
-    const mm = String(Math.floor(callSec/60)).padStart(2,'0'), ss = String(callSec%60).padStart(2,'0');
-    $('#callTimer').textContent = `${mm}:${ss}`;
-  }, 1000);
-}
-$('#callAudioBtn').onclick = () => startCall(false);
-$('#callVideoBtn').onclick = () => startCall(true);
-$('#endCallBtn').onclick = () => {
-  clearInterval(callTimer);
-  closeModal('callModal');
-  toast('📞 Cuộc gọi đã kết thúc' + (callSec ? ' (' + Math.floor(callSec/60) + ':' + String(callSec%60).padStart(2,'0') + ')' : ''));
-};
-$('#callMuteBtn').onclick = e => { e.currentTarget.classList.toggle('off'); toast(e.currentTarget.classList.contains('off') ? '🎙️ Đã tắt mic' : '🎙️ Đã bật mic'); };
-$('#callCamBtn').onclick = e => { e.currentTarget.classList.toggle('off'); toast(e.currentTarget.classList.contains('off') ? '🎥 Đã tắt camera' : '🎥 Đã bật camera'); };
 
 /* ---------- Khởi tạo ---------- */
 applyAppMode();
