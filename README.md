@@ -34,9 +34,17 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 - Nhắn tin văn bản (Enter gửi, Shift+Enter xuống dòng), emoji picker, gửi ảnh (tự nén), tin nhắn thoại ghi âm thật
 - Trả lời tin nhắn (quote), thả cảm xúc ❤️ (nút hoặc double-click), menu chuột phải: sao chép / thu hồi / xoá phía tôi
 - Thông tin hội thoại: ảnh đã gửi, tìm trong đoạn chat, tắt thông báo, xoá đoạn chat
-- Gọi thoại / video (giao diện cuộc gọi mô phỏng với đồng hồ bấm giờ)
 - Trang cá nhân: đổi tên, bio, màu avatar, mật khẩu; chế độ sáng/tối; thông báo trình duyệt
 - Xuất toàn bộ dữ liệu của bạn ra file JSON; xoá tài khoản
+
+## 👥 Nhóm (Groups) kiểu Facebook
+
+- Nút **👥 Tạo nhóm** ở sidebar: đặt tên nhóm, chọn **logo** (ảnh tự nén nhỏ), tick chọn bạn bè thêm ngay và bấm ☆ để đặt họ làm **quản trị viên** ngay khi tạo. Bạn là chủ nhóm 👑.
+- Mỗi nhóm có **mã mời 🔑 6 ký tự** — gửi mã cho bất kỳ ai, họ bấm **🔑 Vào bằng mã** là vào nhóm ngay, không cần kết bạn trước. Chủ nhóm bấm *Tạo mã mới* để vô hiệu mã cũ.
+- Trong nhóm thì **đăng bài như chat chung**: tin nhắn hiện kèm tên người gửi, hỗ trợ gửi ảnh, trả lời, thả cảm xúc, thu hồi; có dòng hệ thống khi có người vào/rời nhóm, đổi tên, đổi logo.
+- Bấm nút ⓘ khi đang ở trong nhóm để mở thông tin nhóm: **đổi tên ✏️, đổi logo 🖼️** (chủ nhóm + quản trị viên), xem mã mời + sao chép, thêm bạn bè vào nhóm, danh sách thành viên kèm vai trò.
+- Phân quyền: chủ nhóm 👑 đặt/hạ **quản trị viên ⭐** và tạo mã mời mới; chủ nhóm/quản trị viên mời thành viên ra khỏi nhóm (quản trị viên không mời được quản trị viên khác); chủ nhóm rời nhóm sẽ chuyển quyền cho quản trị viên đầu tiên (hoặc thành viên lâu nhất), chủ nhóm là người cuối cùng rời thì nhóm bị xoá; chỉ chủ nhóm xoá được cả nhóm — nhóm và bài viết bị xoá ở máy mọi thành viên.
+- Đồng bộ qua relay: nhóm dùng topic riêng `chatx1/g/<id>` trên cùng broker MQTT công cộng; thông tin nhóm mới nhất được publish *retained* kèm topic mã mời `chatx1/code/<CODE>` nên vào nhóm bằng mã và bắt kịp tên/logo/thành viên mới nhất dù chủ nhóm không online lúc đó. Mốc `updatedAt` được dùng để bỏ qua snapshot cũ.
 
 ## Dữ liệu lưu ở đâu trên máy khách?
 
@@ -48,6 +56,7 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 | `chatx_friends_v1` | Bạn bè, lời mời đã gửi/đã nhận của từng người dùng |
 | `chatx_remote_v1` | Hồ sơ bạn bè ở máy khác (tên, @username, màu) nhận qua relay |
 | `chatx_session` | Tài khoản đang đăng nhập |
+| `chatx_groups_v1` | Các nhóm đã tham gia: tên, logo, mã mời, chủ nhóm, quản trị viên, thành viên |
 | `chatx_muted_<userId>`, `chatx_theme_<userId>` | Đoạn chat đã tắt thông báo, giao diện sáng/tối từng người dùng |
 
 ## Cấu trúc

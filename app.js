@@ -10,7 +10,7 @@ const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d9
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
 
-const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session' };
+const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session', groups:'chatx_groups_v1' };
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
 
@@ -21,6 +21,7 @@ let allMessages = loadJSON(K.msgs, {});
 let readMap = loadJSON(K.read, {});
 let friendsDB = loadJSON(K.friends, {});
 let remoteUsers = loadJSON(K.remote, {});
+let groupsDB = loadJSON(K.groups, {});
 let activePeerId = null;
 let replyToMsg = null;
 let searchQuery = '';
@@ -32,7 +33,7 @@ try { bc = new BroadcastChannel('chatx_channel_v1'); } catch(e){ bc = null; }
 let mediaRecorder = null, recChunks = [], recording = false;
 
 const convKey = (a,b) => [a,b].sort().join('__');
-const contactById = id => users.find(u => u.id === id) || remoteUsers[id];
+const contactById = id => users.find(u => u.id === id) || remoteUsers[id] || groupContactById(id);
 const isOnline = c => {
   if (!c) return false;
   if (c.id === me?.id) return true;
@@ -344,6 +345,7 @@ function purgeOrphanConversations(){
   let changed = false;
   Object.keys(allMessages).forEach(k => {
     const [a,b] = k.split('__');
+    if (String(a).startsWith('grp_') || String(b).startsWith('grp_')) return;
     if (!valid.has(a) || !valid.has(b)){ delete allMessages[k]; changed = true; }
   });
   if (changed) saveJSON(K.msgs, allMessages);
@@ -369,6 +371,7 @@ function enterApp(user){
   allMessages = loadJSON(K.msgs, allMessages);
   readMap = loadJSON(K.read, readMap);
   friendsDB = loadJSON(K.friends, friendsDB);
+  groupsDB = loadJSON(K.groups, groupsDB);
   purgeOrphanConversations();
   applyTheme();
   $('#authScreen').classList.add('hidden');
@@ -376,7 +379,7 @@ function enterApp(user){
   renderMe(); renderChatList(); renderOnlineRow(); updateFriendBadge();
   broadcastPresence();
   connectMqtt();
-  if (mqttConnected && me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} friendIds().forEach(subscribePair); }
+  if (mqttConnected && me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} friendIds().forEach(subscribePair); Object.keys(groupsDB).forEach(subscribeGroup); }
   setInterval(broadcastPresence, 4000);
   toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
 }
@@ -444,38 +447,57 @@ function renderChatList(){
   if (!me) return;
   const listEl = $('#chatList'); listEl.innerHTML = '';
   const q = searchQuery.trim().toLowerCase();
-  let contacts = allContacts().map(c => {
+  const userEntries = allContacts().map(c => {
     const msgs = visibleMsgs(c.id);
-    const last = msgs[msgs.length-1] || null;
-    return { c, last, unread: unreadCount(c.id) };
-  });
-  if (q){
-    contacts = contacts.filter(({c,last}) =>
-      c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q) ||
-      (last && last.text && last.text.toLowerCase().includes(q)));
-  }
-  contacts.sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
-  if (!contacts.length){
-    if (!q && friendIds().length === 0){
-      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn bên trên, nhập @username của bạn bè để bắt đầu.</span><button class="btn-primary small" id="emptyAddFriendBtn">➕ Kết bạn</button></div>`;
+    return { type:'user', c, last: msgs[msgs.length-1] || null, unread: unreadCount(c.id) };
+  }).filter(({c,last}) => !q || c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q) ||
+    (last && last.text && last.text.toLowerCase().includes(q)));
+  const groupEntries = Object.values(groupsDB).map(g => {
+    const msgs = visibleMsgs('grp_' + g.id);
+    return { type:'group', g, last: msgs[msgs.length-1] || null, unread: unreadCount('grp_' + g.id) };
+  }).filter(({g,last}) => !q || g.name.toLowerCase().includes(q) || g.code.toLowerCase() === q.replace(/^#/,'') ||
+    (last && last.text && last.text.toLowerCase().includes(q)));
+  const entries = [...userEntries, ...groupEntries].sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
+  if (!entries.length){
+    if (!q && friendIds().length === 0 && !Object.keys(groupsDB).length){
+      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn bên trên, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm 👥 ở trên.</span><button class="btn-primary small" id="emptyAddFriendBtn">➕ Kết bạn</button></div>`;
       $('#emptyAddFriendBtn').onclick = openFriendModal;
+    } else if (!q){
+      listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Chưa có cuộc trò chuyện nào.</p>';
     } else {
       listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Không tìm thấy ai.</p>';
     }
     return;
   }
-  contacts.forEach(({c,last,unread}) => {
+  entries.forEach(en => {
     const item = document.createElement('div');
-    item.className = 'chat-item' + (activePeerId === c.id ? ' active' : '');
-    const prefix = last && last.senderId === me.id ? 'Bạn: ' : '';
-    item.innerHTML = `
-      <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
-      <div class="chat-item-main">
-        <div class="chat-item-name"><b>${esc(c.name)}</b><time>${last?fmtTime(last.time):''}</time></div>
-        <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
-      </div>
-      ${unread?`<span class="unread">${unread}</span>`:''}`;
-    item.onclick = () => openConversation(c.id);
+    const isGrp = en.type === 'group';
+    const peerId = isGrp ? 'grp_' + en.g.id : en.c.id;
+    const last = en.last, unread = en.unread;
+    item.className = 'chat-item' + (activePeerId === peerId ? ' active' : '');
+    let prefix = '';
+    if (last && last.senderId === me.id) prefix = 'Bạn: ';
+    else if (isGrp && last && last.senderName) prefix = last.senderName.split(' ').pop() + ': ';
+    if (isGrp){
+      const g = en.g;
+      item.innerHTML = `
+        <span class="avatar-wrap"><span class="avatar" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : initials(g.name)}</span><span class="dot on"></span></span>
+        <div class="chat-item-main">
+          <div class="chat-item-name"><b>${esc(g.name)} <span class="grp-tag">👥 Nhóm</span></b><time>${last?fmtTime(last.time):''}</time></div>
+          <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
+        </div>
+        ${unread?`<span class="unread">${unread}</span>`:''}`;
+    } else {
+      const c = en.c;
+      item.innerHTML = `
+        <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
+        <div class="chat-item-main">
+          <div class="chat-item-name"><b>${esc(c.name)}</b><time>${last?fmtTime(last.time):''}</time></div>
+          <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
+        </div>
+        ${unread?`<span class="unread">${unread}</span>`:''}`;
+    }
+    item.onclick = () => openConversation(peerId);
     listEl.appendChild(item);
   });
 }
@@ -483,6 +505,7 @@ $('#searchInput').oninput = e => { searchQuery = e.target.value; renderChatList(
 
 /* ---------- Mở cuộc trò chuyện ---------- */
 function openConversation(peerId){
+  if (isGroupId(peerId)) return openGroupConversation(peerId);
   activePeerId = peerId;
   replyToMsg = null; updateReplyBar();
   const c = contactById(peerId);
@@ -494,6 +517,7 @@ function openConversation(peerId){
   $('#peerName').textContent = c.name;
   $('#typingAvatar').textContent = initials(c.name);
   $('#typingAvatar').style.background = c.color;
+  { const mi = $('#msgInput'); if (mi) mi.placeholder = 'Nhắn tin...'; }
   updatePeerStatus();
   renderMessages();
   renderChatList();
@@ -503,6 +527,17 @@ function openConversation(peerId){
   setTimeout(() => $('#msgInput').focus(), 50);
 }
 function updatePeerStatus(){
+  if (isGroupId(activePeerId)){
+    const g = groupsDB[grpIdOf(activePeerId)];
+    if (!g) return;
+    const el2 = $('#peerStatus'), dot2 = $('#peerDot');
+    const typing2 = typingUntil[activePeerId] && typingUntil[activePeerId] > Date.now();
+    dot2.className = 'dot on';
+    if (typing2){ el2.textContent = 'Đang có người nhập bài...'; el2.className = 'on'; }
+    else { el2.textContent = '👥 Nhóm · ' + g.members.length + ' thành viên' + (myRole(g) === 'owner' ? ' · 👑 Chủ nhóm' : myRole(g) === 'admin' ? ' · ⭐ Quản trị viên' : ''); el2.className = ''; }
+    $('#typingRow').classList.toggle('hidden', !typing2);
+    return;
+  }
   const c = contactById(activePeerId);
   const el = $('#peerStatus'), dot = $('#peerDot');
   if (!c) return;
@@ -548,7 +583,7 @@ function renderMessages(){
       return;
     }
     const mine = m.senderId === me.id;
-    const peer = contactById(m.senderId);
+    const peer = contactById(m.senderId) || (m.senderName ? { name:m.senderName, color:m.senderColor || '#666' } : null);
     const row = document.createElement('div');
     row.className = 'msg-row' + (mine ? ' me' : '');
     row.id = 'msg-' + m.id;
@@ -566,7 +601,8 @@ function renderMessages(){
     const myReaction = m.reactions?.[me.id];
     const anyReaction = Object.values(m.reactions||{})[0];
     const ticks = mine ? (m.status === 'seen' ? '<span class="seen">✓✓ đã xem</span>' : (isOnline(contactById(activePeerId)) ? '✓✓' : '✓')) : '';
-    inner += `<div class="bubble-wrap">${replyHtml}<div class="bubble" data-msg="${m.id}">${bubbleContent}</div>
+    const senderHtml = isGroupId(activePeerId) && !mine && peer ? `<div class="msg-sender" style="color:${esc(peer.color || '#666')}">${esc(peer.name)}</div>` : '';
+    inner += `<div class="bubble-wrap">${senderHtml}${replyHtml}<div class="bubble" data-msg="${m.id}">${bubbleContent}</div>
       ${anyReaction ? `<span class="reaction-badge">${esc(anyReaction)}</span>` : ''}
       <div class="msg-meta"><span>${fmtTime(m.time)}</span>${ticks}</div></div>`;
     inner += `<div class="msg-actions">
@@ -622,7 +658,7 @@ function sendText(text, type='text', extra={}){
   const peer = contactById(activePeerId);
   if (peer?.deleted) return toast('🚫 Tài khoản này đã bị xoá — toàn bộ đoạn chat đã bị xoá');
   const msg = {
-    id:uid(), senderId:me.id, type, text:text||'', time:Date.now(),
+    id:uid(), senderId:me.id, senderName:me.name, senderColor:me.color, senderHandle:me.username, type, text:text||'', time:Date.now(),
     status: 'sent',
     reactions:{}, deletedFor:[], replyToId: replyToMsg?.id || null, ...extra
   };
@@ -813,7 +849,7 @@ if (bc){
       if (activePeerId === d.userId) updatePeerStatus();
       return;
     }
-    if (d.to !== me.id) return;
+    if (d.to !== me.id && !(isGroupId(d.to) && groupsDB[grpIdOf(d.to)])) return;
     if (['friend-request','friend-accepted','friend-declined','friend-removed','account-deleted'].includes(d.type)){
       if (d.type === 'account-deleted'){ applyAccountDeleted(d.from, contactById(d.from)?.username); return; }
       friendsDB = loadJSON(K.friends, friendsDB);
@@ -825,7 +861,8 @@ if (bc){
     }
     if (d.type === 'message'){
       allMessages = loadJSON(K.msgs, allMessages);
-      if (activePeerId === d.from){ renderMessages(); markRead(d.from); }
+      const convPeer = isGroupId(d.to) ? d.to : d.from;
+      if (activePeerId === convPeer){ renderMessages(); markRead(convPeer); }
       else { notifyIncoming(contactById(d.from) || {id:d.from, name:'Bạn bè'}, d.msg?.text || 'Tin nhắn mới'); ding(); }
       renderChatList();
     }
@@ -876,9 +913,9 @@ function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.user
 function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
 function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
 function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
-function mqttPublish(topic, payload){
+function mqttPublish(topic, payload, opts = {}){
   if (!mqttClient) return false;
-  try { mqttClient.publish(topic, JSON.stringify(payload), { qos:0 }); return true; } catch(e){ return false; }
+  try { mqttClient.publish(topic, JSON.stringify(payload), { qos: opts.qos ?? 0, retain: !!opts.retain }); return true; } catch(e){ return false; }
 }
 function publishToUserHandle(handle, kind){
   if (!me || !handle) return false;
@@ -890,12 +927,21 @@ function publishToUserTopic(userId, kind){
   return publishToUserHandle(u.username, kind);
 }
 function publishToPeer(peerId, payload){
+  if (isGroupId(peerId)){
+    if (!payload || payload.kind === 'clear') return false;
+    const map = { msg:'g-post', reaction:'g-reaction', recall:'g-recall', typing:'g-typing', read:'g-read', screenshot:'g-screenshot' };
+    const mapped = map[payload.kind];
+    if (!mapped) return false;
+    const rest = { ...payload }; delete rest.kind;
+    return gPublish(grpIdOf(peerId), mapped, rest);
+  }
   const u = contactById(peerId);
   if (!u?.username) return false;
   return mqttPublish(pairTopic(me.username, u.username), payload);
 }
 function subscribePair(peerId){
   if (!me) return;
+  if (isGroupId(peerId)){ subscribeGroup(grpIdOf(peerId)); return; }
   const u = contactById(peerId);
   if (u?.username && mqttClient){ try { mqttClient.subscribe(pairTopic(me.username, u.username)); } catch(e){} }
 }
@@ -930,6 +976,7 @@ function connectMqtt(){
     setRelayStatus('🌐 Relay qua mạng: đã kết nối');
     if (me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} }
     if (me) friendIds().forEach(subscribePair);
+    if (me) Object.keys(groupsDB).forEach(subscribeGroup);
     publishPresence();
   });
   mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus('🌐 Relay: mất kết nối, đang thử lại...'); });
@@ -943,6 +990,7 @@ function handleRelayMessage(topic, payload){
   if (!me || !d || d.fromId === me.id) return;
   saveRemoteUser(d);
   const fromId = d.fromId;
+  if (d.groupId || d.kind === 'g-code' || d.kind === 'g-code-dead' || topic.startsWith(RT + '/g/') || topic.startsWith(RT + '/code/')){ handleGroupMessage(topic, d); return; }
   if (d.kind === 'presence'){
     realLastSeen[fromId] = Date.now();
     if (activePeerId === fromId) updatePeerStatus();
@@ -1054,8 +1102,683 @@ window.addEventListener('storage', e => {
   if (e.key === K.friends){ friendsDB = loadJSON(K.friends, friendsDB); refreshFriendsUI(); }
 });
 
+
+/* ---------- Nhóm (Groups) kiểu Facebook: tạo nhóm, quản trị viên, mã mời, logo, bài viết ---------- */
+function isGroupId(id){ return typeof id === 'string' && id.startsWith('grp_'); }
+function grpIdOf(id){ return String(id || '').slice(4); }
+function groupPid(gid){ return 'grp_' + gid; }
+function myHandle(){ return me ? String(me.username || '').toLowerCase() : ''; }
+function groupContactById(id){
+  if (!isGroupId(id)) return null;
+  const g = groupsDB[grpIdOf(id)];
+  if (!g) return null;
+  return { id, name:g.name, color:g.color, username:g.code, isGroup:true, groupId:g.id };
+}
+function roleOf(g, handle){
+  if (!g || !handle) return null;
+  const h = String(handle).toLowerCase();
+  if (h === (g.owner || '')) return 'owner';
+  if ((g.admins || []).includes(h)) return 'admin';
+  return (g.members || []).some(m => m.handle === h) ? 'member' : null;
+}
+function myRole(g){ return roleOf(g, myHandle()); }
+function groupTopic(gid){ return RT + '/g/' + gid; }
+function codeTopic(code){ return RT + '/code/' + String(code || '').toUpperCase(); }
+function subscribeGroup(gid){
+  if (!mqttClient || !me || !gid) return;
+  try { mqttClient.subscribe(groupTopic(gid)); } catch(e){}
+}
+function gPublish(gid, kind, extra = {}, opts = {}){
+  if (!me || !gid) return false;
+  return mqttPublish(groupTopic(gid), relayMsg(kind, { groupId:gid, ...extra }), opts);
+}
+function saveGroups(){ saveJSON(K.groups, groupsDB); }
+function normalizeMember(m){
+  return { handle:String(m?.handle || '').toLowerCase(), name:m?.name || m?.handle || 'Thành viên', color:m?.color || '#666' };
+}
+function publicGroup(g){
+  return { id:g.id, name:g.name, logo:g.logo || '', color:g.color, code:g.code, owner:g.owner,
+    admins:[...(g.admins || [])], members:(g.members || []).map(m => ({ ...m })),
+    createdAt:g.createdAt, updatedAt:g.updatedAt };
+}
+function publishGroupCodeTopic(g){
+  if (!g || !g.code) return;
+  mqttPublish(codeTopic(g.code), relayMsg('g-code', { groupId:g.id, group:publicGroup(g) }), { retain:true, qos:1 });
+}
+function publishGroupSnapshot(g, kind = 'g-meta'){
+  gPublish(g.id, kind, { group:publicGroup(g) }, { retain:true, qos:1 });
+  publishGroupCodeTopic(g);
+}
+function clearRetained(topic){
+  try { if (mqttClient) mqttClient.publish(topic, '', { retain:true, qos:1 }); } catch(e){}
+}
+function mergeMembers(g, incMembers){
+  incMembers.forEach(m => {
+    const ex = g.members.find(x => x.handle === m.handle);
+    if (ex){ ex.name = m.name; ex.color = m.color; }
+    else g.members.push({ ...m });
+  });
+}
+function applyGroupSnapshot(incoming, fromHandle, authoritative){
+  if (!incoming || !incoming.id) return false;
+  const gid = incoming.id;
+  const incMembers = (incoming.members || []).map(normalizeMember).filter(m => m.handle);
+  const sender = String(fromHandle || '').toLowerCase();
+  const existing = groupsDB[gid];
+  if (!existing){
+    if (authoritative && sender !== myHandle() && !incMembers.some(m => m.handle === myHandle())) return false;
+    groupsDB[gid] = { id:gid, name:incoming.name || 'Nhóm', logo:incoming.logo || '', color:incoming.color || COLORS[0],
+      code:incoming.code || '', owner:String(incoming.owner || '').toLowerCase(),
+      admins:(incoming.admins || []).map(h => String(h).toLowerCase()).filter(h => h && h !== String(incoming.owner || '').toLowerCase()),
+      members:incMembers, createdAt:incoming.createdAt || Date.now(), updatedAt:incoming.updatedAt || Date.now() };
+    subscribeGroup(gid);
+    saveGroups();
+    return true;
+  }
+  const incTs = incoming.updatedAt || 0;
+  const iAmMemberNow = existing.members.some(m => m.handle === myHandle());
+  const incHasMe = incMembers.some(m => m.handle === myHandle());
+  if (incTs < (existing.updatedAt || 0)){
+    mergeMembers(existing, incMembers);
+    saveGroups();
+    return false;
+  }
+  if (authoritative && incTs === (existing.updatedAt || 0) && iAmMemberNow && !incHasMe){
+    mergeMembers(existing, incMembers);
+    saveGroups();
+    return false;
+  }
+  if (authoritative){
+    const sr = roleOf(existing, sender);
+    if (sr !== 'owner' && sr !== 'admin') return false;
+    if (sender === myHandle()){ /* snapshot của chính mình */ }
+  }
+  existing.name = incoming.name || existing.name;
+  existing.logo = incoming.logo || '';
+  existing.color = incoming.color || existing.color;
+  existing.code = incoming.code || existing.code;
+  existing.owner = String(incoming.owner || existing.owner).toLowerCase();
+  existing.admins = (incoming.admins || []).map(h => String(h).toLowerCase()).filter(h => h && h !== existing.owner);
+  if (authoritative) existing.members = incMembers;
+  else mergeMembers(existing, incMembers);
+  existing.updatedAt = incTs || Date.now();
+  const mine = existing.members.find(m => m.handle === myHandle());
+  if (mine && me){ mine.name = me.name; mine.color = me.color; }
+  saveGroups();
+  return true;
+}
+function removeGroupLocal(gid){
+  const g = groupsDB[gid];
+  if (!g) return;
+  delete groupsDB[gid];
+  saveGroups();
+  const k = convKey(me.id, groupPid(gid));
+  if (allMessages[k]){ delete allMessages[k]; saveJSON(K.msgs, allMessages); }
+  try { mqttClient?.unsubscribe?.(groupTopic(gid)); } catch(e){}
+}
+function groupSystemMsg(gid, text){
+  const k = convKey(me.id, groupPid(gid));
+  allMessages[k] = allMessages[k] || [];
+  allMessages[k].push({ id:uid(), type:'system', senderId:me.id, text, time:Date.now(), status:'seen', reactions:{}, deletedFor:[] });
+  saveJSON(K.msgs, allMessages);
+  if (activePeerId === groupPid(gid)) renderMessages();
+}
+function refreshGroupHeader(g){
+  if (!g || activePeerId !== groupPid(g.id)) return;
+  const av = $('#peerAvatar'), ta = $('#typingAvatar');
+  av.innerHTML = g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name));
+  av.style.background = g.color;
+  ta.innerHTML = g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name));
+  ta.style.background = g.color;
+  $('#peerName').textContent = g.name;
+}
+function inviteUserToGroup(g, handle){
+  const h = String(handle || '').toLowerCase();
+  if (!h || h === myHandle()) return;
+  mqttPublish(userTopic(h), relayMsg('g-invite', { groupId:g.id, group:publicGroup(g) }));
+}
+function genGroupCode(){
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+function memberDisplayName(g, handle){
+  const m = (g.members || []).find(x => x.handle === String(handle || '').toLowerCase());
+  return m ? m.name : ('@' + handle);
+}
+function compressImageFile(file, maxDim, cb){
+  if (!file) return cb('');
+  const reader = new FileReader();
+  reader.onload = () => {
+    let done = false;
+    const finish = v => { if (!done){ done = true; cb(v); } };
+    const fallback = setTimeout(() => finish(reader.result), 2000);
+    try {
+      const img = new Image();
+      img.onload = () => {
+        clearTimeout(fallback);
+        try {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('no ctx');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          finish(canvas.toDataURL('image/jpeg', 0.85));
+        } catch(e){ finish(reader.result); }
+      };
+      img.onerror = () => { clearTimeout(fallback); finish(reader.result); };
+      img.src = reader.result;
+    } catch(e){ clearTimeout(fallback); finish(reader.result); }
+  };
+  reader.onerror = () => cb('');
+  reader.readAsDataURL(file);
+}
+
+/* ----- Mở nhóm ----- */
+function openGroupConversation(grpId){
+  const gid = grpIdOf(grpId);
+  const g = groupsDB[gid];
+  if (!g) return;
+  activePeerId = grpId;
+  replyToMsg = null; updateReplyBar();
+  $('#emptyChat').classList.add('hidden');
+  $('#chatView').classList.remove('hidden');
+  $('#appScreen').classList.add('mobile-chat');
+  refreshGroupHeader(g);
+  const mi = $('#msgInput');
+  if (mi) mi.placeholder = '📝 Đăng bài vào nhóm...';
+  updatePeerStatus();
+  renderMessages();
+  renderChatList();
+  markRead(grpId);
+  renderChatList();
+  setTimeout(() => $('#msgInput').focus(), 50);
+}
+
+/* ----- Tạo nhóm ----- */
+let createGroupLogoData = '';
+function grpPickRowHTML(c, cls, withStar){
+  const h = String(c.username || '').toLowerCase();
+  return `<label class="grp-pick-row">
+    <input type="checkbox" class="${cls}" data-handle="${esc(h)}" data-name="${esc(c.name)}" data-color="${esc(c.color || '#666')}">
+    <span class="avatar sm" style="background:${esc(c.color || '#666')}">${esc(initials(c.name))}</span>
+    <span class="fmain"><b>${esc(c.name)}</b><small>@${esc(c.username)}</small></span>
+    ${withStar ? `<button type="button" class="grp-star-btn" data-handle="${esc(h)}" title="Đặt làm quản trị viên nhóm ☆">☆</button>` : ''}
+  </label>`;
+}
+function openCreateGroupModal(){
+  createGroupLogoData = '';
+  const pv = $('#grpCreateLogoPreview');
+  pv.innerHTML = '👥'; pv.style.background = COLORS[Math.floor(Math.random() * COLORS.length)];
+  const list = $('#grpCreateMembers');
+  const friends = allContacts();
+  list.innerHTML = friends.length ? friends.map(c => grpPickRowHTML(c, 'grp-member-check', true)).join('')
+    : '<p style="color:var(--muted);font-size:13px;padding:6px 2px">Chưa có bạn bè nào — cứ tạo nhóm, rồi gửi mã mời 🔑 cho mọi người vào sau nhé.</p>';
+  openModal('createGroupModal');
+}
+function createGroupFromUI(){
+  const name = $('#grpCreateName').value.trim();
+  if (name.length < 2) return toast('Hãy đặt tên nhóm (ít nhất 2 ký tự) nhé');
+  const checked = $$('#grpCreateMembers .grp-member-check:checked');
+  const starred = new Set($$('#grpCreateMembers .grp-star-btn.on').map(b => b.dataset.handle));
+  const members = [{ handle:myHandle(), name:me.name, color:me.color }];
+  const admins = [];
+  checked.forEach(cb => {
+    const h = cb.dataset.handle.toLowerCase();
+    if (!h || members.some(m => m.handle === h)) return;
+    members.push({ handle:h, name:cb.dataset.name || h, color:cb.dataset.color || '#666' });
+    if (starred.has(h)) admins.push(h);
+  });
+  const g = { id:uid(), name, logo:createGroupLogoData || '', color:COLORS[Math.floor(Math.random() * COLORS.length)],
+    code:genGroupCode(), owner:myHandle(), admins, members, createdAt:Date.now(), updatedAt:Date.now() };
+  groupsDB[g.id] = g;
+  saveGroups();
+  subscribeGroup(g.id);
+  publishGroupSnapshot(g, 'g-create');
+  g.members.forEach(m => { if (m.handle !== myHandle()) inviteUserToGroup(g, m.handle); });
+  const welcome = { id:uid(), senderId:me.id, senderName:me.name, senderColor:me.color, senderHandle:me.username,
+    type:'text', text:'🎉 Nhóm "' + name + '" đã được tạo! Mọi người đăng bài trong nhóm này nhé. Mã mời vào nhóm: ' + g.code,
+    time:Date.now(), status:'sent', reactions:{}, deletedFor:[], replyToId:null };
+  pushMessage(groupPid(g.id), welcome);
+  $('#grpCreateName').value = '';
+  closeModal('createGroupModal');
+  renderChatList();
+  openGroupConversation(groupPid(g.id));
+  toast('🎉 Đã tạo nhóm "' + name + '"! Mã mời: ' + g.code + ' — gửi mã này cho bạn bè để họ vào nhóm từ bất cứ đâu 🔑');
+}
+
+/* ----- Vào nhóm bằng mã mời ----- */
+let pendingCodeJoin = null;
+function joinGroupByCode(codeRaw){
+  const code = String(codeRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (code.length < 4) return toast('Hãy nhập mã mời nhóm nhé');
+  const existing = Object.values(groupsDB).find(g => g.code === code);
+  if (existing){ closeModal('joinGroupModal'); openGroupConversation(groupPid(existing.id)); return toast('Bạn đã ở trong nhóm "' + existing.name + '" rồi'); }
+  if (!mqttClient || !mqttConnected) return toast('🌐 Chưa kết nối được relay — chờ vài giây có mạng rồi thử lại nhé');
+  toast('🔑 Đang tìm nhóm theo mã ' + code + '...');
+  pendingCodeJoin = { code, resolve:(meta, dead) => {
+    pendingCodeJoin = null;
+    try { mqttClient.unsubscribe?.(codeTopic(code)); } catch(e){}
+    if (dead){ toast('🚫 Mã mời này đã bị thay đổi — xin chủ nhóm mã mới nhất nhé'); return; }
+    if (!meta || !meta.id){ toast('Không tìm thấy nhóm với mã này — kiểm tra lại mã nhé'); return; }
+    const gid = meta.id;
+    applyGroupSnapshot(meta, meta.owner, false);
+    const g = groupsDB[gid];
+    if (!g) return toast('Không tìm thấy nhóm với mã này');
+    if (!g.members.some(m => m.handle === myHandle())) g.members.push({ handle:myHandle(), name:me.name, color:me.color });
+    g.updatedAt = Date.now();
+    saveGroups();
+    subscribeGroup(gid);
+    gPublish(gid, 'g-join');
+    gPublish(gid, 'g-sync-request');
+    setTimeout(() => gPublish(gid, 'g-sync-request'), 900);
+    groupSystemMsg(gid, '📝 Bạn đã vào nhóm "' + g.name + '" bằng mã mời');
+    closeModal('joinGroupModal');
+    renderChatList();
+    openGroupConversation(groupPid(gid));
+    toast('🎉 Đã vào nhóm "' + g.name + '"!');
+  }};
+  try { mqttClient.subscribe(codeTopic(code)); } catch(e){}
+  setTimeout(() => {
+    if (pendingCodeJoin && pendingCodeJoin.code === code){
+      pendingCodeJoin = null;
+      try { mqttClient.unsubscribe?.(codeTopic(code)); } catch(e){}
+      toast('🔍 Không tìm thấy nhóm mã ' + code + ' — mã sai, đã hết hạn thay mã, hoặc nhóm chưa publish mã. Kiểm tra lại nhé');
+    }
+  }, 5000);
+}
+
+/* ----- Thông tin nhóm: đổi tên / logo / mã / quản trị viên / thành viên ----- */
+let currentGroupInfoGid = null;
+function openGroupInfo(gid){
+  renderGroupInfo(gid);
+  openModal('groupInfoModal');
+}
+function renderGroupInfo(gid){
+  const g = groupsDB[gid];
+  if (!g) return;
+  currentGroupInfoGid = gid;
+  const role = myRole(g);
+  const canManage = role === 'owner' || role === 'admin';
+  const membersHtml = g.members.map(m => {
+    const r = roleOf(g, m.handle);
+    const isMe = m.handle === myHandle();
+    const badge = r === 'owner' ? '👑 Chủ nhóm' : r === 'admin' ? '⭐ Quản trị viên' : 'Thành viên';
+    let acts = '';
+    if (!isMe){
+      if (role === 'owner'){
+        acts += r === 'admin'
+          ? `<button data-gact="demote" data-handle="${esc(m.handle)}">⬇️ Hạ xuống thành viên</button>`
+          : `<button data-gact="promote" data-handle="${esc(m.handle)}">⭐ Đặt làm QT</button>`;
+      }
+      if (canManage && r !== 'owner' && !(r === 'admin' && role !== 'owner')){
+        acts += `<button data-gact="kick" data-handle="${esc(m.handle)}" class="danger-link">⛔ Mời ra khỏi nhóm</button>`;
+      }
+    }
+    return `<div class="grp-member-row"><span class="avatar sm" style="background:${esc(m.color)}">${esc(initials(m.name))}</span><span class="fmain"><b>${esc(m.name)}${isMe ? ' (bạn)' : ''}</b><small>@${esc(m.handle)} · ${badge}</small></span><span class="grp-member-acts">${acts}</span></div>`;
+  }).join('');
+  $('#giBody').innerHTML = `
+    <div class="grp-logo-big" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name))}</div>
+    <div class="grp-name-row"><b>${esc(g.name)}</b>${canManage ? '<button class="icon-btn" data-gact="rename" title="Đổi tên nhóm">✏️</button>' : ''}</div>
+    <p class="modal-note" style="text-align:center;margin-top:2px">👥 ${g.members.length} thành viên · Bạn là: <b>${role === 'owner' ? '👑 Chủ nhóm' : role === 'admin' ? '⭐ Quản trị viên' : 'Thành viên'}</b></p>
+    ${canManage ? '<button class="info-action" data-gact="logo">🖼️ Đổi logo nhóm</button>' : ''}
+    <label>🔑 Mã mời vào nhóm — chia sẻ cho bạn bè ở bất cứ đâu</label>
+    <div class="grp-code">${esc(g.code)}</div>
+    <div class="grp-code-row"><button class="btn-primary small" data-gact="copy-code">📋 Sao chép mã mời</button>${role === 'owner' ? '<button class="btn-primary small" data-gact="regen-code">🔄 Tạo mã mới</button>' : ''}</div>
+    ${canManage ? '<button class="info-action" data-gact="add-member">➕ Thêm bạn bè vào nhóm</button>' : ''}
+    <b class="sub-title">Thành viên nhóm</b>
+    <div>${membersHtml}</div>
+    <hr>
+    <button class="info-action danger" data-gact="leave">👋 Rời nhóm</button>
+    ${role === 'owner' ? '<button class="info-action danger" data-gact="delete">🗑️ Xoá nhóm vĩnh viễn</button>' : ''}`;
+}
+function touchGroup(g){ g.updatedAt = Date.now(); saveGroups(); }
+function renameGroup(gid, name){
+  const g = groupsDB[gid]; if (!g) return;
+  g.name = name; touchGroup(g);
+  publishGroupSnapshot(g, 'g-meta');
+  groupSystemMsg(gid, '✏️ Tên nhóm đã đổi thành "' + name + '"');
+  refreshGroupHeader(g); renderChatList(); renderGroupInfo(gid);
+  toast('✅ Đã đổi tên nhóm thành "' + name + '"');
+}
+function setGroupLogo(gid, logo){
+  const g = groupsDB[gid]; if (!g) return;
+  g.logo = logo || ''; touchGroup(g);
+  publishGroupSnapshot(g, 'g-meta');
+  groupSystemMsg(gid, '🖼️ Logo nhóm đã được thay đổi');
+  refreshGroupHeader(g); renderChatList(); renderGroupInfo(gid);
+  toast('✅ Đã đổi logo nhóm');
+}
+function regenGroupCode(gid){
+  const g = groupsDB[gid]; if (!g) return;
+  if (myRole(g) !== 'owner') return toast('Chỉ chủ nhóm 👑 mới tạo mã mời mới được');
+  const old = g.code;
+  g.code = genGroupCode(); touchGroup(g);
+  if (old && old !== g.code) mqttPublish(codeTopic(old), relayMsg('g-code-dead', { groupId:gid }), { retain:true, qos:1 });
+  publishGroupSnapshot(g, 'g-meta');
+  groupSystemMsg(gid, '🔑 Mã mời nhóm đã được tạo mới');
+  renderGroupInfo(gid);
+  toast('🔑 Mã mời mới của nhóm: ' + g.code);
+}
+function setGroupAdmin(gid, handle, isAdmin){
+  const g = groupsDB[gid]; if (!g) return;
+  if (myRole(g) !== 'owner') return toast('Chỉ chủ nhóm 👑 mới đặt/xoá quản trị viên được');
+  const h = String(handle || '').toLowerCase();
+  if (h === g.owner) return;
+  g.admins = isAdmin ? [...new Set([...(g.admins || []), h])] : (g.admins || []).filter(x => x !== h);
+  touchGroup(g);
+  publishGroupSnapshot(g, 'g-meta');
+  groupSystemMsg(gid, isAdmin ? '⭐ ' + memberDisplayName(g, h) + ' đã trở thành quản trị viên nhóm' : '⬇️ ' + memberDisplayName(g, h) + ' không còn là quản trị viên');
+  renderGroupInfo(gid);
+  toast(isAdmin ? '⭐ Đã đặt ' + memberDisplayName(g, h) + ' làm quản trị viên' : '⬇️ Đã hạ ' + memberDisplayName(g, h) + ' xuống thành viên');
+}
+function kickMember(gid, handle){
+  const g = groupsDB[gid]; if (!g) return;
+  const h = String(handle || '').toLowerCase();
+  const tr = roleOf(g, h), mr = myRole(g);
+  if (mr !== 'owner' && mr !== 'admin') return toast('Chỉ chủ nhóm/quản trị viên mới mời thành viên ra được');
+  if (tr === 'owner') return toast('👑 Không mời được chủ nhóm ra khỏi nhóm');
+  if (tr === 'admin' && mr !== 'owner') return toast('Chỉ chủ nhóm 👑 mới mời được quản trị viên ra');
+  const name = memberDisplayName(g, h);
+  if (!confirm('Mời ' + name + ' ra khỏi nhóm "' + g.name + '"?')) return;
+  g.members = g.members.filter(m => m.handle !== h);
+  g.admins = (g.admins || []).filter(x => x !== h);
+  touchGroup(g);
+  gPublish(gid, 'g-kick', { targetHandle:h });
+  publishGroupSnapshot(g, 'g-meta');
+  groupSystemMsg(gid, '⛔ ' + name + ' đã bị mời ra khỏi nhóm');
+  renderGroupInfo(gid); renderChatList();
+  toast('⛔ Đã mời ' + name + ' ra khỏi nhóm');
+}
+function leaveGroup(gid){
+  const g = groupsDB[gid]; if (!g) return;
+  const name = g.name;
+  if (!confirm('Rời khỏi nhóm "' + name + '"?\nBạn sẽ không xem được bài viết trong nhóm nữa.')) return;
+  const role = myRole(g);
+  const remaining = g.members.filter(m => m.handle !== myHandle());
+  if (role === 'owner' && remaining.length){
+    const successor = (g.admins || []).find(h => remaining.some(m => m.handle === h)) || remaining[0].handle;
+    g.owner = successor;
+    g.admins = (g.admins || []).filter(h => h !== successor && h !== myHandle());
+    g.members = remaining;
+    touchGroup(g);
+    publishGroupSnapshot(g, 'g-meta');
+    gPublish(gid, 'g-leave');
+  } else if (role === 'owner'){
+    gPublish(gid, 'g-deleted');
+    clearRetained(groupTopic(gid));
+    if (g.code) mqttPublish(codeTopic(g.code), relayMsg('g-code-dead', { groupId:gid }), { retain:true, qos:1 });
+    gPublish(gid, 'g-leave');
+  } else {
+    gPublish(gid, 'g-leave');
+  }
+  removeGroupLocal(gid);
+  closeModal('groupInfoModal');
+  if (activePeerId === groupPid(gid)) $('#backBtn').click();
+  renderChatList();
+  toast('👋 Đã rời nhóm "' + name + '"');
+}
+function deleteGroup(gid){
+  const g = groupsDB[gid]; if (!g) return;
+  if (myRole(g) !== 'owner') return toast('Chỉ chủ nhóm 👑 mới xoá nhóm được');
+  if (!confirm('Xoá vĩnh viễn nhóm "' + g.name + '"?\nToàn bộ bài viết trong nhóm sẽ bị xoá ở máy mọi thành viên.')) return;
+  const name = g.name, code = g.code;
+  gPublish(gid, 'g-deleted');
+  clearRetained(groupTopic(gid));
+  if (code) mqttPublish(codeTopic(code), relayMsg('g-code-dead', { groupId:gid }), { retain:true, qos:1 });
+  removeGroupLocal(gid);
+  closeModal('groupInfoModal');
+  if (activePeerId === groupPid(gid)) $('#backBtn').click();
+  renderChatList();
+  toast('🗑️ Đã xoá nhóm "' + name + '"');
+}
+let currentAddGroupGid = null;
+function openAddGroupMembers(gid){
+  const g = groupsDB[gid]; if (!g) return;
+  currentAddGroupGid = gid;
+  const inGroup = new Set(g.members.map(m => m.handle));
+  const cand = allContacts().filter(c => !inGroup.has(String(c.username || '').toLowerCase()));
+  $('#gamList').innerHTML = cand.length ? cand.map(c => grpPickRowHTML(c, 'grp-add-check', false)).join('')
+    : '<p style="color:var(--muted);font-size:13px;padding:6px 2px">Tất cả bạn bè đã ở trong nhóm. Bạn bè chưa kết bạn có thể vào bằng mã mời 🔑 ở trên.</p>';
+  closeModal('groupInfoModal');
+  openModal('addGroupMembersModal');
+}
+function addGroupMembersFromUI(){
+  const g = groupsDB[currentAddGroupGid];
+  if (!g) return closeModal('addGroupMembersModal');
+  const checked = $$('#addGroupMembersModal .grp-add-check:checked');
+  if (!checked.length) return toast('Hãy tick chọn ít nhất một người bạn');
+  const added = [];
+  checked.forEach(cb => {
+    const h = cb.dataset.handle.toLowerCase();
+    if (!h || g.members.some(m => m.handle === h)) return;
+    const entry = { handle:h, name:cb.dataset.name || h, color:cb.dataset.color || '#666' };
+    g.members.push(entry); added.push(entry);
+  });
+  if (!added.length) return toast('Những người này đã ở trong nhóm rồi');
+  touchGroup(g);
+  publishGroupSnapshot(g, 'g-meta');
+  added.forEach(m => inviteUserToGroup(g, m.handle));
+  groupSystemMsg(g.id, '➕ Đã thêm ' + added.map(m => m.name).join(', ') + ' vào nhóm');
+  closeModal('addGroupMembersModal');
+  renderChatList();
+  openGroupInfo(g.id);
+  toast('✅ Đã thêm ' + added.length + ' người vào nhóm "' + g.name + '"');
+}
+
+/* ----- Nhận tín hiệu nhóm qua relay ----- */
+function handleGroupMessage(topic, d){
+  const fromHandle = String(d.handle || '').toLowerCase();
+  const fromId = d.fromId;
+  if (topic.startsWith(RT + '/code/')){
+    if (d.kind === 'g-code' && pendingCodeJoin) pendingCodeJoin.resolve(d.group, false);
+    else if (d.kind === 'g-code-dead' && pendingCodeJoin) pendingCodeJoin.resolve(null, true);
+    return;
+  }
+  const gid = d.groupId || String(topic).split('/').pop();
+  if (!gid) return;
+  const grpId = groupPid(gid);
+  const k = convKey(me.id, grpId);
+  if (d.kind === 'g-create' || d.kind === 'g-meta' || d.kind === 'g-sync' || d.kind === 'g-invite'){
+    if (!d.group) return;
+    const existed = !!groupsDB[gid];
+    const oldName = existed ? groupsDB[gid].name : null;
+    const wasMember = existed && groupsDB[gid].members.some(m => m.handle === myHandle());
+    const applied = applyGroupSnapshot(d.group, fromHandle, d.kind !== 'g-sync' && d.kind !== 'g-invite');
+    if (applied){
+      const g = groupsDB[gid];
+      if (wasMember && !g.members.some(m => m.handle === myHandle())){
+        const kickedName = g.name;
+        removeGroupLocal(gid);
+        toast('⛔ Bạn đã bị mời ra khỏi nhóm "' + kickedName + '"');
+        if (activePeerId === grpId) $('#backBtn').click();
+        renderChatList();
+        return;
+      }
+      refreshGroupHeader(g);
+      if (oldName && oldName !== g.name) groupSystemMsg(gid, '✏️ Tên nhóm đã đổi thành "' + g.name + '"');
+      if (d.kind === 'g-invite' && !existed){
+        toast('👥 Bạn đã được thêm vào nhóm "' + g.name + '"!');
+        groupSystemMsg(gid, '👋 ' + me.name + ' vừa tham gia nhóm');
+      }
+      if (activePeerId === grpId) renderMessages();
+    }
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-join'){
+    const g = groupsDB[gid];
+    if (!g) return;
+    if (!g.members.some(m => m.handle === fromHandle)){
+      g.members.push({ handle:fromHandle, name:d.name || fromHandle, color:d.color || '#666' });
+      g.updatedAt = Date.now(); saveGroups();
+      groupSystemMsg(gid, '👋 ' + (d.name || fromHandle) + ' vừa tham gia nhóm');
+      toast('👥 ' + (d.name || 'Có người') + ' vừa tham gia nhóm "' + g.name + '"');
+    }
+    publishGroupSnapshot(g, 'g-sync');
+    if (activePeerId === grpId) renderMessages();
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-sync-request'){
+    const g = groupsDB[gid];
+    if (g) publishGroupSnapshot(g, 'g-sync');
+    return;
+  }
+  if (d.kind === 'g-leave'){
+    const g = groupsDB[gid];
+    if (!g) return;
+    const wasOwner = g.owner === fromHandle;
+    g.members = g.members.filter(m => m.handle !== fromHandle);
+    g.admins = (g.admins || []).filter(h => h !== fromHandle);
+    if (wasOwner && g.members.length){
+      const succ = (g.admins || []).find(h => g.members.some(m => m.handle === h)) || g.members[0].handle;
+      g.owner = succ;
+      g.admins = g.admins.filter(h => h !== succ);
+    }
+    if (!g.members.length){
+      delete groupsDB[gid]; saveGroups();
+      if (allMessages[k]){ delete allMessages[k]; saveJSON(K.msgs, allMessages); }
+      if (activePeerId === grpId) $('#backBtn').click();
+      renderChatList();
+      return;
+    }
+    g.updatedAt = Date.now(); saveGroups();
+    groupSystemMsg(gid, '👋 ' + (d.name || fromHandle) + ' đã rời nhóm');
+    refreshGroupHeader(g);
+    if (activePeerId === grpId) renderMessages();
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-kick'){
+    const g = groupsDB[gid];
+    if (!g) return;
+    const target = String(d.targetHandle || '').toLowerCase();
+    if (target === myHandle()){
+      const n = g.name;
+      removeGroupLocal(gid);
+      toast('⛔ Bạn đã bị mời ra khỏi nhóm "' + n + '"');
+      if (activePeerId === grpId) $('#backBtn').click();
+      renderChatList();
+      return;
+    }
+    g.members = g.members.filter(m => m.handle !== target);
+    g.admins = (g.admins || []).filter(h => h !== target);
+    g.updatedAt = Date.now(); saveGroups();
+    groupSystemMsg(gid, '⛔ Một thành viên đã bị mời ra khỏi nhóm');
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-deleted'){
+    const g = groupsDB[gid];
+    if (!g || g.owner !== fromHandle) return;
+    const n = g.name;
+    removeGroupLocal(gid);
+    toast('🗑️ Nhóm "' + n + '" đã bị chủ nhóm xoá');
+    if (activePeerId === grpId) $('#backBtn').click();
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-post'){
+    const g = groupsDB[gid];
+    if (!g || !d.msg) return;
+    allMessages[k] = allMessages[k] || [];
+    if (allMessages[k].some(m => m.id === d.msg.id)) return;
+    allMessages[k].push(d.msg);
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === grpId){ renderMessages(); markRead(grpId); }
+    else { notifyIncoming({ id:grpId, name:g.name }, d.msg.text || 'Bài viết mới trong nhóm'); ding(); }
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'g-typing'){
+    typingUntil[grpId] = Date.now() + 2500;
+    if (activePeerId === grpId) updatePeerStatus();
+    return;
+  }
+  if (d.kind === 'g-read'){
+    (allMessages[k] || []).forEach(m => { if (m.senderId === me.id) m.status = 'seen'; });
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === grpId) renderMessages();
+    return;
+  }
+  if (d.kind === 'g-reaction'){
+    const m = (allMessages[k] || []).find(x => x.id === d.msgId);
+    if (m){ m.reactions = m.reactions || {}; if (d.emoji) m.reactions[fromId] = d.emoji; else delete m.reactions[fromId]; saveJSON(K.msgs, allMessages); if (activePeerId === grpId) renderMessages(); }
+    return;
+  }
+  if (d.kind === 'g-recall'){
+    const m = (allMessages[k] || []).find(x => x.id === d.msgId);
+    if (m){ m.recalled = true; m.text = ''; saveJSON(K.msgs, allMessages); if (activePeerId === grpId) renderMessages(); renderChatList(); }
+    return;
+  }
+  if (d.kind === 'g-screenshot'){
+    allMessages[k] = allMessages[k] || [];
+    allMessages[k].push({ id:uid(), type:'system', systemKind:'screenshot', senderId:fromId,
+      text:'📸 ' + (d.name || 'Ai đó') + ' vừa chụp màn hình nhóm lúc ' + (d.at || '') + ' — mọi người lưu ý',
+      time:Date.now(), status:'seen', reactions:{}, deletedFor:[] });
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === grpId) renderMessages();
+    toast('📸 ' + (d.name || '') + ' vừa chụp màn hình nhóm');
+    ding();
+    return;
+  }
+}
+
+/* ----- Gắn nút bấm nhóm ----- */
+$('#createGroupBtn').onclick = openCreateGroupModal;
+$('#joinGroupBtn').onclick = () => openModal('joinGroupModal');
+$('#doCreateGroupBtn').onclick = createGroupFromUI;
+$('#doJoinGroupBtn').onclick = () => joinGroupByCode($('#joinGroupCode').value);
+$('#joinGroupCode').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); joinGroupByCode(e.target.value); } });
+$('#doAddGroupMembersBtn').onclick = addGroupMembersFromUI;
+$('#grpCreateLogoBtn').onclick = () => $('#grpCreateLogoInput').click();
+$('#grpCreateLogoInput').onchange = e => {
+  const f = e.target.files[0];
+  if (f) compressImageFile(f, 256, url => {
+    createGroupLogoData = url || '';
+    const pv = $('#grpCreateLogoPreview');
+    if (url){ pv.innerHTML = `<img src="${url}" alt="">`; pv.style.background = ''; }
+  });
+  e.target.value = '';
+};
+$('#giLogoInput').onchange = e => {
+  const f = e.target.files[0];
+  if (f && currentGroupInfoGid) compressImageFile(f, 256, url => { if (url) setGroupLogo(currentGroupInfoGid, url); });
+  e.target.value = '';
+};
+$('#grpCreateMembers').addEventListener('click', e => {
+  const star = e.target.closest('.grp-star-btn');
+  if (!star) return;
+  e.preventDefault(); e.stopPropagation();
+  star.classList.toggle('on');
+  star.textContent = star.classList.contains('on') ? '★' : '☆';
+});
+$('#giBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-gact]');
+  if (!b) return;
+  const gid = currentGroupInfoGid;
+  const g = groupsDB[gid];
+  if (!g) return;
+  const act = b.dataset.gact, handle = b.dataset.handle;
+  if (act === 'rename'){ const n = prompt('Tên nhóm mới:', g.name); if (n && n.trim() && n.trim() !== g.name) renameGroup(gid, n.trim()); }
+  else if (act === 'logo') $('#giLogoInput').click();
+  else if (act === 'copy-code'){ try { navigator.clipboard?.writeText(g.code); } catch(err){} toast('📋 Đã chép mã mời: ' + g.code + ' — gửi cho bạn bè để họ vào nhóm 🔑'); }
+  else if (act === 'regen-code') regenGroupCode(gid);
+  else if (act === 'add-member') openAddGroupMembers(gid);
+  else if (act === 'promote') setGroupAdmin(gid, handle, true);
+  else if (act === 'demote') setGroupAdmin(gid, handle, false);
+  else if (act === 'kick') kickMember(gid, handle);
+  else if (act === 'leave') leaveGroup(gid);
+  else if (act === 'delete') deleteGroup(gid);
+});
+
 /* ---------- Thông tin hội thoại ---------- */
 function fillInfoPanel(){
+  if (isGroupId(activePeerId)) return;
   const c = contactById(activePeerId);
   if (!c) return;
   $('#infoAvatar').textContent = initials(c.name);
@@ -1068,8 +1791,8 @@ function fillInfoPanel(){
   const muted = mutedPeers().includes(c.id);
   $('#muteBtn').textContent = muted ? '🔔 Đã tắt — bấm để bật lại' : '🔕 Tắt thông báo đoạn chat này';
 }
-$('#peerInfoBtn').onclick = () => { fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
-$('#infoBtn').onclick = () => { fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
+$('#peerInfoBtn').onclick = () => { if (isGroupId(activePeerId)) return openGroupInfo(grpIdOf(activePeerId)); fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
+$('#infoBtn').onclick = () => { if (isGroupId(activePeerId)) return openGroupInfo(grpIdOf(activePeerId)); fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
 $('#closeInfo').onclick = () => $('#infoPanel').classList.add('hidden');
 $('#sharedImages').addEventListener('click', e => {
   const img = e.target.closest('img[data-full]');

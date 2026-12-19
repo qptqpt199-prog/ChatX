@@ -96,6 +96,10 @@
     </div>
 
     <button id="addFriendBtn" class="add-friend-btn">➕ Kết bạn</button>
+    <div class="grp-actions">
+      <button id="createGroupBtn" class="add-friend-btn">👥 Tạo nhóm</button>
+      <button id="joinGroupBtn" class="add-friend-btn">🔑 Vào bằng mã</button>
+    </div>
 
     <div id="onlineRow" class="online-row"></div>
 
@@ -113,7 +117,7 @@
       <div class="empty-inner">
         <div class="empty-logo">💬</div>
         <h2>Chào mừng đến với ChatX</h2>
-        <p>Hãy bấm nút <b>➕ Kết bạn</b>, nhập mã <b>@username</b> của bạn bè và đợi họ chấp nhận — sau khi trở thành bạn bè mới nhắn tin được.</p>
+        <p>Hãy bấm nút <b>➕ Kết bạn</b>, nhập mã <b>@username</b> của bạn bè và đợi họ chấp nhận — sau khi trở thành bạn bè mới nhắn tin được. Hoặc bấm <b>👥 Tạo nhóm</b> để lập nhóm chat chung như Facebook, có quản trị viên và mã mời 🔑.</p>
         <button class="btn-primary small" id="emptyNewBtn">➕ Kết bạn</button>
       </div>
     </div>
@@ -168,6 +172,55 @@
     </div>
     <p class="info-note">Tin nhắn được lưu trong localStorage của trình duyệt này và đồng bộ tức thì sang các tab đang mở (BroadcastChannel).</p>
   </aside>
+</div>
+
+
+<!-- Create group modal -->
+<div id="createGroupModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>👥 Tạo nhóm mới</b><button class="icon-btn" data-close="createGroupModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0">Tạo nhóm như Facebook: đặt tên, chọn logo, mời bạn bè và chọn <b>quản trị viên</b> (bấm ☆). Tạo xong sẽ có <b>mã mời 🔑</b> — gửi mã cho bất kỳ ai, họ nhập mã là vào nhóm ngay, không cần kết bạn trước.</p>
+    <div class="grp-logo-row">
+      <div class="avatar big" id="grpCreateLogoPreview">👥</div>
+      <button class="btn-primary small" id="grpCreateLogoBtn" type="button">🖼️ Chọn logo nhóm</button>
+      <input type="file" id="grpCreateLogoInput" accept="image/*" hidden>
+    </div>
+    <label>Tên nhóm</label>
+    <input id="grpCreateName" type="text" maxlength="60" placeholder="Ví dụ: Lớp 12A, Hội ăn uống, Team game...">
+    <label>Bạn bè trong nhóm — tick chọn để thêm ngay</label>
+    <div id="grpCreateMembers" class="grp-pick-list"></div>
+    <p class="modal-note">☆ = đặt người này làm <b>quản trị viên</b> (đổi tên/logo, thêm hoặc mời thành viên ra...). Bạn là chủ nhóm 👑. Không chọn ai cũng tạo được — vào nhóm bằng mã mời sau.</p>
+    <div class="modal-actions"><button class="btn-primary small" id="doCreateGroupBtn">👥 Tạo nhóm</button></div>
+  </div>
+</div>
+
+<!-- Join group by invite code modal -->
+<div id="joinGroupModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>🔑 Vào nhóm bằng mã mời</b><button class="icon-btn" data-close="joinGroupModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0">Nhập mã mời do chủ nhóm gửi (ví dụ <b>AB12CD</b>) — vào nhóm ngay lập tức, không cần kết bạn trước với bất kỳ ai trong nhóm.</p>
+    <label>Mã mời nhóm</label>
+    <div class="add-row"><input id="joinGroupCode" type="text" maxlength="8" placeholder="Mã 6 ký tự..." style="text-transform:uppercase"><button class="btn-primary small" id="doJoinGroupBtn">Vào nhóm</button></div>
+  </div>
+</div>
+
+<!-- Group info modal -->
+<div id="groupInfoModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>👥 Thông tin nhóm</b><button class="icon-btn" data-close="groupInfoModal">✕</button></div>
+    <div id="giBody"></div>
+    <input type="file" id="giLogoInput" accept="image/*" hidden>
+  </div>
+</div>
+
+<!-- Add members to group modal -->
+<div id="addGroupMembersModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>➕ Thêm thành viên vào nhóm</b><button class="icon-btn" data-close="addGroupMembersModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0">Tick chọn bạn bè để thêm vào nhóm. Họ ở bất cứ đâu cũng nhận được lời mời vào nhóm.</p>
+    <div id="gamList" class="grp-pick-list"></div>
+    <div class="modal-actions"><button class="btn-primary small" id="doAddGroupMembersBtn">Thêm vào nhóm</button></div>
+  </div>
 </div>
 
 <!-- Profile / Settings modal -->
