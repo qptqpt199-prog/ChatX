@@ -14,38 +14,6 @@ const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
 
-/* ---------- Danh bạ demo (bot trả lời tự động) ---------- */
-const BOTS = [
-  { id:'bot_linh', name:'Trần Linh Anh', username:'linhanh', color:'#db2777', bio:'Yêu nhạc và cà phê ☕', isBot:true, online:true },
-  { id:'bot_tuan', name:'Phạm Tuấn Anh', username:'tuananh', color:'#0284c7', bio:'Code cả ngày, cũng vui 😄', isBot:true, online:true },
-  { id:'bot_mai',  name:'Mai Phương',    username:'maiphuong', color:'#ea580c', bio:'Thích chụp ảnh 📸', isBot:true, online:false },
-  { id:'bot_huy',  name:'Vũ Đức Huy',    username:'duchuy', color:'#059669', bio:'Đá bóng cuối tuần ⚽', isBot:true, online:true },
-  { id:'bot_vy',   name:'Khánh Vy',      username:'khanhvy', color:'#9333ea', bio:'Team trà sữa 🧋', isBot:true, online:false },
-];
-const BOT_REPLIES = [
-  'Ừ ừ, đúng đó 😄 Bạn kể tiếp đi, mình đang nghe nè.',
-  'Haha hay quá! Vậy mà mình không nghĩ ra 😂',
-  'Ok bạn nhé, để mình xem lại rồi báo lại nha.',
-  'Thật không đó? Kể mình nghe chi tiết với 👀',
-  'Nghe hợp lý ghê. Cuối tuần này mình gặp nhau nói rõ hơn nha?',
-  'Đúng ý mình luôn á! Bạn lúc nào cũng hiểu mình 😊',
-  'Để mình gửi bạn xem sau nhé, giờ mình hơi bận xíu nhưng vẫn đọc được tin của bạn đó 💬',
-  'Hay đó! Mà này, bạn có mở thêm tab đăng nhập tài khoản khác để chat thật với mình không? Fun lắm đó 😄',
-];
-function botReply(peer, text){
-  const t = String(text||'').toLowerCase();
-  if (/(chào|hello|hi\b|alo)/.test(t)) return 'Chào bạn nè 👋 Rất vui được nói chuyện với bạn! Hôm nay của bạn thế nào?';
-  if (/(khỏe|khoẻ|how are you|đang làm|lam gi)/.test(t)) return 'Mình vẫn ổn nè, cảm ơn bạn hỏi 😊 Còn bạn thì sao, hôm nay có gì vui không?';
-  if (/(cảm ơn|cam on|thank)/.test(t)) return 'Không có chi đâu nè 🥰 Bạn cần gì cứ nhắn mình nhé!';
-  if (/(tạm biệt|tam biet|bye|ngủ ngon)/.test(t)) return 'Tạm biệt bạn nha 👋 Nhớ nhắn mình khi rảnh nhé!';
-  if (/(ăn chưa|an chua|ăn cơm)/.test(t)) return 'Mình ăn rồi nè 🍚 Bạn ăn chưa đó? Đừng bỏ bữa nha!';
-  if (/(ảnh|hình|photo|gửi.*hình)/.test(t)) return 'Ảnh đẹp quá nè 📸 Cảm ơn bạn đã chia sẻ!';
-  if (/(😂|😄|haha|hehe)/.test(t)) return '😂😂 Đúng kiểu bạn luôn á';
-  if (t.trim().endsWith('?')) return 'Câu hỏi hay đó 🤔 Theo mình thì... thử làm luôn xem sao, sai thì mình sửa tiếp. Bạn nghĩ sao?';
-  const n = (allMessages[convKey(me.id, peer.id)]||[]).length;
-  return BOT_REPLIES[n % BOT_REPLIES.length];
-}
-
 /* ---------- State ---------- */
 let me = null;
 let users = loadJSON(K.users, []);
@@ -63,10 +31,9 @@ let mediaRecorder = null, recChunks = [], recording = false;
 let callTimer = null, callSec = 0;
 
 const convKey = (a,b) => [a,b].sort().join('__');
-const contactById = id => [...BOTS, ...users].find(u => u.id === id);
+const contactById = id => users.find(u => u.id === id);
 const isOnline = c => {
   if (!c) return false;
-  if (c.isBot) return !!c.online;
   if (c.id === me?.id) return true;
   const last = realLastSeen[c.id];
   return last ? (Date.now() - last < 12000) : false;
@@ -83,13 +50,6 @@ function markRead(peerId){
   saveJSON(K.read, readMap);
   bc?.postMessage({ type:'read', from:me.id, to:peerId });
 }
-function markMyMsgsSeen(peerId){
-  const arr = allMessages[convKey(me.id, peerId)] || [];
-  arr.forEach(m => { if (m.senderId === me.id) m.status = 'seen'; });
-  saveJSON(K.msgs, allMessages);
-  bc?.postMessage({ type:'read', from:me.id, to:peerId });
-}
-
 /* ---------- Toast & âm thanh ---------- */
 function toast(msg, ms=3200){
   const t = document.createElement('div');
@@ -133,50 +93,6 @@ function ensureDemoUser(){
     saveJSON(K.users, users);
   }
 }
-function seedBotChats(userId){
-  const seededKey = 'chatx_seeded_' + userId;
-  if (localStorage.getItem(seededKey)) return;
-  const h = 3600e3, now = Date.now();
-  const seed = userId === 'u_demo' ? {
-    bot_linh: [
-      { senderId:'bot_linh', text:'Chào bạn 👋 Mình là Linh Anh nè!', time:now-26*h },
-      { senderId:'u_demo',   text:'Chào Linh! Bạn khỏe không?', time:now-25*h },
-      { senderId:'bot_linh', text:'Mình khỏe re 😊 Bạn có thấy app này không? Nhắn tin qua lại được luôn đó, mà còn lưu trên máy mình nữa.', time:now-25*h },
-      { senderId:'u_demo',   text:'Hay quá, thử gửi ảnh với emoji luôn nè 😄', time:now-24*h },
-      { senderId:'bot_linh', text:'Đúng rồi đó! Gửi ảnh bằng nút 🖼️ ở khung chat. À mà bạn thử mở thêm một tab, đăng nhập tài khoản khác rồi nhắn qua lại xem — tin sẽ hiện tức thì như chat thật luôn á ⚡', time:now-24*h },
-    ],
-    bot_tuan: [
-      { senderId:'bot_tuan', text:'Ê bạn ơi, tối nay đá bóng không? ⚽', time:now-5*h },
-      { senderId:'bot_tuan', text:'Nhớ mang giày thể thao nha', time:now-5*h },
-    ],
-    bot_mai: [
-      { senderId:'bot_mai', text:'Mình vừa chụp được bộ ảnh đẹp lắm 📸', time:now-50*h },
-      { senderId:'u_demo',   text:'Gửi mình xem với!', time:now-49*h },
-      { senderId:'bot_mai',  text:'Để mình sửa xong đã nha, tối gửi choa 💅', time:now-49*h },
-    ],
-    bot_huy: [
-      { senderId:'bot_huy', text:'Cuối tuần này off team nè mọi người', time:now-72*h },
-    ],
-    bot_vy: [
-      { senderId:'bot_vy', text:'Trà sữa mới ngon lắm luôn á 🧋 Bạn thử chưa?', time:now-2*h },
-    ],
-  } : {};
-  Object.entries(seed).forEach(([botId, arr]) => {
-    const k = convKey(userId, botId);
-    if (!allMessages[k]) allMessages[k] = [];
-    arr.forEach(m => allMessages[k].push({ id:uid(), type:'text', status:'seen', reactions:{}, deletedFor:[], ...m }));
-  });
-  // Người mới đăng ký (không phải demo) cũng có lịch sử chào
-  if (userId !== 'u_demo'){
-    const k = convKey(userId, 'bot_linh');
-    allMessages[k] = allMessages[k] || [];
-    allMessages[k].push({ id:uid(), type:'text', senderId:'bot_linh', status:'seen', reactions:{}, deletedFor:[],
-      text:'Chào mừng bạn đến với ChatX 🎉 Mình là Linh Anh. Cứ nhắn thử đi, mình trả lời ngay nè!', time:Date.now()-1000 });
-  }
-  saveJSON(K.msgs, allMessages);
-  localStorage.setItem(seededKey, '1');
-}
-
 /* ---------- AUTH ---------- */
 function showAuthTab(login){
   $('#loginForm').classList.toggle('hidden', !login);
@@ -210,7 +126,7 @@ $('#anonForm').onsubmit = e => {
   const base = slugifyName(name);
   let username, guard = 0;
   do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
-  while ((users.some(x => x.username === username) || BOTS.some(x => x.username === username)) && guard < 50);
+  while (users.some(x => x.username === username) && guard < 50);
   const u = {
     id:'anon_' + uid(), name, username, pass:'', isAnon:true,
     color:COLORS[Math.floor(Math.random()*COLORS.length)],
@@ -259,7 +175,7 @@ $('#registerForm').onsubmit = e => {
   if (name.length < 2) return err.textContent = 'Hãy nhập họ tên của bạn.';
   if (!/^[a-z0-9_.]{3,}$/.test(un)) return err.textContent = 'Tên đăng nhập: ít nhất 3 ký tự, chỉ gồm chữ thường, số, dấu . và _.';
   if (pw.length < 6) return err.textContent = 'Mật khẩu phải có ít nhất 6 ký tự.';
-  if (users.some(x => x.username.toLowerCase() === un) || BOTS.some(x => x.username === un)) return err.textContent = 'Tên đăng nhập này đã có người dùng rồi.';
+  if (users.some(x => x.username.toLowerCase() === un)) return err.textContent = 'Tên đăng nhập này đã có người dùng rồi.';
   const u = { id:'u_' + uid(), name, username:un, pass:hashPass(pw), color:COLORS[Math.floor(Math.random()*COLORS.length)], bio:$('#regBio').value.trim(), created:Date.now() };
   users.push(u); saveJSON(K.users, users);
   localStorage.setItem(K.session, u.id);
@@ -267,6 +183,24 @@ $('#registerForm').onsubmit = e => {
   enterApp(u);
   toast('🎉 Tạo tài khoản thành công! Chào ' + name);
 };
+
+/* Dọn các hội thoại mồ côi (liên hệ không còn tồn tại trong danh sách người dùng) */
+function purgeOrphanConversations(){
+  const valid = new Set(users.map(u => u.id));
+  let changed = false;
+  Object.keys(allMessages).forEach(k => {
+    const [a,b] = k.split('__');
+    if (!valid.has(a) || !valid.has(b)){ delete allMessages[k]; changed = true; }
+  });
+  if (changed) saveJSON(K.msgs, allMessages);
+  if (readMap[me.id]){
+    Object.keys(readMap[me.id]).forEach(k => {
+      const [a,b] = k.split('__');
+      if (!valid.has(a) || !valid.has(b)) delete readMap[me.id][k];
+    });
+    saveJSON(K.read, readMap);
+  }
+}
 
 /* ---------- Vào app ---------- */
 function applyTheme(){
@@ -280,7 +214,7 @@ function enterApp(user){
   me = users.find(u => u.id === user.id) || user;
   allMessages = loadJSON(K.msgs, allMessages);
   readMap = loadJSON(K.read, readMap);
-  seedBotChats(me.id);
+  purgeOrphanConversations();
   applyTheme();
   $('#authScreen').classList.add('hidden');
   $('#appScreen').classList.remove('hidden');
@@ -319,7 +253,7 @@ $('#themeBtn').onclick = () => {
 
 /* ---------- Danh sách chat ---------- */
 function allContacts(){
-  return [...BOTS, ...users.filter(u => u.id !== me.id).map(u => ({...u, isBot:false}))];
+  return users.filter(u => u.id !== me.id);
 }
 function renderOnlineRow(){
   const row = $('#onlineRow'); row.innerHTML = '';
@@ -366,7 +300,7 @@ function renderChatList(){
     item.innerHTML = `
       <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
       <div class="chat-item-main">
-        <div class="chat-item-name"><b>${esc(c.name)}${c.isBot?' <small style="color:var(--primary)">· bot</small>':''}</b><time>${last?fmtTime(last.time):''}</time></div>
+        <div class="chat-item-name"><b>${esc(c.name)}</b><time>${last?fmtTime(last.time):''}</time></div>
         <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
       </div>
       ${unread?`<span class="unread">${unread}</span>`:''}`;
@@ -405,7 +339,7 @@ function updatePeerStatus(){
   dot.className = 'dot' + (isOnline(c) ? ' on' : '');
   if (typing){ el.textContent = 'Đang nhập...'; el.className = 'on'; }
   else if (isOnline(c)){ el.textContent = 'Đang hoạt động'; el.className = 'on'; }
-  else { el.textContent = c.isBot ? 'Ngoại tuyến' : 'Ngoại tuyến'; el.className = ''; }
+  else { el.textContent = 'Ngoại tuyến'; el.className = ''; }
   $('#typingRow').classList.toggle('hidden', !(typing && activePeerId === c.id));
 }
 $('#backBtn').onclick = () => {
@@ -505,30 +439,13 @@ function sendText(text, type='text', extra={}){
   const peer = contactById(activePeerId);
   const msg = {
     id:uid(), senderId:me.id, type, text:text||'', time:Date.now(),
-    status: peer.isBot ? 'delivered' : 'sent',
+    status: 'sent',
     reactions:{}, deletedFor:[], replyToId: replyToMsg?.id || null, ...extra
   };
   pushMessage(activePeerId, msg);
   replyToMsg = null; updateReplyBar();
   renderMessages(); renderChatList();
   markRead(activePeerId);
-  if (peer.isBot) scheduleBotReply(peer, type === 'text' ? text : '[ảnh]');
-}
-function scheduleBotReply(peer, userText){
-  setTimeout(() => { typingUntil[peer.id] = Date.now() + 4000; updatePeerStatus(); }, 600);
-  setTimeout(() => {
-    delete typingUntil[peer.id];
-    const reply = botReply(peer, userText);
-    const msg = { id:uid(), senderId:peer.id, type:'text', text:reply, time:Date.now(), status:'seen', reactions:{}, deletedFor:[], replyToId:null };
-    const k = convKey(me.id, peer.id);
-    allMessages[k] = allMessages[k] || [];
-    allMessages[k].push(msg);
-    markMyMsgsSeen(peer.id);
-    saveJSON(K.msgs, allMessages);
-    if (activePeerId === peer.id){ markRead(peer.id); }
-    else { notifyIncoming(peer, reply); ding(); }
-    renderMessages(); renderChatList(); updatePeerStatus();
-  }, 2600 + Math.random()*1400);
 }
 function mutedPeers(){
   return loadJSON('chatx_muted_' + me.id, []);
@@ -543,7 +460,7 @@ const msgInput = $('#msgInput');
 msgInput.addEventListener('input', () => {
   msgInput.style.height = 'auto';
   msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
-  if (activePeerId && !contactById(activePeerId)?.isBot){
+  if (activePeerId){
     bc?.postMessage({ type:'typing', from:me.id, to:activePeerId });
   }
 });
@@ -754,7 +671,7 @@ function fillInfoPanel(){
   $('#infoAvatar').textContent = initials(c.name);
   $('#infoAvatar').style.background = c.color;
   $('#infoName').textContent = c.name;
-  $('#infoUsername').textContent = '@' + c.username + (c.isBot ? ' · bạn demo tự động trả lời' : ' · người dùng trên máy này');
+  $('#infoUsername').textContent = '@' + c.username + ' · người dùng trên máy này';
   $('#infoBio').textContent = c.bio || '';
   const imgs = visibleMsgs(activePeerId).filter(m => m.type === 'image' && m.image);
   $('#sharedImages').innerHTML = imgs.length ? imgs.map(m => `<img src="${m.image}" data-full="${m.id}">`).join('') : '<small style="color:var(--muted)">Chưa có ảnh nào</small>';
@@ -807,7 +724,7 @@ function renderContactPicker(filter=''){
       const b = document.createElement('button');
       b.className = 'contact-item';
       b.innerHTML = `<span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
-        <span><b>${esc(c.name)}</b><small>@${esc(c.username)}${c.isBot?' · bot demo':''} — ${isOnline(c)?'đang online':'ngoại tuyến'}</small></span>`;
+        <span><b>${esc(c.name)}</b><small>@${esc(c.username)} — ${isOnline(c)?'đang online':'ngoại tuyến'}</small></span>`;
       b.onclick = () => { $('#newChatModal').classList.add('hidden'); openConversation(c.id); };
       el.appendChild(b);
     });
@@ -901,7 +818,7 @@ function startCall(video){
   $('#callAvatar').textContent = initials(c.name);
   $('#callAvatar').style.background = c.color;
   $('#callName').textContent = c.name;
-  $('#callStatus').textContent = c.isBot ? 'Đang kết nối tới bạn demo...' : (isOnline(c) ? 'Đang đổ chuông...' : 'Đối phương ngoại tuyến — để lại tin nhắn nhé');
+  $('#callStatus').textContent = isOnline(c) ? 'Đang đổ chuông...' : 'Đối phương ngoại tuyến — để lại tin nhắn nhé';
   $('#callTimer').textContent = '';
   $('#callMuteBtn').classList.remove('off'); $('#callCamBtn').classList.remove('off');
   openModal('callModal');

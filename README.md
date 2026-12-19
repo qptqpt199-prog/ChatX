@@ -25,7 +25,7 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 ## Nhắn tin “qua mạng” như thế nào?
 
 - **Chat với người thật theo thời gian thực**: tạo 2 tài khoản, mở **2 tab** (hoặc 2 cửa sổ) của ChatX, đăng nhập mỗi tab một tài khoản → tin nhắn, trạng thái “đang nhập…”, “đã xem”, thả cảm xúc và presence (online/offline) đồng bộ tức thì qua `BroadcastChannel` (+ sự kiện `storage` dự phòng). Mọi tab đều dùng chung kho dữ liệu `localStorage` của máy.
-- **Chat với bạn demo (bot)**: 5 liên hệ mẫu (Linh Anh, Tuấn Anh, Mai Phương, Đức Huy, Khánh Vy) đã có sẵn lịch sử chat và tự động trả lời khi bạn nhắn, có hiển thị “đang nhập…” và dấu đã xem.
+- **Chỉ người dùng thật**: danh sách liên hệ là các tài khoản đã tạo trên cùng máy/trình duyệt này; không còn bot hay liên hệ mẫu nào.
 
 > Lưu ý đúng bản chất: vì dữ liệu lưu trên máy khách nên chỉ những tài khoản **trên cùng một máy/trình duyệt** mới nhắn cho nhau được. Muốn chat xuyên máy qua Internet cần thêm máy chủ (WebSocket + CSDL) — phần giao diện & logic hiện tại đã tách sẵn theo các hàm `pushMessage`, `renderChatList`, `renderMessages` để cắm backend vào sau.
 
@@ -47,14 +47,14 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 | `chatx_messages_v1` | Toàn bộ tin nhắn theo từng cặp hội thoại |
 | `chatx_read_v1` | Mốc thời gian đã đọc của từng hội thoại |
 | `chatx_session` | Tài khoản đang đăng nhập |
-| `chatx_seeded_<userId>`, `chatx_muted_<userId>`, `chatx_theme_<userId>` | Cờ seed chat mẫu, đoạn đã tắt thông báo, giao diện |
+| `chatx_muted_<userId>`, `chatx_theme_<userId>` | Đoạn chat đã tắt thông báo, giao diện sáng/tối từng người dùng |
 
 ## Cấu trúc
 
 ```
 index.html   # Giao diện: màn hình đăng nhập, khung chat, các modal
 style.css    # Thiết kế (kèm dark mode + responsive mobile)
-app.js       # Logic: auth, lưu trữ localStorage, BroadcastChannel, bot demo, gọi thoại
+app.js       # Logic: auth, lưu trữ localStorage, BroadcastChannel, gọi thoại
 ```
 
 Không có thư viện ngoài, không cần `npm install`.
@@ -62,6 +62,8 @@ Không có thư viện ngoài, không cần `npm install`.
 ---
 
 ## 📱 Bản APK Android — app bí mật ẩn danh
+
+- **1.0.1**: bỏ toàn bộ bot và liên hệ mẫu — app chỉ còn người dùng thật. Cập nhật trực tiếp lên cùng một Release `android-v1.0` (không tạo release mới).
 
 Thư mục `android-app/` chứa project Android gốc bọc toàn bộ web app trong một `WebView` (`MainActivity.java` nạp `assets/www/index.html`). CI trên GitHub Actions (`.github/workflows/build-apk.yml`) tự build và cho tải file APK ở mục **Artifacts** của lần chạy workflow *Build Android APK*.
 
