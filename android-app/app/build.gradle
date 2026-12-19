@@ -16,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "vn.chatx.app"
+        applicationId "vn.chatx.secret"
         minSdk 26
         targetSdk 34
         versionCode 2

@@ -63,7 +63,7 @@ Không có thư viện ngoài, không cần `npm install`.
 
 ## 📱 Bản APK Android — app bí mật ẩn danh
 
-- **1.0.1**: bỏ toàn bộ bot và liên hệ mẫu — app chỉ còn người dùng thật. Cập nhật trực tiếp lên cùng một Release `android-v1.0` (không tạo release mới). Từ đợt build này APK dùng **một chữ ký cố định** (`android-app/app/chatx-release.keystore`, mật khẩu nằm trong `app/build.gradle`) nên các lần cập nhật sau cài đè trực tiếp được — lần đầu chuyển sang chữ ký này vẫn phải gỡ bản cũ một lần vì các bản 1.0/1.0.1 đầu tiên dùng chữ ký debug tạm ngẫu nhiên của CI.
+- **1.0.1**: bỏ toàn bộ bot và liên hệ mẫu — app chỉ còn người dùng thật. Cập nhật trực tiếp lên cùng một Release `android-v1.0` (không tạo release mới). Từ đợt build này APK dùng **một chữ ký cố định** (`android-app/app/chatx-release.keystore`, mật khẩu nằm trong `app/build.gradle`) và mã gói mới `vn.chatx.secret` (thay cho `vn.chatx.app` của các bản đầu dùng chữ ký debug tạm ngẫu nhiên của CI) — bản mới cài đặt như app riêng, không xung đột với bản cũ; các lần cập nhật sau đó cài đè trực tiếp được.
 
 Thư mục `android-app/` chứa project Android gốc bọc toàn bộ web app trong một `WebView` (`MainActivity.java` nạp `assets/www/index.html`). CI trên GitHub Actions (`.github/workflows/build-apk.yml`) tự build và cho tải file APK ở mục **Artifacts** của lần chạy workflow *Build Android APK*.
 

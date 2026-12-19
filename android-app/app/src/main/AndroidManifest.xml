@@ -19,7 +19,7 @@
         android:theme="@style/Theme.ChatX">
 
         <activity
-            android:name=".MainActivity"
+            android:name="vn.chatx.app.MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
