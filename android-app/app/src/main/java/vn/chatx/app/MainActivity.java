@@ -83,6 +83,9 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#4f46e5"));
+        // Không hiện thanh cuộn của khung app — người dùng vuốt tay cuộn nội dung bên trong (CSS cũng đã ẩn)
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

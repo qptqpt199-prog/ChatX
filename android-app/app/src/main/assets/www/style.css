@@ -13,7 +13,10 @@ body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Aria
 .hidden{display:none!important}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
 input,textarea{font-family:inherit;color:inherit}
-::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#c3c8dd;border-radius:99px}[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#383a58}
+/* Ẩn mọi thanh cuộn (dọc/ngang) — cuộn bằng tay vuốt như app native, không cần thanh kéo */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+.chat-list,.messages,#infoPanel,.modal-card,.contact-list,.grp-pick-list,#postsPane,.online-row{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 
 /* ---------- AUTH ---------- */
 #authScreen{display:flex;height:100dvh}
