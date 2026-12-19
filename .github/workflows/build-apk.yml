@@ -57,7 +57,7 @@ jobs:
             echo "Da co keystore co dinh"
           else
             echo "Chua co keystore - tao moi (chi xay ra 1 lan duy nhat)"
-            keytool -genkeypair -v -keystore "$KS" -alias chatx -keyalg RSA -keysize 2048 -validity 10000 -storepass chatx123456 -keypass chatx123456 -dname "CN=qptqt199@gmail.com, OU=ChatX, O=ChatX, L=Chau Doc, ST=An Giang, C=VN"
+            keytool -genkeypair -v -keystore "$KS" -alias chatx -keyalg RSA -keysize 2048 -validity 10000 -storepass chatx123456 -keypass chatx123456 -dname "CN=qptqpt199@gmail.com, OU=ChatX, O=ChatX, L=Chau Doc, ST=An Giang, C=VN"
           fi
           ls -lh "$KS"
 

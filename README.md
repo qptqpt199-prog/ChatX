@@ -6,7 +6,7 @@ App nhắn tin qua mạng có đăng nhập, giao diện kiểu Messenger/Zalo. 
 
 ChatX phát hành theo giấy phép **GNU GPL v3.0** — xem toàn văn trong file [`LICENSE`](LICENSE).
 
-💌 **Muốn mua lại app/code xin liên hệ Gmail: qptqt199@gmail.com**
+💌 **Muốn mua lại app/code xin liên hệ Gmail: qptqpt199@gmail.com**
 
 ## Chạy app
 
