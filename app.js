@@ -1193,13 +1193,14 @@ function applyGroupSnapshot(incoming, fromHandle, authoritative){
     if (sr !== 'owner' && sr !== 'admin') return false;
     if (sender === myHandle()){ /* snapshot của chính mình */ }
   }
+  const senderWasManager = (() => { const r = roleOf(existing, sender); return r === 'owner' || r === 'admin'; })();
   existing.name = incoming.name || existing.name;
   existing.logo = incoming.logo || '';
   existing.color = incoming.color || existing.color;
   existing.code = incoming.code || existing.code;
   existing.owner = String(incoming.owner || existing.owner).toLowerCase();
   existing.admins = (incoming.admins || []).map(h => String(h).toLowerCase()).filter(h => h && h !== existing.owner);
-  if (authoritative) existing.members = incMembers;
+  if (authoritative || senderWasManager) existing.members = incMembers;
   else mergeMembers(existing, incMembers);
   existing.updatedAt = incTs || Date.now();
   const mine = existing.members.find(m => m.handle === myHandle());
@@ -1216,12 +1217,48 @@ function removeGroupLocal(gid){
   if (allMessages[k]){ delete allMessages[k]; saveJSON(K.msgs, allMessages); }
   try { mqttClient?.unsubscribe?.(groupTopic(gid)); } catch(e){}
 }
-function groupSystemMsg(gid, text){
+function groupSystemMsg(gid, text, aboutHandle){
   const k = convKey(me.id, groupPid(gid));
   allMessages[k] = allMessages[k] || [];
-  allMessages[k].push({ id:uid(), type:'system', senderId:me.id, text, time:Date.now(), status:'seen', reactions:{}, deletedFor:[] });
+  const sysMsg = { id:uid(), type:'system', senderId:me.id, text, time:Date.now(), status:'seen', reactions:{}, deletedFor:[] };
+  if (aboutHandle) sysMsg.about = String(aboutHandle).toLowerCase();
+  allMessages[k].push(sysMsg);
   saveJSON(K.msgs, allMessages);
   if (activePeerId === groupPid(gid)) renderMessages();
+}
+/* Rời nhóm (hoặc bị mời ra) = mất dấu: xoá sạch bài viết/ảnh/thoại, tim cảm xúc và các dòng hệ thống nhắc tới người đó */
+function wipeMemberContent(gid, handle){
+  const h = String(handle || '').toLowerCase();
+  if (!h) return;
+  const g = groupsDB[gid];
+  if (!g) return;
+  const k = convKey(me.id, groupPid(gid));
+  const arr = allMessages[k];
+  if (!arr || !arr.length) return;
+  const ids = new Set();
+  const remote = Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === h);
+  if (remote) ids.add(remote.id);
+  const member = (g.members || []).find(m => m.handle === h);
+  const viewName = member?.name || remote?.name || '';
+  arr.forEach(m => { if (m.senderHandle && String(m.senderHandle).toLowerCase() === h && m.senderId) ids.add(m.senderId); });
+  const kept = arr.filter(m => {
+    if (m.type === 'system'){
+      if (m.about && String(m.about).toLowerCase() === h) return false;
+      const t = m.text || '';
+      if (t.includes('@' + h)) return false;
+      if (viewName && t.includes(viewName) && /tham gia|quản trị|bị mời|được thêm|rời nhóm/.test(t)) return false;
+      return true;
+    }
+    if (m.senderHandle && String(m.senderHandle).toLowerCase() === h) return false;
+    if (m.senderId && ids.has(m.senderId)) return false;
+    return true;
+  });
+  let changed = kept.length !== arr.length;
+  kept.forEach(m => { if (m.reactions) ids.forEach(id => { if (m.reactions[id]){ delete m.reactions[id]; changed = true; } }); });
+  if (changed){
+    allMessages[k] = kept;
+    saveJSON(K.msgs, allMessages);
+  }
 }
 function refreshGroupHeader(g){
   if (!g || activePeerId !== groupPid(g.id)) return;
@@ -1433,7 +1470,7 @@ function renderGroupInfo(gid){
     <div>${membersHtml}</div>
     <hr>
     <button class="info-action danger" data-gact="leave">👋 Rời nhóm</button>
-    ${role === 'owner' ? '<button class="info-action danger" data-gact="delete">🗑️ Xoá nhóm vĩnh viễn</button>' : ''}`;
+    ${canManage ? '<button class="info-action danger" data-gact="delete">🗑️ Giải tán nhóm</button>' : ''}`;
 }
 function touchGroup(g){ g.updatedAt = Date.now(); saveGroups(); }
 function renameGroup(gid, name){
@@ -1471,7 +1508,7 @@ function setGroupAdmin(gid, handle, isAdmin){
   g.admins = isAdmin ? [...new Set([...(g.admins || []), h])] : (g.admins || []).filter(x => x !== h);
   touchGroup(g);
   publishGroupSnapshot(g, 'g-meta');
-  groupSystemMsg(gid, isAdmin ? '⭐ ' + memberDisplayName(g, h) + ' đã trở thành quản trị viên nhóm' : '⬇️ ' + memberDisplayName(g, h) + ' không còn là quản trị viên');
+  groupSystemMsg(gid, isAdmin ? '⭐ ' + memberDisplayName(g, h) + ' đã trở thành quản trị viên nhóm' : '⬇️ ' + memberDisplayName(g, h) + ' không còn là quản trị viên', h);
   renderGroupInfo(gid);
   toast(isAdmin ? '⭐ Đã đặt ' + memberDisplayName(g, h) + ' làm quản trị viên' : '⬇️ Đã hạ ' + memberDisplayName(g, h) + ' xuống thành viên');
 }
@@ -1489,14 +1526,15 @@ function kickMember(gid, handle){
   touchGroup(g);
   gPublish(gid, 'g-kick', { targetHandle:h });
   publishGroupSnapshot(g, 'g-meta');
-  groupSystemMsg(gid, '⛔ ' + name + ' đã bị mời ra khỏi nhóm');
+  wipeMemberContent(gid, h);
+  groupSystemMsg(gid, '⛔ Một thành viên đã bị mời ra khỏi nhóm', h);
   renderGroupInfo(gid); renderChatList();
   toast('⛔ Đã mời ' + name + ' ra khỏi nhóm');
 }
 function leaveGroup(gid){
   const g = groupsDB[gid]; if (!g) return;
   const name = g.name;
-  if (!confirm('Rời khỏi nhóm "' + name + '"?\nBạn sẽ không xem được bài viết trong nhóm nữa.')) return;
+  if (!confirm('Rời khỏi nhóm "' + name + '"?\n\nToàn bộ bài viết, ảnh và cảm xúc của bạn trong nhóm sẽ bị xoá sạch khỏi máy mọi người — như chưa từng ở trong nhóm, và không ai nhận được thông báo rời nhóm.')) return;
   const role = myRole(g);
   const remaining = g.members.filter(m => m.handle !== myHandle());
   if (role === 'owner' && remaining.length){
@@ -1523,8 +1561,8 @@ function leaveGroup(gid){
 }
 function deleteGroup(gid){
   const g = groupsDB[gid]; if (!g) return;
-  if (myRole(g) !== 'owner') return toast('Chỉ chủ nhóm 👑 mới xoá nhóm được');
-  if (!confirm('Xoá vĩnh viễn nhóm "' + g.name + '"?\nToàn bộ bài viết trong nhóm sẽ bị xoá ở máy mọi thành viên.')) return;
+  { const mr = myRole(g); if (mr !== 'owner' && mr !== 'admin') return toast('Chỉ chủ nhóm/quản trị viên mới giải tán nhóm được'); }
+  if (!confirm('Giải tán nhóm "' + g.name + '"?\n\nToàn bộ nhóm, bài viết, ảnh và cảm xúc trong nhóm sẽ bị xoá sạch ở máy mọi thành viên, kể cả chủ nhóm.')) return;
   const name = g.name, code = g.code;
   gPublish(gid, 'g-deleted');
   clearRetained(groupTopic(gid));
@@ -1533,7 +1571,7 @@ function deleteGroup(gid){
   closeModal('groupInfoModal');
   if (activePeerId === groupPid(gid)) $('#backBtn').click();
   renderChatList();
-  toast('🗑️ Đã xoá nhóm "' + name + '"');
+  toast('🗑️ Đã giải tán nhóm "' + name + '" — xoá sạch ở máy mọi người');
 }
 let currentAddGroupGid = null;
 function openAddGroupMembers(gid){
@@ -1562,7 +1600,7 @@ function addGroupMembersFromUI(){
   touchGroup(g);
   publishGroupSnapshot(g, 'g-meta');
   added.forEach(m => inviteUserToGroup(g, m.handle));
-  groupSystemMsg(g.id, '➕ Đã thêm ' + added.map(m => m.name).join(', ') + ' vào nhóm');
+  groupSystemMsg(g.id, '➕ Đã thêm ' + added.map(m => m.name).join(', ') + ' vào nhóm', added.length === 1 ? added[0].handle : '');
   closeModal('addGroupMembersModal');
   renderChatList();
   openGroupInfo(g.id);
@@ -1615,7 +1653,7 @@ function handleGroupMessage(topic, d){
     if (!g.members.some(m => m.handle === fromHandle)){
       g.members.push({ handle:fromHandle, name:d.name || fromHandle, color:d.color || '#666' });
       g.updatedAt = Date.now(); saveGroups();
-      groupSystemMsg(gid, '👋 ' + (d.name || fromHandle) + ' vừa tham gia nhóm');
+      groupSystemMsg(gid, '👋 ' + (d.name || fromHandle) + ' vừa tham gia nhóm', fromHandle);
       toast('👥 ' + (d.name || 'Có người') + ' vừa tham gia nhóm "' + g.name + '"');
     }
     publishGroupSnapshot(g, 'g-sync');
@@ -1632,6 +1670,8 @@ function handleGroupMessage(topic, d){
     const g = groupsDB[gid];
     if (!g) return;
     const wasOwner = g.owner === fromHandle;
+    const wasMember = g.members.some(m => m.handle === fromHandle);
+    if (wasMember) wipeMemberContent(gid, fromHandle);
     g.members = g.members.filter(m => m.handle !== fromHandle);
     g.admins = (g.admins || []).filter(h => h !== fromHandle);
     if (wasOwner && g.members.length){
@@ -1647,10 +1687,10 @@ function handleGroupMessage(topic, d){
       return;
     }
     g.updatedAt = Date.now(); saveGroups();
-    groupSystemMsg(gid, '👋 ' + (d.name || fromHandle) + ' đã rời nhóm');
     refreshGroupHeader(g);
     if (activePeerId === grpId) renderMessages();
     renderChatList();
+    { const mr = myRole(g); if (wasMember && (mr === 'owner' || mr === 'admin')) publishGroupSnapshot(g, 'g-meta'); }
     return;
   }
   if (d.kind === 'g-kick'){
@@ -1668,16 +1708,18 @@ function handleGroupMessage(topic, d){
     g.members = g.members.filter(m => m.handle !== target);
     g.admins = (g.admins || []).filter(h => h !== target);
     g.updatedAt = Date.now(); saveGroups();
-    groupSystemMsg(gid, '⛔ Một thành viên đã bị mời ra khỏi nhóm');
+    wipeMemberContent(gid, target);
+    groupSystemMsg(gid, '⛔ Một thành viên đã bị mời ra khỏi nhóm', target);
     renderChatList();
     return;
   }
   if (d.kind === 'g-deleted'){
     const g = groupsDB[gid];
-    if (!g || g.owner !== fromHandle) return;
+    if (!g) return;
+    { const sr = roleOf(g, fromHandle); if (sr !== 'owner' && sr !== 'admin') return; }
     const n = g.name;
     removeGroupLocal(gid);
-    toast('🗑️ Nhóm "' + n + '" đã bị chủ nhóm xoá');
+    toast('🗑️ Nhóm "' + n + '" đã bị giải tán — toàn bộ bài viết đã bị xoá sạch');
     if (activePeerId === grpId) $('#backBtn').click();
     renderChatList();
     return;
