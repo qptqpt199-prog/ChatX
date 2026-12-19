@@ -80,3 +80,17 @@ jobs:
             gh release create "$TAG" ChatX.apk --title "ChatX Android APK v1.0" --notes "ChatX ban Android: dang nhap khong mat khau, chi can nhap ten. App bi mat an danh - go app la mat het du lieu (allowBackup=false, khong co quyen INTERNET). Tai ChatX.apk ben duoi, mo file de cai dat."
           fi
           ls -lh ChatX.apk
+      - name: Commit APK back to branch
+        if: github.ref_type == 'branch'
+        run: |
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk ChatX.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ChatX.apk
+          if git diff --cached --quiet; then
+            echo "APK khong doi, bo qua commit"
+          else
+            git commit -m "Add built ChatX.apk v1.0 [skip ci]"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+          ls -lh ChatX.apk
