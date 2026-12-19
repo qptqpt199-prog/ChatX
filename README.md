@@ -17,7 +17,6 @@ Hoặc mở trực tiếp `index.html` bằng trình duyệt (lưu ý: mở bằ
 
 | Cách | Chi tiết |
 |---|---|
-| Tài khoản demo | Bấm **“Dùng tài khoản demo”** — `demo` / `123456` |
 | Đăng ký mới | Tab **Đăng ký**: họ tên, tên đăng nhập (`a-z, 0-9, ., _`, ≥ 3 ký tự), mật khẩu ≥ 6 ký tự |
 
 Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập được giữ qua các lần mở lại trang; đăng xuất trong Trang cá nhân.
@@ -25,7 +24,7 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 ## Nhắn tin “qua mạng” như thế nào?
 
 - **Chat với người thật theo thời gian thực**: tạo 2 tài khoản, mở **2 tab** (hoặc 2 cửa sổ) của ChatX, đăng nhập mỗi tab một tài khoản → tin nhắn, trạng thái “đang nhập…”, “đã xem”, thả cảm xúc và presence (online/offline) đồng bộ tức thì qua `BroadcastChannel` (+ sự kiện `storage` dự phòng). Mọi tab đều dùng chung kho dữ liệu `localStorage` của máy.
-- **Chỉ người dùng thật**: danh sách liên hệ là các tài khoản đã tạo trên cùng máy/trình duyệt này; không còn bot hay liên hệ mẫu nào.
+- **Chỉ người dùng thật, phải kết bạn trước**: chưa kết bạn thì danh sách chat trống và hiện chữ “Chưa có bạn nào”. Bấm nút **➕ Kết bạn**, nhập `@username` (hoặc chọn từ danh sách mọi người trên máy) để gửi lời mời — người kia chấp nhận mới hiện lên và nhắn tin được. Có cả lời mời đến/chờ chấp nhận, huỷ kết bạn trong thông tin hội thoại.
 
 > Lưu ý đúng bản chất: vì dữ liệu lưu trên máy khách nên chỉ những tài khoản **trên cùng một máy/trình duyệt** mới nhắn cho nhau được. Muốn chat xuyên máy qua Internet cần thêm máy chủ (WebSocket + CSDL) — phần giao diện & logic hiện tại đã tách sẵn theo các hàm `pushMessage`, `renderChatList`, `renderMessages` để cắm backend vào sau.
 

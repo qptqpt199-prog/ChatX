@@ -24,8 +24,8 @@
       <li>💾 Tắt trang mở lại vẫn còn nguyên cuộc trò chuyện</li>
     </ul>
     <div class="auth-demo-note">
-      👉 Chưa có tài khoản? Bấm <b>“Dùng tài khoản demo”</b> bên phải để vào ngay.<br>
-      Muốn chat với người thật: tạo 2 tài khoản, mở 2 tab, đăng nhập mỗi tab một tài khoản rồi nhắn.
+      👉 Chưa có tài khoản? Bấm <b>“Vào ẩn danh”</b> bên phải — chỉ cần nhập tên, không mật khẩu.<br>
+      Muốn nhắn với bạn bè: mỗi người tạo tài khoản trên cùng máy/trình duyệt, kết bạn bằng mã @username rồi mới nhắn được.
     </div>
   </div>
 
@@ -43,7 +43,6 @@
         <label>Mật khẩu</label>
         <div class="pass-wrap"><input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required><button type="button" class="eye" data-eye="loginPassword">👁️</button></div>
         <button class="btn-primary" type="submit">Đăng nhập</button>
-        <button class="btn-demo" id="demoLoginBtn" type="button">⚡ Dùng tài khoản demo (demo / 123456)</button>
         <button class="btn-demo" id="showAnonBtn" type="button">🕶️ Vào ẩn danh — không cần mật khẩu, chỉ cần nhập tên</button>
         <p class="auth-err" id="loginErr"></p>
       </form>
@@ -51,7 +50,7 @@
       <form id="registerForm" class="auth-form hidden">
         <h2>Tạo tài khoản mới ✨</h2>
         <label>Họ và tên</label>
-        <input id="regName" type="text" placeholder="Ví dụ: Nguyễn Văn An" required>
+        <input id="regName" type="text" placeholder="Ví dụ: Trần Văn Bình" required>
         <label>Tên đăng nhập</label>
         <input id="regUsername" type="text" placeholder="Ít nhất 3 ký tự" autocomplete="username" required>
         <label>Mật khẩu</label>
@@ -87,7 +86,7 @@
         <div class="me-mini-text"><b id="meName">...</b><span id="meStatus" class="online-txt">● Đang hoạt động</span></div>
       </div>
       <div class="side-head-btns">
-        <button id="newChatBtn" class="icon-btn" title="Cuộc trò chuyện mới">✏️</button>
+        <button id="newChatBtn" class="icon-btn friend-btn" title="Kết bạn">👥<span id="friendBadge" class="friend-badge hidden">0</span></button>
         <button id="themeBtn" class="icon-btn" title="Đổi giao diện sáng / tối">🌙</button>
       </div>
     </div>
@@ -95,6 +94,8 @@
     <div class="search-box">
       <span>🔍</span><input id="searchInput" type="text" placeholder="Tìm tên hoặc nội dung chat...">
     </div>
+
+    <button id="addFriendBtn" class="add-friend-btn">➕ Kết bạn</button>
 
     <div id="onlineRow" class="online-row"></div>
 
@@ -111,9 +112,9 @@
     <div id="emptyChat">
       <div class="empty-inner">
         <div class="empty-logo">💬</div>
-        <h2>Chọn một cuộc trò chuyện</h2>
-        <p>Danh sách bên trái là những người dùng thật đã tạo tài khoản trên máy/trình duyệt này.<br>Để chat <b>qua lại theo thời gian thực</b>: mở thêm tab, đăng nhập tài khoản khác và nhắn cho nhau.</p>
-        <button class="btn-primary small" id="emptyNewBtn">✏️ Bắt đầu chat mới</button>
+        <h2>Chào mừng đến với ChatX</h2>
+        <p>Hãy bấm nút <b>➕ Kết bạn</b>, nhập mã <b>@username</b> của bạn bè và đợi họ chấp nhận — sau khi trở thành bạn bè mới nhắn tin được.</p>
+        <button class="btn-primary small" id="emptyNewBtn">➕ Kết bạn</button>
       </div>
     </div>
 
@@ -164,6 +165,7 @@
       <b>Tiện ích</b>
       <button class="info-action" id="searchInChatBtn">🔍 Tìm trong đoạn chat</button>
       <button class="info-action" id="muteBtn">🔕 Tắt thông báo đoạn chat này</button>
+      <button class="info-action danger" id="removeFriendBtn">👋 Huỷ kết bạn</button>
       <button class="info-action danger" id="clearConvBtn">🗑️ Xoá toàn bộ tin nhắn với người này</button>
     </div>
     <p class="info-note">Tin nhắn được lưu trong localStorage của trình duyệt này và đồng bộ tức thì sang các tab đang mở (BroadcastChannel).</p>
@@ -198,13 +200,16 @@
 <!-- New chat modal -->
 <div id="newChatModal" class="modal hidden">
   <div class="modal-card">
-    <div class="modal-head"><b>Cuộc trò chuyện mới</b><button class="icon-btn" data-close="newChatModal">✕</button></div>
-    <input id="newChatSearch" type="text" placeholder="Tìm theo tên hoặc @username...">
+    <div class="modal-head"><b>Kết bạn 👥</b><button class="icon-btn" data-close="newChatModal">✕</button></div>
+    <div id="incomingSection"></div>
+    <div id="outgoingSection"></div>
+    <b class="sub-title">Mọi người trên máy này</b>
+    <input id="newChatSearch" type="text" placeholder="Tìm theo tên hoặc @username..." style="margin-top:8px">
     <div id="contactList" class="contact-list"></div>
     <hr>
-    <b class="sub-title">Thêm bạn bằng tên đăng nhập</b>
-    <div class="add-row"><input id="addUsername" type="text" placeholder="@username"><button class="btn-primary small" id="addByUsernameBtn">Thêm</button></div>
-    <p class="modal-note">Bạn bè phải có tài khoản trên <b>cùng máy/trình duyệt này</b>. Mở tab thứ hai và đăng nhập tài khoản kia để nhắn qua lại theo thời gian thực.</p>
+    <b class="sub-title">Kết bạn bằng mã @username</b>
+    <div class="add-row"><input id="addUsername" type="text" placeholder="@ten-1234"><button class="btn-primary small" id="addByUsernameBtn">Kết bạn</button></div>
+    <p class="modal-note">Nhập mã <b>@username</b> của người kia để gửi lời mời. Họ chấp nhận thì mới hiện trong danh sách chat và nhắn tin được. Người kia cần có tài khoản trên <b>cùng máy/trình duyệt này</b> (bản web: mở tab khác, đăng nhập tài khoản kia rồi chấp nhận lời mời).</p>
   </div>
 </div>
 
