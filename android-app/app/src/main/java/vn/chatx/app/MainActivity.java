@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1002;
 
     private WebView webView;
+    private boolean pageLoaded = false;
+    private static final String APP_URL = "file:///android_asset/www/index.html";
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
 
@@ -51,7 +53,7 @@ public class MainActivity extends Activity {
         window.setNavigationBarColor(Color.parseColor("#1b1c2b"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.WHITE);
+        webView.setBackgroundColor(Color.parseColor("#4f46e5"));
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -65,6 +67,22 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidApp");
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pageLoaded = true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // Nhân tiến trình WebView bị hệ thống giết (thiếu RAM) -> tạo lại Activity thay vì màn hình trắng
+                if (webView != null) {
+                    webView.destroy();
+                    webView = null;
+                }
+                recreate();
+                return true;
+            }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 // App chỉ mở file nội bộ đóng gói trong APK, không điều hướng ra ngoài
@@ -113,9 +131,9 @@ public class MainActivity extends Activity {
         });
 
         setContentView(webView);
-        if (savedInstanceState == null) {
-            webView.loadUrl("file:///android_asset/www/index.html");
-        }
+        // LUÔN tải lại trang: khi app bị Android khôi phục từ nền sau khi bị giết tiến trình,
+        // savedInstanceState không null nhưng WebView vừa tạo đang trống -> màn hình trắng nếu bỏ qua loadUrl.
+        webView.loadUrl(APP_URL);
     }
 
     @Override
@@ -157,12 +175,27 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (webView == null) { finish(); return; }
         // Đang ở khung chat -> app.js quay về danh sách chat và trả "true" (đừng thoát app)
         webView.evaluateJavascript(
                 "(function(){try{return (window.exitChatToList && window.exitChatToList()) ? 'true' : 'false';}catch(e){return 'false';}})()",
                 value -> {
                     if (!"true".equals(value)) finish();
                 });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null && !pageLoaded) {
+            webView.loadUrl(APP_URL);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (webView != null) webView.saveState(outState);
     }
 
     @Override

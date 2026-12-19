@@ -10,7 +10,7 @@ const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d9
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
 
-const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', session:'chatx_session' };
+const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session' };
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
 
@@ -20,6 +20,7 @@ let users = loadJSON(K.users, []);
 let allMessages = loadJSON(K.msgs, {});
 let readMap = loadJSON(K.read, {});
 let friendsDB = loadJSON(K.friends, {});
+let remoteUsers = loadJSON(K.remote, {});
 let activePeerId = null;
 let replyToMsg = null;
 let searchQuery = '';
@@ -32,12 +33,12 @@ let mediaRecorder = null, recChunks = [], recording = false;
 let callTimer = null, callSec = 0;
 
 const convKey = (a,b) => [a,b].sort().join('__');
-const contactById = id => users.find(u => u.id === id);
+const contactById = id => users.find(u => u.id === id) || remoteUsers[id];
 const isOnline = c => {
   if (!c) return false;
   if (c.id === me?.id) return true;
   const last = realLastSeen[c.id];
-  return last ? (Date.now() - last < 12000) : false;
+  return last ? (Date.now() - last < 30000) : false;
 };
 const visibleMsgs = (peerId) => (allMessages[convKey(me.id, peerId)] || []).filter(m => !(m.deletedFor||[]).includes(me.id));
 const lastReadTs = (peerId) => (readMap[me.id] || {})[convKey(me.id, peerId)] || 0;
@@ -50,6 +51,7 @@ function markRead(peerId){
   readMap[me.id][convKey(me.id, peerId)] = Date.now();
   saveJSON(K.read, readMap);
   bc?.postMessage({ type:'read', from:me.id, to:peerId });
+  publishToPeer(peerId, relayMsg('read'));
 }
 /* ---------- Toast & âm thanh ---------- */
 function toast(msg, ms=3200){
@@ -213,6 +215,7 @@ function sendFriendRequest(targetId){
   if (!theirs.in.some(r => r.from === me.id)) theirs.in.push({ from:me.id, ts:Date.now() });
   saveFriendsDB();
   bc?.postMessage({ type:'friend-request', from:me.id, to:targetId });
+  publishToUserTopic(targetId, 'friend-request');
   refreshFriendsUI();
   toast('✅ Đã gửi lời mời kết bạn');
 }
@@ -224,6 +227,8 @@ function acceptFriendRequest(fromId){
   theirs.out = theirs.out.filter(r => r.to !== me.id);
   saveFriendsDB();
   bc?.postMessage({ type:'friend-accepted', from:me.id, to:fromId });
+  publishToUserTopic(fromId, 'friend-accepted');
+  subscribePair(fromId);
   refreshFriendsUI();
   toast('🎉 Đã trở thành bạn bè! Giờ nhắn tin được rồi.');
 }
@@ -233,6 +238,7 @@ function declineFriendRequest(fromId){
   theirs.out = theirs.out.filter(r => r.to !== me.id);
   saveFriendsDB();
   bc?.postMessage({ type:'friend-declined', from:me.id, to:fromId });
+  publishToUserTopic(fromId, 'friend-declined');
   refreshFriendsUI();
 }
 function cancelFriendRequest(toId){
@@ -241,6 +247,7 @@ function cancelFriendRequest(toId){
   theirs.in = theirs.in.filter(r => r.from !== me.id);
   saveFriendsDB();
   bc?.postMessage({ type:'friend-declined', from:me.id, to:toId });
+  publishToUserTopic(toId, 'friend-declined');
   refreshFriendsUI();
 }
 function removeFriend(otherId){
@@ -248,6 +255,7 @@ function removeFriend(otherId){
   fEntry(otherId).friends = fEntry(otherId).friends.filter(id => id !== me.id);
   saveFriendsDB();
   bc?.postMessage({ type:'friend-removed', from:me.id, to:otherId });
+  publishToUserTopic(otherId, 'friend-removed');
   if (activePeerId === otherId) $('#backBtn').click();
   refreshFriendsUI();
 }
@@ -260,8 +268,13 @@ function renderFriendSections(){
     return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
   }).join('') : '';
   out.innerHTML = mine.out.length ? '<b class="sub-title">⏳ Đã gửi lời mời</b>' + mine.out.map(r => {
-    const u = contactById(r.to); if (!u) return '';
-    return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)} — đang chờ chấp nhận</small></span><button class="fact-btn fact-ghost" data-fact="cancel" data-fact-id="${u.id}">Huỷ</button></div>`;
+    const u = r.to ? contactById(r.to) : null;
+    if (!u && !r.handle) return '';
+    const label = u ? u.name : ('@' + r.handle);
+    const sub = u ? ('@' + u.username + ' — đang chờ chấp nhận') : ('@' + r.handle + ' — đang chờ chấp nhận (qua mạng)');
+    const fid = u ? u.id : r.handle;
+    const fact = u ? 'cancel' : 'cancel-remote';
+    return `<div class="friend-sec-row"><span class="avatar" style="background:${u ? u.color : '#666'}">${initials(label)}</span><span class="fmain"><b>${esc(label)}</b><small>${esc(sub)}</small></span><button class="fact-btn fact-ghost" data-fact="${fact}" data-fact-id="${fid}">Huỷ</button></div>`;
   }).join('') : '';
 }
 function openFriendModal(){
@@ -272,7 +285,7 @@ function openFriendModal(){
 
 /* Dọn các hội thoại mồ côi (liên hệ không còn tồn tại trong danh sách người dùng) */
 function purgeOrphanConversations(){
-  const valid = new Set(users.map(u => u.id));
+  const valid = new Set([...users.map(u => u.id), ...Object.values(remoteUsers).map(u => u.id)]);
   let changed = false;
   Object.keys(allMessages).forEach(k => {
     const [a,b] = k.split('__');
@@ -307,6 +320,7 @@ function enterApp(user){
   $('#appScreen').classList.remove('hidden');
   renderMe(); renderChatList(); renderOnlineRow(); updateFriendBadge();
   broadcastPresence();
+  connectMqtt();
   setInterval(broadcastPresence, 4000);
   toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
 }
@@ -341,7 +355,7 @@ $('#themeBtn').onclick = () => {
 /* ---------- Danh sách chat ---------- */
 function allContacts(){
   const ids = new Set(friendIds());
-  return users.filter(u => u.id !== me.id && ids.has(u.id));
+  return [...users, ...Object.values(remoteUsers)].filter(u => u.id !== me.id && ids.has(u.id));
 }
 function renderOnlineRow(){
   const row = $('#onlineRow'); row.innerHTML = '';
@@ -526,6 +540,8 @@ function pushMessage(peerId, msg){
   allMessages[k].push(msg);
   saveJSON(K.msgs, allMessages);
   bc?.postMessage({ type:'message', from:me.id, to:peerId, msg });
+  if (JSON.stringify(msg).length < 200000) publishToPeer(peerId, relayMsg('msg', { msg }));
+  else toast('⚠️ Tin quá lớn (ảnh nặng) nên chỉ lưu trên máy này, chưa gửi qua relay công cộng được');
 }
 function sendText(text, type='text', extra={}){
   if (!activePeerId) return;
@@ -555,6 +571,8 @@ msgInput.addEventListener('input', () => {
   msgInput.style.height = Math.min(msgInput.scrollHeight, 120) + 'px';
   if (activePeerId){
     bc?.postMessage({ type:'typing', from:me.id, to:activePeerId });
+    const now = Date.now();
+    if (now - lastTypingSent > 1500){ lastTypingSent = now; publishToPeer(activePeerId, relayMsg('typing')); }
   }
 });
 msgInput.addEventListener('keydown', e => {
@@ -648,6 +666,7 @@ function toggleReaction(m){
   else target.reactions[me.id] = '❤️';
   saveJSON(K.msgs, allMessages);
   bc?.postMessage({ type:'reaction', from:me.id, to:activePeerId, msgId:m.id, emoji:target.reactions[me.id]||null });
+  publishToPeer(activePeerId, relayMsg('reaction', { msgId:m.id, emoji:target.reactions[me.id]||null }));
   renderMessages();
 }
 function showContextMenu(rect, m){
@@ -670,7 +689,7 @@ function showContextMenu(rect, m){
       const arr = allMessages[convKey(me.id, activePeerId)] || [];
       const t = arr.find(x => x.id === m.id);
       if (t){ t.reactions = t.reactions||{}; t.reactions[me.id] = r.dataset.r; saveJSON(K.msgs, allMessages);
-        bc?.postMessage({ type:'reaction', from:me.id, to:activePeerId, msgId:m.id, emoji:r.dataset.r }); renderMessages(); }
+        bc?.postMessage({ type:'reaction', from:me.id, to:activePeerId, msgId:m.id, emoji:r.dataset.r }); publishToPeer(activePeerId, relayMsg('reaction', { msgId:m.id, emoji:r.dataset.r })); renderMessages(); }
     }
     if (a){
       const act = a.dataset.a;
@@ -680,7 +699,7 @@ function showContextMenu(rect, m){
         const arr = allMessages[convKey(me.id, activePeerId)] || [];
         const t = arr.find(x => x.id === m.id);
         if (t){ t.recalled = true; t.text = ''; saveJSON(K.msgs, allMessages);
-          bc?.postMessage({ type:'recall', from:me.id, to:activePeerId, msgId:m.id }); renderMessages(); renderChatList(); }
+          bc?.postMessage({ type:'recall', from:me.id, to:activePeerId, msgId:m.id }); publishToPeer(activePeerId, relayMsg('recall', { msgId:m.id })); renderMessages(); renderChatList(); }
       }
       if (act === 'delete'){
         const arr = allMessages[convKey(me.id, activePeerId)] || [];
@@ -748,6 +767,153 @@ if (bc){
     }
   };
 }
+/* ---------- Relay qua mạng (MQTT công cộng) — kết bạn & nhắn xuyên máy ---------- */
+let mqttClient = null, mqttConnected = false, lastTypingSent = 0;
+const RELAY_URL = 'wss://broker.hivemq.com:8884/mqtt';
+const RT = 'chatx1';
+function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, ...extra }; }
+function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
+function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
+function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
+function mqttPublish(topic, payload){
+  if (!mqttClient) return false;
+  try { mqttClient.publish(topic, JSON.stringify(payload), { qos:0 }); return true; } catch(e){ return false; }
+}
+function publishToUserHandle(handle, kind){
+  if (!me || !handle) return false;
+  return mqttPublish(userTopic(handle), relayMsg(kind));
+}
+function publishToUserTopic(userId, kind){
+  const u = contactById(userId);
+  if (!u?.username) return false;
+  return publishToUserHandle(u.username, kind);
+}
+function publishToPeer(peerId, payload){
+  const u = contactById(peerId);
+  if (!u?.username) return false;
+  return mqttPublish(pairTopic(me.username, u.username), payload);
+}
+function subscribePair(peerId){
+  const u = contactById(peerId);
+  if (u?.username && mqttClient){ try { mqttClient.subscribe(pairTopic(me.username, u.username)); } catch(e){} }
+}
+function saveRemoteUser(p){
+  if (!p || !p.fromId || p.fromId === me.id) return;
+  if (users.some(u => u.id === p.fromId)) return;
+  remoteUsers[p.fromId] = { id:p.fromId, name:p.name || p.handle || 'Bạn bè', username:p.handle || '', color:p.color || '#666', isRemote:true };
+  saveJSON(K.remote, remoteUsers);
+}
+function publishPresence(){
+  if (!mqttConnected) return;
+  friendIds().forEach(id => publishToPeer(id, relayMsg('presence')));
+}
+function cancelRemoteRequest(handle){
+  const mine = fEntry(me.id);
+  mine.out = mine.out.filter(r => r.handle !== handle);
+  saveFriendsDB();
+  publishToUserHandle(handle, 'friend-declined');
+  refreshFriendsUI();
+}
+function connectMqtt(){
+  if (mqttClient || !me) return;
+  if (!window.mqtt){ setRelayStatus('💾 Lưu trên máy này'); return; }
+  try {
+    mqttClient = window.mqtt.connect(RELAY_URL, {
+      clientId: 'chatx-' + String(me.username || 'user').replace(/[^a-zA-Z0-9-_]/g, '-') + '-' + uid(),
+      reconnectPeriod: 5000, connectTimeout: 12000, keepalive: 30, queueQoSZero: true
+    });
+  } catch(e){ setRelayStatus('🌐 Relay: không khả dụng'); return; }
+  mqttClient.on('connect', () => {
+    mqttConnected = true;
+    setRelayStatus('🌐 Relay qua mạng: đã kết nối');
+    try { mqttClient.subscribe(userTopic(me.username)); } catch(e){}
+    friendIds().forEach(subscribePair);
+    publishPresence();
+  });
+  mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus('🌐 Relay: mất kết nối, đang thử lại...'); });
+  mqttClient.on('error', () => setRelayStatus('🌐 Relay: đang kết nối lại...'));
+  mqttClient.on('message', (topic, payload) => handleRelayMessage(topic, payload));
+  setInterval(() => { if (mqttConnected) publishPresence(); }, 15000);
+}
+function handleRelayMessage(topic, payload){
+  let d;
+  try { d = JSON.parse(typeof payload === 'string' ? payload : new TextDecoder().decode(payload)); } catch(e){ return; }
+  if (!me || !d || d.fromId === me.id) return;
+  saveRemoteUser(d);
+  const fromId = d.fromId;
+  if (d.kind === 'presence'){
+    realLastSeen[fromId] = Date.now();
+    if (activePeerId === fromId) updatePeerStatus();
+    renderChatList();
+    return;
+  }
+  if (d.kind === 'friend-request'){
+    const mine = fEntry(me.id);
+    if (mine.friends.includes(fromId)){ publishToUserTopic(fromId, 'friend-accepted'); subscribePair(fromId); return; }
+    if (mine.out.some(r => r.to === fromId || r.handle === d.handle)){ acceptFriendRequest(fromId); return; }
+    if (!mine.in.some(r => r.from === fromId)) mine.in.push({ from:fromId, ts:Date.now() });
+    saveFriendsDB();
+    refreshFriendsUI();
+    toast('👥 ' + (d.name || 'Ai đó') + ' (@' + (d.handle || '') + ') gửi lời mời kết bạn qua mạng — bấm nút Kết bạn để chấp nhận');
+    ding();
+    return;
+  }
+  if (d.kind === 'friend-accepted'){
+    const mine = fEntry(me.id);
+    mine.out = mine.out.filter(r => r.to !== fromId && r.handle !== d.handle);
+    if (!mine.friends.includes(fromId)) mine.friends.push(fromId);
+    saveFriendsDB();
+    subscribePair(fromId);
+    refreshFriendsUI();
+    toast('🎉 ' + (d.name || 'Bạn bè') + ' đã chấp nhận kết bạn qua mạng!');
+    ding();
+    return;
+  }
+  if (d.kind === 'friend-declined'){
+    const mine = fEntry(me.id);
+    mine.out = mine.out.filter(r => r.to !== fromId && r.handle !== d.handle);
+    saveFriendsDB();
+    refreshFriendsUI();
+    return;
+  }
+  if (d.kind === 'friend-removed'){
+    const mine = fEntry(me.id);
+    mine.friends = mine.friends.filter(id => id !== fromId);
+    saveFriendsDB();
+    if (activePeerId === fromId) $('#backBtn').click();
+    refreshFriendsUI();
+    return;
+  }
+  const k = convKey(me.id, fromId);
+  if (d.kind === 'msg' && d.msg){
+    allMessages[k] = allMessages[k] || [];
+    if (allMessages[k].some(m => m.id === d.msg.id)) return;
+    allMessages[k].push(d.msg);
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === fromId){ renderMessages(); markRead(fromId); }
+    else { notifyIncoming(contactById(fromId) || { name:d.name || 'Bạn bè' }, d.msg.text || 'Tin nhắn mới'); ding(); }
+    renderChatList();
+  } else if (d.kind === 'typing'){
+    typingUntil[fromId] = Date.now() + 2500;
+    if (activePeerId === fromId) updatePeerStatus();
+  } else if (d.kind === 'read'){
+    (allMessages[k] || []).forEach(m => { if (m.senderId === me.id) m.status = 'seen'; });
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === fromId) renderMessages();
+  } else if (d.kind === 'reaction'){
+    const m = (allMessages[k] || []).find(x => x.id === d.msgId);
+    if (m){ m.reactions = m.reactions || {}; if (d.emoji) m.reactions[fromId] = d.emoji; else delete m.reactions[fromId]; saveJSON(K.msgs, allMessages); if (activePeerId === fromId) renderMessages(); }
+  } else if (d.kind === 'recall'){
+    const m = (allMessages[k] || []).find(x => x.id === d.msgId);
+    if (m){ m.recalled = true; m.text = ''; saveJSON(K.msgs, allMessages); if (activePeerId === fromId) renderMessages(); renderChatList(); }
+  } else if (d.kind === 'clear'){
+    delete allMessages[k];
+    saveJSON(K.msgs, allMessages);
+    if (activePeerId === fromId) renderMessages();
+    renderChatList();
+  }
+}
+
 // Tab khác ghi localStorage -> tải lại (dự phòng khi không có BroadcastChannel)
 window.addEventListener('storage', e => {
   if (!me) return;
@@ -809,6 +975,7 @@ $('#clearConvBtn').onclick = () => {
   delete allMessages[convKey(me.id, c.id)];
   saveJSON(K.msgs, allMessages);
   bc?.postMessage({ type:'clear', from:me.id, to:c.id });
+  publishToPeer(c.id, relayMsg('clear'));
   renderMessages(); renderChatList(); fillInfoPanel();
   toast('🗑️ Đã xoá đoạn chat');
 };
@@ -859,6 +1026,7 @@ $('#newChatModal').addEventListener('click', e => {
   else if (act === 'accept') acceptFriendRequest(fid);
   else if (act === 'decline') declineFriendRequest(fid);
   else if (act === 'cancel') cancelFriendRequest(fid);
+  else if (act === 'cancel-remote') cancelRemoteRequest(fid);
   else if (act === 'chat'){ closeModal('newChatModal'); openConversation(fid); }
 });
 $('#newChatSearch').oninput = e => renderContactPicker(e.target.value);
@@ -866,9 +1034,25 @@ $('#addByUsernameBtn').onclick = () => {
   const un = $('#addUsername').value.trim().toLowerCase().replace(/^@/,'');
   if (!un) return;
   const c = users.find(x => x.id !== me.id && x.username.toLowerCase() === un);
-  if (!c) return toast('Không tìm thấy @' + un + ' trên máy này. Hãy nhờ họ tạo tài khoản trước nhé!');
-  if (isFriend(c.id)){ closeModal('newChatModal'); openConversation(c.id); return; }
-  sendFriendRequest(c.id);
+  if (c){
+    if (isFriend(c.id)){ closeModal('newChatModal'); openConversation(c.id); return; }
+    sendFriendRequest(c.id);
+    return;
+  }
+  // Không có trên máy này -> kết bạn qua mạng theo @handle, ở bất cứ đâu
+  const existingFriend = friendIds().find(id => contactById(id)?.username === un);
+  if (existingFriend){ closeModal('newChatModal'); openConversation(existingFriend); return; }
+  const mine = fEntry(me.id);
+  if (mine.out.some(r => r.handle === un)) return toast('Đã gửi lời mời tới @' + un + ' rồi, chờ họ chấp nhận nhé');
+  mine.out.push({ handle:un, ts:Date.now() });
+  saveFriendsDB();
+  if (!publishToUserHandle(un, 'friend-request')){
+    mine.out = mine.out.filter(r => r.handle !== un);
+    saveFriendsDB(); refreshFriendsUI();
+    return toast('🌐 Chưa gửi được qua relay — kiểm tra mạng rồi thử lại nhé');
+  }
+  refreshFriendsUI();
+  toast('✅ Đã gửi lời mời qua mạng tới @' + un + ' — chờ họ chấp nhận');
 };
 
 /* ---------- Trang cá nhân / cài đặt ---------- */

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Chỉ xin quyền mic/camera cho tính năng ghi âm & gọi. KHÔNG có INTERNET:
-         app chạy hoàn toàn offline, dữ liệu bí mật chỉ nằm trên máy này. -->
+    <!-- INTERNET để kết bạn/nhắn tin qua relay công cộng tới thiết bị ở bất cứ đâu.
+         Dữ liệu (danh tính, tin nhắn) vẫn chỉ lưu trên máy này, không có máy chủ của riêng ChatX. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
 

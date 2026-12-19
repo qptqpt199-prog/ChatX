@@ -103,7 +103,7 @@
     <div id="chatList" class="chat-list"></div>
 
     <div class="side-foot">
-      <span class="local-badge">💾 Lưu trên máy này</span>
+      <span class="local-badge" id="relayStatus">💾 Lưu trên máy này</span>
       <button id="logoutBtn2" class="link-btn">Đăng xuất</button>
     </div>
   </aside>
@@ -209,7 +209,7 @@
     <hr>
     <b class="sub-title">Kết bạn bằng mã @username</b>
     <div class="add-row"><input id="addUsername" type="text" placeholder="@ten-1234"><button class="btn-primary small" id="addByUsernameBtn">Kết bạn</button></div>
-    <p class="modal-note">Nhập mã <b>@username</b> của người kia để gửi lời mời. Họ chấp nhận thì mới hiện trong danh sách chat và nhắn tin được. Người kia cần có tài khoản trên <b>cùng máy/trình duyệt này</b> (bản web: mở tab khác, đăng nhập tài khoản kia rồi chấp nhận lời mời).</p>
+    <p class="modal-note">Nhập mã <b>@username</b> của người kia để gửi lời mời — ở bất cứ đâu, không cần cùng máy. Lời mời và tin nhắn được chuyển qua relay công cộng tới thiết bị của họ. Họ chấp nhận thì mới hiện trong danh sách chat và nhắn tin được.</p>
   </div>
 </div>
 
@@ -231,6 +231,7 @@
 <div id="contextMenu" class="context-menu hidden"></div>
 <div id="toasts"></div>
 
+<script src="vendor/mqtt.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -41,9 +41,10 @@ jobs:
 
       - name: Sync web app into APK assets
         run: |
-          mkdir -p android-app/app/src/main/assets/www
+          mkdir -p android-app/app/src/main/assets/www/vendor
           cp index.html style.css app.js android-app/app/src/main/assets/www/
-          ls -lh android-app/app/src/main/assets/www/
+          cp vendor/mqtt.min.js android-app/app/src/main/assets/www/vendor/
+          ls -lh android-app/app/src/main/assets/www/ android-app/app/src/main/assets/www/vendor/
 
       - name: Generate Gradle wrapper
         working-directory: android-app

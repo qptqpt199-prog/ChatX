@@ -45,6 +45,8 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 | `chatx_users_v1` | Danh sách tài khoản (mật khẩu đã băm) |
 | `chatx_messages_v1` | Toàn bộ tin nhắn theo từng cặp hội thoại |
 | `chatx_read_v1` | Mốc thời gian đã đọc của từng hội thoại |
+| `chatx_friends_v1` | Bạn bè, lời mời đã gửi/đã nhận của từng người dùng |
+| `chatx_remote_v1` | Hồ sơ bạn bè ở máy khác (tên, @username, màu) nhận qua relay |
 | `chatx_session` | Tài khoản đang đăng nhập |
 | `chatx_muted_<userId>`, `chatx_theme_<userId>` | Đoạn chat đã tắt thông báo, giao diện sáng/tối từng người dùng |
 
@@ -53,10 +55,11 @@ Mật khẩu được băm (hash) trước khi lưu. Phiên đăng nhập đư�
 ```
 index.html   # Giao diện: màn hình đăng nhập, khung chat, các modal
 style.css    # Thiết kế (kèm dark mode + responsive mobile)
-app.js       # Logic: auth, lưu trữ localStorage, BroadcastChannel, gọi thoại
+app.js       # Logic: auth, lưu trữ localStorage, BroadcastChannel, relay MQTT, gọi thoại
+vendor/      # Thư viện mqtt.min.js đóng gói sẵn (không tải từ CDN)
 ```
 
-Không có thư viện ngoài, không cần `npm install`.
+Chỉ có một thư viện đóng gói sẵn trong `vendor/mqtt.min.js` (mqtt.js). Bản web không cần `npm install`.
 
 ---
 
@@ -70,7 +73,10 @@ Thư mục `android-app/` chứa project Android gốc bọc toàn bộ web app 
 - **Không mật khẩu, không email, không số điện thoại** — mở app chỉ cần nhập **một cái tên**. Hệ thống tự sinh mã ẩn danh dạng `@ten-1234`, lần sau mở app vào thẳng luôn (phiên lưu trong máy).
 - Trong APK, các form đăng nhập mật khẩu bị ẩn hoàn toàn (`applyAppMode()` trong `app.js`, nhận diện qua bridge `AndroidApp` + hậu tố `ChatXApp` trên User-Agent).
 - **Xoá app = mất hết:** dữ liệu nằm trong `localStorage` của WebView thuộc bộ nhớ riêng của app, manifest đặt `android:allowBackup="false"` nên không có bản sao đám mây nào được tạo. Gỡ app hoặc xoá dữ liệu app là danh tính + toàn bộ cuộc trò chuyện biến mất vĩnh viễn — đúng chất app nhắn tin bí mật. Trong app cũng có nút **🕶️ Huỷ danh tính** để tự huỷ sạch mọi thứ ngay lập tức.
-- App **không có quyền INTERNET** trong manifest: chạy hoàn toàn offline trên máy. Chỉ xin quyền mic/camera khi gửi tin nhắn thoại/gọi.
+- App có quyền INTERNET để chuyển **lời mời kết bạn và tin nhắn** qua relay MQTT công cộng (HiveMQ `wss://broker.hivemq.com:8884/mqtt`, topic theo cặp `@username`) tới thiết bị ở bất cứ đâu. Danh tính và toàn bộ lịch sử chat vẫn chỉ lưu trên máy của từng người, xoá app là mất hết. Lưu ý relay công cộng chỉ là khâu trung chuyển cho người dùng cá nhân — đừng dùng nó cho thông tin tuyệt mật. Chỉ xin quyền mic/camera khi gửi tin nhắn thoại/gọi.
+
+### Kết bạn & nhắn tin xuyên máy
+Mở app → bấm **➕ Kết bạn** → nhập `@username` của người kia (họ thấy mã này ở đầu trang cá nhân / trên cùng danh sách chat của họ) → gửi lời mời. Họ bấm **Chấp nhận** ở máy của họ là hai bên nhắn tin qua lại được, kèm trạng thái đang nhập/đã xem/cảm xúc. Chưa kết bạn thì danh sách trống và hiện “Chưa có bạn nào”.
 
 ### Cài đặt APK lên điện thoại
 1. Tải `app-debug.apk` (Artifacts của workflow build, hoặc bản release đính kèm).
