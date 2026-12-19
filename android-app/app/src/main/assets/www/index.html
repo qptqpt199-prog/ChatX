@@ -66,10 +66,6 @@
         <p class="auth-form-sub">Không cần mật khẩu, email hay số điện thoại. Chỉ cần một cái tên bạn muốn người khác thấy — mã ẩn danh sẽ được tạo tự động và mọi thứ chỉ lưu trên máy này.</p>
         <label>Tên của bạn</label>
         <input id="anonName" type="text" placeholder="Ví dụ: Bóng Ma, Mèo Đen, Người Lạ..." maxlength="30" autocomplete="off" required>
-        <div id="anonAdminPassWrap" class="hidden">
-          <label>🔐 Mật khẩu admin hoặc mã Google Authenticator</label>
-          <div class="pass-wrap"><input id="anonAdminPass" type="password" placeholder="Mật khẩu hoặc mã 6 số từ Google Authenticator" autocomplete="off"><button type="button" class="eye" data-eye="anonAdminPass">👁️</button></div>
-        </div>
         <button class="btn-primary" type="submit">✨ Bắt đầu — không cần mật khẩu</button>
         <p class="auth-err" id="anonErr"></p>
         <button type="button" id="backToLoginBtn" class="link-btn">← Quay lại đăng nhập bằng mật khẩu</button>
@@ -99,7 +95,6 @@
       <span>🔍</span><input id="searchInput" type="text" placeholder="Tìm tên hoặc nội dung chat...">
     </div>
 
-    <button id="adminBtn" class="add-friend-btn admin-btn hidden">🛡️ Admin</button>
     <button id="addFriendBtn" class="add-friend-btn">➕ Kết bạn</button>
 
     <div id="onlineRow" class="online-row"></div>
@@ -173,27 +168,6 @@
     </div>
     <p class="info-note">Tin nhắn được lưu trong localStorage của trình duyệt này và đồng bộ tức thì sang các tab đang mở (BroadcastChannel).</p>
   </aside>
-</div>
-
-<div id="adminModal" class="modal hidden">
-  <div class="modal-card">
-    <div class="modal-head"><b>🛡️ Quản trị Admin</b><button class="icon-btn" data-close="adminModal">✕</button></div>
-    <p class="modal-note" id="adminGeoNote" style="margin-top:0">🌐 Mạng của bạn: đang kiểm tra IP/quốc gia...</p>
-    <b class="sub-title">Cấm người dùng theo @username</b>
-    <div class="add-row"><input id="banUserInput" type="text" placeholder="@username-cua-nguoi-bi-cam"><button class="btn-primary small" id="banUserBtn">Cấm</button></div>
-    <b class="sub-title" style="display:block;margin-top:14px">Cấm địa chỉ IP</b>
-    <div class="add-row"><input id="banIpInput" type="text" placeholder="192.168.1.1 hoặc IPv6"><button class="btn-primary small" id="banIpBtn">Cấm IP</button></div>
-    <b class="sub-title" style="display:block;margin-top:14px">Cấm quốc gia (mã 2 chữ cái)</b>
-    <div class="add-row"><input id="banCountryInput" type="text" placeholder="VN" maxlength="2" style="text-transform:uppercase"><button class="btn-primary small" id="banCountryBtn">Cấm quốc gia</button></div>
-    <hr>
-    <b class="sub-title">Danh sách đã cấm</b>
-    <div id="banList"></div>
-    <p class="modal-note">Danh sách cấm được đồng bộ qua relay tới mọi thiết bị: người dùng/IP/quốc gia bị cấm sẽ tự bị chặn ngay khi mở app. Tài khoản admin được miễn trừ.</p>
-  </div>
-</div>
-
-<div id="bannedScreen" class="hidden">
-  <div class="banned-card"><div style="font-size:56px">⛔</div><h2>Bạn đã bị cấm</h2><p id="bannedReason">Thiết bị/tài khoản của bạn nằm trong danh sách cấm của quản trị viên.</p></div>
 </div>
 
 <!-- Profile / Settings modal -->

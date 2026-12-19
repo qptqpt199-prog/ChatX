@@ -5,154 +5,12 @@ const $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
-function sha256Hex(ascii){
-  function rr(v,a){ return (v>>>a) | (v<<(32-a)); }
-  var maxWord = Math.pow(2, 32), result = '';
-  var words = [], asciiBitLength = ascii.length * 8;
-  var hash = sha256Hex.h = sha256Hex.h || [], k = sha256Hex.k = sha256Hex.k || [];
-  var primeCounter = k.length;
-  var isComposite = {};
-  for (var candidate = 2; primeCounter < 64; candidate++){
-    if (!isComposite[candidate]){
-      for (var i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
-      hash[primeCounter] = (Math.pow(candidate, .5) * maxWord) | 0;
-      k[primeCounter++] = (Math.pow(candidate, 1/3) * maxWord) | 0;
-    }
-  }
-  ascii += '\x80';
-  while (ascii.length % 64 - 56) ascii += '\x00';
-  for (var i = 0; i < ascii.length; i++){
-    var jc = ascii.charCodeAt(i);
-    if (jc >> 8) return sha256Hex(unescape(encodeURIComponent(ascii)));
-    words[i >> 2] |= jc << ((3 - i) % 4) * 8;
-  }
-  words[words.length] = (asciiBitLength / maxWord) | 0;
-  words[words.length] = asciiBitLength;
-  for (var j = 0; j < words.length;){
-    var w = words.slice(j, j += 16);
-    var oldHash = hash;
-    hash = hash.slice(0, 8);
-    for (var i = 0; i < 64; i++){
-      var w15 = w[i - 15] || 0, w2 = w[i - 2] || 0;
-      var a = hash[0], e = hash[4];
-      var temp1 = hash[7]
-        + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25))
-        + ((e & hash[5]) ^ ((~e) & hash[6]))
-        + k[i]
-        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
-      var temp2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-      hash = [(temp1 + temp2) | 0].concat(hash);
-      hash[4] = (hash[4] + temp1) | 0;
-    }
-    for (var i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i]) | 0; }
-  }
-  for (var i = 0; i < 8; i++){
-    for (var j = 3; j + 1; j--){
-      var b = (hash[i] >> (j * 8)) & 255;
-      result += ((b < 16) ? 0 : '') + b.toString(16);
-    }
-  }
-  return result;
-}
-
-const _TS = ['3WGXWNUM', 'S7NYK3ZJ', 'WVHUEWID', 'PIJ52A5M'];
-function totpSecretB32(){ return _TS.slice().reverse().join(''); }
-function sha1Bytes(msg){
-  var len = msg.length;
-  var totalLen = (((len + 8) >>> 6) + 1) << 6;
-  var buf = new Uint8Array(totalLen);
-  buf.set(msg);
-  buf[len] = 0x80;
-  var bitLen = len * 8;
-  var hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
-  buf[totalLen - 8] = (hi >>> 24) & 255; buf[totalLen - 7] = (hi >>> 16) & 255;
-  buf[totalLen - 6] = (hi >>> 8) & 255; buf[totalLen - 5] = hi & 255;
-  buf[totalLen - 4] = (lo >>> 24) & 255; buf[totalLen - 3] = (lo >>> 16) & 255;
-  buf[totalLen - 2] = (lo >>> 8) & 255; buf[totalLen - 1] = lo & 255;
-  var h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
-  var w = new Int32Array(80);
-  function rol(x, n){ return (x << n) | (x >>> (32 - n)); }
-  for (var block = 0; block < totalLen; block += 64){
-    for (var t = 0; t < 16; t++){
-      var o = block + t * 4;
-      w[t] = (buf[o] << 24) | (buf[o + 1] << 16) | (buf[o + 2] << 8) | buf[o + 3];
-    }
-    for (var t = 16; t < 80; t++) w[t] = rol(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
-    var a = h0, b = h1, c = h2, d = h3, e = h4;
-    for (var t = 0; t < 80; t++){
-      var f, k;
-      if (t < 20){ f = (b & c) | ((~b) & d); k = 0x5A827999; }
-      else if (t < 40){ f = b ^ c ^ d; k = 0x6ED9EBA1; }
-      else if (t < 60){ f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
-      else { f = b ^ c ^ d; k = 0xCA62C1D6; }
-      var tmp = (rol(a, 5) + f + e + k + w[t]) | 0;
-      e = d; d = c; c = rol(b, 30); b = a; a = tmp;
-    }
-    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
-  }
-  var out = new Uint8Array(20);
-  [h0, h1, h2, h3, h4].forEach(function(h, idx){
-    out[idx * 4] = (h >>> 24) & 255; out[idx * 4 + 1] = (h >>> 16) & 255;
-    out[idx * 4 + 2] = (h >>> 8) & 255; out[idx * 4 + 3] = h & 255;
-  });
-  return out;
-}
-function hmacSha1Bytes(key, msg){
-  var blockSize = 64;
-  if (key.length > blockSize) key = sha1Bytes(key);
-  var ipad = new Uint8Array(blockSize), opad = new Uint8Array(blockSize);
-  for (var i = 0; i < blockSize; i++){
-    var kb = i < key.length ? key[i] : 0;
-    ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
-  }
-  var inner = new Uint8Array(blockSize + msg.length);
-  inner.set(ipad); inner.set(msg, blockSize);
-  var innerHash = sha1Bytes(inner);
-  var outer = new Uint8Array(blockSize + innerHash.length);
-  outer.set(opad); outer.set(innerHash, blockSize);
-  return sha1Bytes(outer);
-}
-function b32Decode(s){
-  var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  s = String(s).toUpperCase().replace(/=+$/, '');
-  var bits = 0, val = 0, out = [];
-  for (var i = 0; i < s.length; i++){
-    var idx = alphabet.indexOf(s[i]);
-    if (idx < 0) continue;
-    val = (val << 5) | idx; bits += 5;
-    if (bits >= 8){ out.push((val >>> (bits - 8)) & 255); bits -= 8; val &= (1 << bits) - 1; }
-  }
-  return Uint8Array.from(out);
-}
-function hotpCode(secretBytes, counter){
-  var msg = new Uint8Array(8);
-  var c = counter;
-  for (var i = 7; i >= 0; i--){ msg[i] = c & 255; c = Math.floor(c / 256); }
-  var h = hmacSha1Bytes(secretBytes, msg);
-  var off = h[19] & 15;
-  var code = ((h[off] & 127) << 24) | ((h[off + 1] & 255) << 16) | ((h[off + 2] & 255) << 8) | (h[off + 3] & 255);
-  return String(code % 1000000).padStart(6, '0');
-}
-function totpVerify(code){
-  var c = String(code || '').trim();
-  if (!/^\d{6}$/.test(c)) return false;
-  var secret = b32Decode(totpSecretB32());
-  var step = Math.floor(Date.now() / 1000 / 30);
-  for (var d = -1; d <= 1; d++){ if (hotpCode(secret, step + d) === c) return true; }
-  return false;
-}
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
-const ADMIN_CODE = 'HUY267201291120123636';
-const ADMIN_HANDLE = 'huy267201291120123636';
-/* Chỉ lưu MÃ BĂM SHA-256 của mật khẩu admin — mật khẩu gốc không có trong code/GitHub. */
-const ADMIN_PASS_HASH = '9d3cd385767208749a3ec785dd0db8349508e0639bede42aff91aa1cdc80220c';
-function isAdminUser(u){ return !!u && (u.isAdmin === true || u.username === ADMIN_HANDLE || u.name === ADMIN_CODE || u.name === '🔨 Admin'); }
-function displayName(u){ if (!u) return 'Bạn bè'; return isAdminUser(u) ? '⭐ 🔨 Admin' : (u.name || 'Bạn bè'); }
 
-const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', bans:'chatx_bans_v1', session:'chatx_session' };
+const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', friends:'chatx_friends_v1', remote:'chatx_remote_v1', session:'chatx_session' };
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
 const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ toast('⚠️ Bộ nhớ trình duyệt đã đầy — hãy xoá bớt ảnh cũ.'); } };
 
@@ -230,6 +88,28 @@ function dayLabel(ts){
 }
 
 /* ---------- Dọn tài khoản mẫu cũ ---------- */
+function purgeLegacyAdminData(){
+  localStorage.removeItem('chatx_bans_v1');
+  const legacy = u => !!u && (u.isAdmin === true || u.name === '🔨 Admin');
+  const purged = new Set();
+  users.forEach(u => { if (legacy(u)) purged.add(u.id); });
+  Object.values(remoteUsers).forEach(u => { if (legacy(u)) purged.add(u.id); });
+  if (!purged.size) return;
+  users = users.filter(u => !purged.has(u.id));
+  saveJSON(K.users, users);
+  Object.values(remoteUsers).forEach(u => { if (purged.has(u.id)) delete remoteUsers[u.id]; });
+  saveJSON(K.remote, remoteUsers);
+  Object.keys(allMessages).forEach(k => { if (k.split('__').some(id => purged.has(id))) delete allMessages[k]; });
+  saveJSON(K.msgs, allMessages);
+  Object.values(friendsDB).forEach(e => {
+    e.friends = (e.friends || []).filter(id => !purged.has(id));
+    e.in = (e.in || []).filter(r => !purged.has(r.from));
+    e.out = (e.out || []).filter(r => !purged.has(r.to));
+  });
+  saveFriendsDB();
+  const sid = localStorage.getItem(K.session);
+  if (sid && purged.has(sid)) localStorage.removeItem(K.session);
+}
 function purgeDemoAccount(){
   const demoId = 'u_demo';
   if (users.some(u => u.id === demoId)){
@@ -257,10 +137,6 @@ $('#showAnonBtn').onclick = () => {
   setTimeout(() => $('#anonName').focus(), 50);
 };
 $('#backToLoginBtn').onclick = () => showAuthTab(true);
-$('#anonName').addEventListener('input', e => {
-  const isCode = e.target.value.trim().toLowerCase() === ADMIN_CODE.toLowerCase();
-  $('#anonAdminPassWrap').classList.toggle('hidden', !isCode);
-});
 
 /* ---------- Danh tính ẩn danh: chỉ cần tên, KHÔNG mật khẩu ---------- */
 function slugifyName(name){
@@ -274,33 +150,18 @@ $('#anonForm').onsubmit = e => {
   const err = $('#anonErr');
   if (name.length < 2) return err.textContent = 'Hãy nhập một cái tên dài ít nhất 2 ký tự nhé.';
   if (name.length > 30) return err.textContent = 'Tên tối đa 30 ký tự thôi.';
-  const wantAdmin = name.toLowerCase() === ADMIN_CODE.toLowerCase();
-  let u;
-  if (wantAdmin){
-    const pw = $('#anonAdminPass').value;
-    if (!pw) return err.textContent = '🔐 Đây là tài khoản admin — hãy nhập mật khẩu admin.';
-    if (sha256Hex(pw) !== ADMIN_PASS_HASH && !totpVerify(pw)) return err.textContent = 'Sai mật khẩu/mã xác thực admin.';
-    u = users.find(x => isAdminUser(x));
-    if (!u){
-      u = { id:'anon_' + uid(), name:'🔨 Admin', username:ADMIN_HANDLE, pass:'', isAnon:true, isAdmin:true,
-        color:'#d97706', bio:'🛡️ Tài khoản quản trị viên', created:Date.now() };
-      users.push(u); saveJSON(K.users, users);
-    }
-  } else {
-    const base = slugifyName(name);
-    let username, guard = 0;
-    do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
-    while (users.some(x => x.username === username) && guard < 50);
-    u = { id:'anon_' + uid(), name, username, pass:'', isAnon:true,
-      color:COLORS[Math.floor(Math.random()*COLORS.length)],
-      bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now() };
-    users.push(u); saveJSON(K.users, users);
-  }
-  $('#anonAdminPass').value = '';
+  const base = slugifyName(name);
+  let username, guard = 0;
+  do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
+  while (users.some(x => x.username === username) && guard < 50);
+  const u = { id:'anon_' + uid(), name, username, pass:'', isAnon:true,
+    color:COLORS[Math.floor(Math.random()*COLORS.length)],
+    bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now() };
+  users.push(u); saveJSON(K.users, users);
   localStorage.setItem(K.session, u.id);
   err.textContent = '';
   enterApp(u);
-  toast(wantAdmin ? '🛡️ Xin chào Admin ⭐🔨' : '🕶️ Đã tạo danh tính ẩn danh @' + u.username + ' — không mật khẩu, xoá app là mất hết nhé!');
+  toast('🕶️ Đã tạo danh tính ẩn danh @' + u.username + ' — không mật khẩu, xoá app là mất hết nhé!');
 };
 /* Trong APK: chỉ hiện màn hình nhập tên, ẩn toàn bộ đăng nhập mật khẩu */
 function applyAppMode(){
@@ -461,12 +322,12 @@ function renderFriendSections(){
   const note = $('#notifEmptyNote'); if (note) note.classList.toggle('hidden', mine.in.length > 0 || mine.out.length > 0);
   inc.innerHTML = mine.in.length ? '<b class="sub-title">👥 Lời mời kết bạn đến</b>' + mine.in.map(r => {
     const u = contactById(r.from); if (!u) return '';
-    return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(displayName(u))}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
+    return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
   }).join('') : '';
   out.innerHTML = mine.out.length ? '<b class="sub-title">⏳ Đã gửi lời mời</b>' + mine.out.map(r => {
     const u = r.to ? contactById(r.to) : null;
     if (!u && !r.handle) return '';
-    const label = u ? displayName(u) : ('@' + r.handle);
+    const label = u ? u.name : ('@' + r.handle);
     const sub = u ? ('@' + u.username + ' — đang chờ chấp nhận') : ('@' + r.handle + ' — đang chờ chấp nhận (qua mạng)');
     const fid = u ? u.id : r.handle;
     const fact = u ? 'cancel' : 'cancel-remote';
@@ -516,17 +377,13 @@ function enterApp(user){
   broadcastPresence();
   connectMqtt();
   if (mqttConnected && me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} friendIds().forEach(subscribePair); }
-  if (isAdminUser(me)) publishBanList();
-  fetchGeoInfo();
-  evaluateBan();
   setInterval(broadcastPresence, 4000);
   toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
 }
 function renderMe(){
   const av = $('#meAvatar');
   av.textContent = initials(me.name); av.style.background = me.color;
-  $('#meName').textContent = isAdminUser(me) ? '⭐ 🔨 Admin' : me.name;
-  $('#adminBtn')?.classList.toggle('hidden', !isAdminUser(me));
+  $('#meName').textContent = me.name;
   if (me.isAnon || IS_APP) $('#meStatus').textContent = '🕶️ Ẩn danh · @' + me.username;
   $('#editAvatar').textContent = initials(me.name); $('#editAvatar').style.background = me.color;
 }
@@ -614,7 +471,7 @@ function renderChatList(){
     item.innerHTML = `
       <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
       <div class="chat-item-main">
-        <div class="chat-item-name"><b>${esc(displayName(c))}</b><time>${last?fmtTime(last.time):''}</time></div>
+        <div class="chat-item-name"><b>${esc(c.name)}</b><time>${last?fmtTime(last.time):''}</time></div>
         <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
       </div>
       ${unread?`<span class="unread">${unread}</span>`:''}`;
@@ -634,7 +491,7 @@ function openConversation(peerId){
   $('#appScreen').classList.add('mobile-chat');
   $('#peerAvatar').textContent = initials(c.name);
   $('#peerAvatar').style.background = c.color;
-  $('#peerName').textContent = displayName(c);
+  $('#peerName').textContent = c.name;
   $('#typingAvatar').textContent = initials(c.name);
   $('#typingAvatar').style.background = c.color;
   updatePeerStatus();
@@ -1011,95 +868,11 @@ window.onScreenshotDetected = function(){
   } catch(e){}
 };
 
-/* ---------- Admin: cấm người dùng / IP / quốc gia qua relay ---------- */
-let myGeo = { ip:'', country:'' };
-function loadBans(){
-  const b = loadJSON(K.bans, { users:[], ips:[], countries:[] });
-  b.users = b.users || []; b.ips = b.ips || []; b.countries = b.countries || [];
-  return b;
-}
-function publishBanList(){
-  if (!mqttClient || !isAdminUser(me)) return;
-  try { mqttClient.publish(RT + '/admin/bans', JSON.stringify({ kind:'banlist', bans:loadBans() }), { qos:1, retain:true }); } catch(e){}
-}
-async function fetchGeoInfo(){
-  try {
-    const r = await fetch('https://ipapi.co/json/');
-    if (r.ok){ const j = await r.json(); myGeo = { ip:j.ip || '', country:j.country_code || '' }; }
-  } catch(e){}
-  if (!myGeo.ip){
-    try { const r2 = await fetch('https://api.ipify.org?format=json'); const j2 = await r2.json(); myGeo.ip = j2.ip || ''; } catch(e){}
-  }
-  evaluateBan();
-  renderAdminPanel();
-}
-function evaluateBan(){
-  if (isAdminUser(me)) return;
-  const bans = loadBans();
-  const reasons = [];
-  if (me?.username && bans.users.includes(String(me.username).toLowerCase())) reasons.push('người dùng @' + me.username);
-  if (myGeo.ip && bans.ips.includes(myGeo.ip)) reasons.push('địa chỉ IP ' + myGeo.ip);
-  const cc = String(myGeo.country || '').toUpperCase();
-  if (cc && bans.countries.includes(cc)) reasons.push('quốc gia ' + cc);
-  if (reasons.length) showBannedScreen(reasons.join(', '));
-}
-function showBannedScreen(reason){
-  const rs = $('#bannedReason');
-  if (rs) rs.textContent = 'Thiết bị/tài khoản của bạn bị cấm vì: ' + reason + '. Nếu bạn nghĩ đây là nhầm lẫn, hãy liên hệ quản trị viên.';
-  $('#bannedScreen')?.classList.remove('hidden');
-  $('#appScreen')?.classList.add('hidden');
-  $('#authScreen')?.classList.add('hidden');
-}
-function renderAdminPanel(){
-  if (!isAdminUser(me)) return;
-  const g = $('#adminGeoNote');
-  if (g) g.textContent = '🌐 IP của bạn: ' + (myGeo.ip || 'đang kiểm tra...') + ' • Quốc gia: ' + (myGeo.country || '...');
-  const el = $('#banList'); if (!el) return;
-  const bans = loadBans();
-  const row = (val, type, label) => `<div class="friend-sec-row"><span class="fmain"><b>${esc(label)}</b><small>${esc(type === 'users' ? '@' + val : val)}</small></span><button class="fact-btn fact-ghost fact-remove" data-unban="${esc(val)}" data-unban-type="${type}">Gỡ cấm</button></div>`;
-  let h = '';
-  bans.users.forEach(v => { h += row(v, 'users', 'Người dùng bị cấm'); });
-  bans.ips.forEach(v => { h += row(v, 'ips', 'IP bị cấm'); });
-  bans.countries.forEach(v => { h += row(v, 'countries', 'Quốc gia bị cấm'); });
-  el.innerHTML = h || '<p class="modal-note">Chưa cấm ai.</p>';
-}
-function addBan(type, raw){
-  let val = String(raw || '').trim();
-  if (type === 'users') val = val.replace(/^@/, '').toLowerCase();
-  if (type === 'countries') val = val.toUpperCase();
-  if (type === 'ips') val = val.toLowerCase();
-  if (!val) return toast('Hãy nhập giá trị cần cấm');
-  if (type === 'countries' && !/^[A-Z]{2}$/.test(val)) return toast('Mã quốc gia gồm 2 chữ cái, ví dụ VN, US, CN');
-  const bans = loadBans();
-  if (bans[type].includes(val)) return toast('Đã có trong danh sách cấm rồi');
-  bans[type].push(val);
-  saveJSON(K.bans, bans);
-  publishBanList();
-  renderAdminPanel();
-  toast('⛔ Đã cấm ' + (type === 'users' ? '@' + val : type === 'ips' ? 'IP ' + val : 'quốc gia ' + val) + ' — đồng bộ qua relay ngay');
-}
-function removeBan(type, val){
-  const bans = loadBans();
-  bans[type] = bans[type].filter(v => v !== val);
-  saveJSON(K.bans, bans);
-  publishBanList();
-  renderAdminPanel();
-  toast('✅ Đã gỡ cấm ' + val);
-}
-$('#adminBtn')?.addEventListener('click', () => { renderAdminPanel(); openModal('adminModal'); });
-$('#banUserBtn')?.addEventListener('click', () => addBan('users', $('#banUserInput').value));
-$('#banIpBtn')?.addEventListener('click', () => addBan('ips', $('#banIpInput').value));
-$('#banCountryBtn')?.addEventListener('click', () => addBan('countries', $('#banCountryInput').value));
-$('#adminModal')?.addEventListener('click', e => {
-  const b = e.target.closest('[data-unban]');
-  if (b) removeBan(b.dataset.unbanType, b.dataset.unban);
-});
-
 /* ---------- Relay qua mạng (MQTT công cộng) — kết bạn & nhắn xuyên máy ---------- */
 let mqttClient = null, mqttConnected = false, lastTypingSent = 0;
 const RELAY_URL = 'wss://broker.hivemq.com:8884/mqtt';
 const RT = 'chatx1';
-function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, isAdmin:isAdminUser(me), ...extra }; }
+function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, ...extra }; }
 function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
 function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
 function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
@@ -1129,7 +902,7 @@ function subscribePair(peerId){
 function saveRemoteUser(p){
   if (!p || !p.fromId || p.fromId === me.id) return;
   if (users.some(u => u.id === p.fromId)) return;
-  remoteUsers[p.fromId] = { id:p.fromId, name:p.name || p.handle || 'Bạn bè', username:p.handle || '', color:p.color || '#666', isRemote:true, isAdmin:!!p.isAdmin };
+  remoteUsers[p.fromId] = { id:p.fromId, name:p.name || p.handle || 'Bạn bè', username:p.handle || '', color:p.color || '#666', isRemote:true };
   saveJSON(K.remote, remoteUsers);
 }
 function publishPresence(){
@@ -1155,11 +928,9 @@ function connectMqtt(){
   mqttClient.on('connect', () => {
     mqttConnected = true;
     setRelayStatus('🌐 Relay qua mạng: đã kết nối');
-    try { mqttClient.subscribe(RT + '/admin/bans'); } catch(e){}
     if (me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} }
     if (me) friendIds().forEach(subscribePair);
     publishPresence();
-    if (isAdminUser(me)) publishBanList();
   });
   mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus('🌐 Relay: mất kết nối, đang thử lại...'); });
   mqttClient.on('error', () => setRelayStatus('🌐 Relay: đang kết nối lại...'));
@@ -1169,15 +940,6 @@ function connectMqtt(){
 function handleRelayMessage(topic, payload){
   let d;
   try { d = JSON.parse(typeof payload === 'string' ? payload : new TextDecoder().decode(payload)); } catch(e){ return; }
-  if (topic === RT + '/admin/bans'){
-    const bans = d.bans || d;
-    if (bans && (Array.isArray(bans.users) || Array.isArray(bans.ips) || Array.isArray(bans.countries))){
-      saveJSON(K.bans, { users:bans.users||[], ips:bans.ips||[], countries:bans.countries||[] });
-      evaluateBan();
-      renderAdminPanel();
-    }
-    return;
-  }
   if (!me || !d || d.fromId === me.id) return;
   saveRemoteUser(d);
   const fromId = d.fromId;
@@ -1298,7 +1060,7 @@ function fillInfoPanel(){
   if (!c) return;
   $('#infoAvatar').textContent = initials(c.name);
   $('#infoAvatar').style.background = c.color;
-  $('#infoName').textContent = displayName(c);
+  $('#infoName').textContent = c.name;
   $('#infoUsername').textContent = '@' + c.username + ' · người dùng trên máy này';
   $('#infoBio').textContent = c.bio || '';
   const imgs = visibleMsgs(activePeerId).filter(m => m.type === 'image' && m.image);
@@ -1463,8 +1225,8 @@ $('#deleteAccountBtn').onclick = () => {
 /* ---------- Khởi tạo ---------- */
 applyAppMode();
 purgeDemoAccount();
+purgeLegacyAdminData();
 connectMqtt();
-fetchGeoInfo();
 const savedId = localStorage.getItem(K.session);
 if (savedId){
   const u = users.find(x => x.id === savedId);
