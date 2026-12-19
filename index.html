@@ -18,7 +18,8 @@
     <p>Đăng nhập, nhắn tin qua mạng theo thời gian thực (mở 2 tab / 2 trình duyệt trên cùng máy để chat với nhau), gửi ảnh, thả cảm xúc, gọi thoại — toàn bộ dữ liệu được lưu thẳng trên máy khách, không gửi lên máy chủ nào.</p>
     <ul class="auth-feats">
       <li>💬 Nhắn tin thời gian thực qua BroadcastChannel</li>
-      <li>🔐 Đăng ký / đăng nhập lưu trong localStorage</li>
+      <li>🕶️ Vào app ẩn danh chỉ bằng một cái tên — không mật khẩu</li>
+      <li>📱 Có bản APK Android: xoá app là mất hết, như app nhắn tin bí mật</li>
       <li>🖼️ Gửi ảnh, emoji, tin nhắn thoại, trả lời &amp; cảm xúc</li>
       <li>💾 Tắt trang mở lại vẫn còn nguyên cuộc trò chuyện</li>
     </ul>
@@ -43,6 +44,7 @@
         <div class="pass-wrap"><input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required><button type="button" class="eye" data-eye="loginPassword">👁️</button></div>
         <button class="btn-primary" type="submit">Đăng nhập</button>
         <button class="btn-demo" id="demoLoginBtn" type="button">⚡ Dùng tài khoản demo (demo / 123456)</button>
+        <button class="btn-demo" id="showAnonBtn" type="button">🕶️ Vào ẩn danh — không cần mật khẩu, chỉ cần nhập tên</button>
         <p class="auth-err" id="loginErr"></p>
       </form>
 
@@ -58,6 +60,17 @@
         <input id="regBio" type="text" placeholder="Sinh viên, thích cà phê ☕" maxlength="80">
         <button class="btn-primary" type="submit">Tạo tài khoản</button>
         <p class="auth-err" id="regErr"></p>
+      </form>
+
+      <form id="anonForm" class="auth-form hidden">
+        <h2>🕶️ Tạo danh tính ẩn danh</h2>
+        <p class="auth-form-sub">Không cần mật khẩu, email hay số điện thoại. Chỉ cần một cái tên bạn muốn người khác thấy — mã ẩn danh sẽ được tạo tự động và mọi thứ chỉ lưu trên máy này.</p>
+        <label>Tên của bạn</label>
+        <input id="anonName" type="text" placeholder="Ví dụ: Bóng Ma, Mèo Đen, Người Lạ..." maxlength="30" autocomplete="off" required>
+        <button class="btn-primary" type="submit">✨ Bắt đầu — không cần mật khẩu</button>
+        <p class="auth-err" id="anonErr"></p>
+        <button type="button" id="backToLoginBtn" class="link-btn">← Quay lại đăng nhập bằng mật khẩu</button>
+        <p class="auth-local-note">⚠️ App bí mật kiểu "xoá là mất hết": gỡ cài đặt app (hoặc xoá dữ liệu trình duyệt) là danh tính và toàn bộ cuộc trò chuyện biến mất vĩnh viễn, không khôi phục được.</p>
       </form>
 
       <p class="auth-local-note">🔒 Tài khoản &amp; tin nhắn chỉ lưu trong trình duyệt trên máy này (localStorage). Xoá dữ liệu trình duyệt sẽ xoá luôn dữ liệu ChatX.</p>
@@ -167,7 +180,8 @@
     </div>
     <label>Họ và tên</label><input id="editName" type="text">
     <label>Giới thiệu</label><input id="editBio" type="text" maxlength="120" placeholder="Vài dòng về bạn...">
-    <label>Mật khẩu mới (để trống nếu không đổi)</label><input id="editPassword" type="password" placeholder="Ít nhất 6 ký tự">
+    <span id="anonProfileNote" class="modal-note hidden">🕶️ Bạn đang dùng <b>danh tính ẩn danh</b> — không có mật khẩu. Tên đăng nhập của bạn là <b id="anonHandle">@...</b>. Xoá app là mọi thứ mất hết, đây là tính năng chứ không phải lỗi 😉</span>
+    <label id="editPassLabel">Mật khẩu mới (để trống nếu không đổi)</label><input id="editPassword" type="password" placeholder="Ít nhất 6 ký tự">
     <div class="modal-actions">
       <button class="btn-primary small" id="saveProfileBtn">Lưu thay đổi</button>
     </div>

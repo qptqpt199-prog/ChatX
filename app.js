@@ -7,6 +7,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
+/* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
+const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
 
 const K = { users:'chatx_users_v1', msgs:'chatx_messages_v1', read:'chatx_read_v1', session:'chatx_session' };
 const loadJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
@@ -135,7 +137,7 @@ function seedBotChats(userId){
   const seededKey = 'chatx_seeded_' + userId;
   if (localStorage.getItem(seededKey)) return;
   const h = 3600e3, now = Date.now();
-  const seed = {
+  const seed = userId === 'u_demo' ? {
     bot_linh: [
       { senderId:'bot_linh', text:'Chào bạn 👋 Mình là Linh Anh nè!', time:now-26*h },
       { senderId:'u_demo',   text:'Chào Linh! Bạn khỏe không?', time:now-25*h },
@@ -158,7 +160,7 @@ function seedBotChats(userId){
     bot_vy: [
       { senderId:'bot_vy', text:'Trà sữa mới ngon lắm luôn á 🧋 Bạn thử chưa?', time:now-2*h },
     ],
-  };
+  } : {};
   Object.entries(seed).forEach(([botId, arr]) => {
     const k = convKey(userId, botId);
     if (!allMessages[k]) allMessages[k] = [];
@@ -179,12 +181,56 @@ function seedBotChats(userId){
 function showAuthTab(login){
   $('#loginForm').classList.toggle('hidden', !login);
   $('#registerForm').classList.toggle('hidden', login);
+  $('#anonForm')?.classList.add('hidden');
   $('#tabLogin').classList.toggle('active', login);
   $('#tabRegister').classList.toggle('active', !login);
   $('#loginErr').textContent = ''; $('#regErr').textContent = '';
 }
 $('#tabLogin').onclick = () => showAuthTab(true);
 $('#tabRegister').onclick = () => showAuthTab(false);
+$('#showAnonBtn').onclick = () => {
+  $('#loginForm').classList.add('hidden'); $('#registerForm').classList.add('hidden');
+  $('#anonForm').classList.remove('hidden'); $('#tabLogin').classList.remove('active'); $('#tabRegister').classList.remove('active');
+  setTimeout(() => $('#anonName').focus(), 50);
+};
+$('#backToLoginBtn').onclick = () => showAuthTab(true);
+
+/* ---------- Danh tính ẩn danh: chỉ cần tên, KHÔNG mật khẩu ---------- */
+function slugifyName(name){
+  const s = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d')
+    .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,18);
+  return s || 'ban';
+}
+$('#anonForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('#anonName').value.trim().replace(/\s+/g,' ');
+  const err = $('#anonErr');
+  if (name.length < 2) return err.textContent = 'Hãy nhập một cái tên dài ít nhất 2 ký tự nhé.';
+  if (name.length > 30) return err.textContent = 'Tên tối đa 30 ký tự thôi.';
+  const base = slugifyName(name);
+  let username, guard = 0;
+  do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
+  while ((users.some(x => x.username === username) || BOTS.some(x => x.username === username)) && guard < 50);
+  const u = {
+    id:'anon_' + uid(), name, username, pass:'', isAnon:true,
+    color:COLORS[Math.floor(Math.random()*COLORS.length)],
+    bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now()
+  };
+  users.push(u); saveJSON(K.users, users);
+  localStorage.setItem(K.session, u.id);
+  err.textContent = '';
+  enterApp(u);
+  toast('🕶️ Đã tạo danh tính ẩn danh @' + u.username + ' — không mật khẩu, xoá app là mất hết nhé!');
+};
+/* Trong APK: chỉ hiện màn hình nhập tên, ẩn toàn bộ đăng nhập mật khẩu */
+function applyAppMode(){
+  if (!IS_APP) return;
+  document.body.classList.add('app-mode');
+  $('#loginForm').classList.add('hidden');
+  $('#registerForm').classList.add('hidden');
+  $('#anonForm').classList.remove('hidden');
+  $('#logoutBtn2').textContent = '🕶️ Huỷ danh tính';
+}
 $$('.eye').forEach(b => b.onclick = () => {
   const inp = document.getElementById(b.dataset.eye);
   inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -247,9 +293,18 @@ function renderMe(){
   const av = $('#meAvatar');
   av.textContent = initials(me.name); av.style.background = me.color;
   $('#meName').textContent = me.name;
+  if (me.isAnon || IS_APP) $('#meStatus').textContent = '🕶️ Ẩn danh · @' + me.username;
   $('#editAvatar').textContent = initials(me.name); $('#editAvatar').style.background = me.color;
 }
-function logout(){
+function logout(force){
+  /* Danh tính ẩn danh không có mật khẩu để quay lại -> đăng xuất = huỷ sạch, giống xoá app */
+  if (me && (me.isAnon || IS_APP)){
+    if (!force && !confirm('🕶️ Huỷ danh tính ẩn danh?\n\nTên gọi, mã @' + (me.username||'') + ', toàn bộ tin nhắn và dữ liệu trên máy này sẽ bị xoá vĩnh viễn — giống như gỡ app. Không khôi phục được!')) return;
+    Object.keys(localStorage).filter(k => k.startsWith('chatx_')).forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem(K.session);
+    location.reload();
+    return;
+  }
   localStorage.removeItem(K.session);
   location.reload();
 }
@@ -360,6 +415,12 @@ $('#backBtn').onclick = () => {
   $('#emptyChat').classList.remove('hidden');
   $('#infoPanel').classList.add('hidden');
   renderChatList();
+};
+/* Nút Back của Android gọi hàm này: đang ở khung chat thì quay về danh sách, trả true */
+window.exitChatToList = function(){
+  const app = document.getElementById('appScreen');
+  if (app && app.classList.contains('mobile-chat')){ $('#backBtn').click(); return true; }
+  return false;
 };
 
 /* ---------- Render tin nhắn ---------- */
@@ -622,7 +683,7 @@ function showContextMenu(rect, m){
   setTimeout(() => document.addEventListener('pointerdown', outsideMenu, { once:true }), 0);
 }
 function outsideMenu(e){ if (!e.target.closest('.context-menu')) closeContextMenu(); }
-function closeContextMenu(){ $('#contextMenu')?.remove(); }
+function closeContextMenu(){ $$('.context-menu').forEach(el => el.remove()); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeContextMenu(); $('#emojiPicker').classList.add('hidden'); } });
 
 /* ---------- BroadcastChannel: chat người thật giữa các tab ---------- */
@@ -642,6 +703,12 @@ if (bc){
       return;
     }
     if (d.to !== me.id) return;
+    if (d.type === 'message'){
+      allMessages = loadJSON(K.msgs, allMessages);
+      if (activePeerId === d.from){ renderMessages(); markRead(d.from); }
+      else { notifyIncoming(contactById(d.from) || {id:d.from, name:'Bạn bè'}, d.msg?.text || 'Tin nhắn mới'); ding(); }
+      renderChatList();
+    }
     if (d.type === 'typing'){
       typingUntil[d.from] = Date.now() + 2500;
       if (activePeerId === d.from) updatePeerStatus();
@@ -763,6 +830,12 @@ $('#addByUsernameBtn').onclick = () => {
 
 /* ---------- Trang cá nhân / cài đặt ---------- */
 $('#meMini').onclick = () => {
+  const anon = me.isAnon || IS_APP;
+  $('#editPassword').style.display = anon ? 'none' : '';
+  $('#editPassLabel').style.display = anon ? 'none' : '';
+  $('#anonProfileNote').classList.toggle('hidden', !anon);
+  if (anon) $('#anonHandle').textContent = '@' + me.username;
+  $('#deleteAccountBtn').textContent = anon ? '🕶️ Huỷ danh tính & xoá hết dữ liệu trên máy này' : '⚠️ Xoá tài khoản & dữ liệu của tôi';
   $('#editName').value = me.name;
   $('#editBio').value = me.bio || '';
   $('#editPassword').value = '';
@@ -818,7 +891,7 @@ $('#deleteAccountBtn').onclick = () => {
   saveJSON(K.msgs, allMessages);
   localStorage.removeItem('chatx_seeded_' + me.id);
   toast('Đã xoá tài khoản');
-  logout();
+  logout(true);
 };
 
 /* ---------- Gọi thoại / video (mô phỏng giao diện cuộc gọi) ---------- */
@@ -852,6 +925,7 @@ $('#callMuteBtn').onclick = e => { e.currentTarget.classList.toggle('off'); toas
 $('#callCamBtn').onclick = e => { e.currentTarget.classList.toggle('off'); toast(e.currentTarget.classList.contains('off') ? '🎥 Đã tắt camera' : '🎥 Đã bật camera'); };
 
 /* ---------- Khởi tạo ---------- */
+applyAppMode();
 ensureDemoUser();
 const savedId = localStorage.getItem(K.session);
 if (savedId){

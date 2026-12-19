@@ -58,3 +58,25 @@ app.js       # Logic: auth, lưu trữ localStorage, BroadcastChannel, bot demo,
 ```
 
 Không có thư viện ngoài, không cần `npm install`.
+
+---
+
+## 📱 Bản APK Android — app bí mật ẩn danh
+
+Thư mục `android-app/` chứa project Android gốc bọc toàn bộ web app trong một `WebView` (`MainActivity.java` nạp `assets/www/index.html`). CI trên GitHub Actions (`.github/workflows/build-apk.yml`) tự build và cho tải file APK ở mục **Artifacts** của lần chạy workflow *Build Android APK*.
+
+### Đăng nhập kiểu bí mật
+- **Không mật khẩu, không email, không số điện thoại** — mở app chỉ cần nhập **một cái tên**. Hệ thống tự sinh mã ẩn danh dạng `@ten-1234`, lần sau mở app vào thẳng luôn (phiên lưu trong máy).
+- Trong APK, các form đăng nhập mật khẩu bị ẩn hoàn toàn (`applyAppMode()` trong `app.js`, nhận diện qua bridge `AndroidApp` + hậu tố `ChatXApp` trên User-Agent).
+- **Xoá app = mất hết:** dữ liệu nằm trong `localStorage` của WebView thuộc bộ nhớ riêng của app, manifest đặt `android:allowBackup="false"` nên không có bản sao đám mây nào được tạo. Gỡ app hoặc xoá dữ liệu app là danh tính + toàn bộ cuộc trò chuyện biến mất vĩnh viễn — đúng chất app nhắn tin bí mật. Trong app cũng có nút **🕶️ Huỷ danh tính** để tự huỷ sạch mọi thứ ngay lập tức.
+- App **không có quyền INTERNET** trong manifest: chạy hoàn toàn offline trên máy. Chỉ xin quyền mic/camera khi gửi tin nhắn thoại/gọi.
+
+### Cài đặt APK lên điện thoại
+1. Tải `app-debug.apk` (Artifacts của workflow build, hoặc bản release đính kèm).
+2. Mở file APK → nếu điện thoại hỏi, cho phép **cài từ nguồn không xác định** cho trình duyệt/trình quản lý tệp của bạn.
+3. Bấm **Cài đặt** → mở ChatX → nhập tên → xong, không mật khẩu nào cả.
+
+> APK là bản debug ký tạm để cài thử (đủ dùng cá nhân). Muốn phát hành CH Play thì cần keystore riêng + build bản `release`/`bundle`.
+
+### Tự build APK trên máy có Android Studio?
+Mở thư mục `android-app/` bằng Android Studio, chờ Gradle sync, bấm **Build → Build APK(s)**. Bản sao web trong `android-app/app/src/main/assets/www/` được đồng bộ từ `index.html`/`style.css`/`app.js` ở thư mục gốc mỗi lần CI chạy — sửa web ở thư mục gốc rồi chạy lại workflow là APK cập nhật theo.

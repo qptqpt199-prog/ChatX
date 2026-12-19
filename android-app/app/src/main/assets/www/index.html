@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>ChatX — Nhắn tin qua mạng, lưu trên máy bạn</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%234f46e5%22/><text x=%2250%22 y=%2268%22 font-size=%2252%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22>X</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="authScreen">
+  <div class="auth-left">
+    <div class="auth-brand"><div class="logo">X</div><span>ChatX</span></div>
+    <h1>Nói chuyện với mọi người,<br>ngay trên trình duyệt của bạn.</h1>
+    <p>Đăng nhập, nhắn tin qua mạng theo thời gian thực (mở 2 tab / 2 trình duyệt trên cùng máy để chat với nhau), gửi ảnh, thả cảm xúc, gọi thoại — toàn bộ dữ liệu được lưu thẳng trên máy khách, không gửi lên máy chủ nào.</p>
+    <ul class="auth-feats">
+      <li>💬 Nhắn tin thời gian thực qua BroadcastChannel</li>
+      <li>🕶️ Vào app ẩn danh chỉ bằng một cái tên — không mật khẩu</li>
+      <li>📱 Có bản APK Android: xoá app là mất hết, như app nhắn tin bí mật</li>
+      <li>🖼️ Gửi ảnh, emoji, tin nhắn thoại, trả lời &amp; cảm xúc</li>
+      <li>💾 Tắt trang mở lại vẫn còn nguyên cuộc trò chuyện</li>
+    </ul>
+    <div class="auth-demo-note">
+      👉 Chưa có tài khoản? Bấm <b>“Dùng tài khoản demo”</b> bên phải để vào ngay.<br>
+      Muốn chat với người thật: tạo 2 tài khoản, mở 2 tab, đăng nhập mỗi tab một tài khoản rồi nhắn.
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active">Đăng nhập</button>
+        <button id="tabRegister" class="auth-tab">Đăng ký</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <h2>Chào mừng trở lại 👋</h2>
+        <label>Tên đăng nhập</label>
+        <input id="loginUsername" type="text" placeholder="Ví dụ: demo" autocomplete="username" required>
+        <label>Mật khẩu</label>
+        <div class="pass-wrap"><input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required><button type="button" class="eye" data-eye="loginPassword">👁️</button></div>
+        <button class="btn-primary" type="submit">Đăng nhập</button>
+        <button class="btn-demo" id="demoLoginBtn" type="button">⚡ Dùng tài khoản demo (demo / 123456)</button>
+        <button class="btn-demo" id="showAnonBtn" type="button">🕶️ Vào ẩn danh — không cần mật khẩu, chỉ cần nhập tên</button>
+        <p class="auth-err" id="loginErr"></p>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <h2>Tạo tài khoản mới ✨</h2>
+        <label>Họ và tên</label>
+        <input id="regName" type="text" placeholder="Ví dụ: Nguyễn Văn An" required>
+        <label>Tên đăng nhập</label>
+        <input id="regUsername" type="text" placeholder="Ít nhất 3 ký tự" autocomplete="username" required>
+        <label>Mật khẩu</label>
+        <div class="pass-wrap"><input id="regPassword" type="password" placeholder="Ít nhất 6 ký tự" autocomplete="new-password" required><button type="button" class="eye" data-eye="regPassword">👁️</button></div>
+        <label>Giới thiệu ngắn (tuỳ chọn)</label>
+        <input id="regBio" type="text" placeholder="Sinh viên, thích cà phê ☕" maxlength="80">
+        <button class="btn-primary" type="submit">Tạo tài khoản</button>
+        <p class="auth-err" id="regErr"></p>
+      </form>
+
+      <form id="anonForm" class="auth-form hidden">
+        <h2>🕶️ Tạo danh tính ẩn danh</h2>
+        <p class="auth-form-sub">Không cần mật khẩu, email hay số điện thoại. Chỉ cần một cái tên bạn muốn người khác thấy — mã ẩn danh sẽ được tạo tự động và mọi thứ chỉ lưu trên máy này.</p>
+        <label>Tên của bạn</label>
+        <input id="anonName" type="text" placeholder="Ví dụ: Bóng Ma, Mèo Đen, Người Lạ..." maxlength="30" autocomplete="off" required>
+        <button class="btn-primary" type="submit">✨ Bắt đầu — không cần mật khẩu</button>
+        <p class="auth-err" id="anonErr"></p>
+        <button type="button" id="backToLoginBtn" class="link-btn">← Quay lại đăng nhập bằng mật khẩu</button>
+        <p class="auth-local-note">⚠️ App bí mật kiểu "xoá là mất hết": gỡ cài đặt app (hoặc xoá dữ liệu trình duyệt) là danh tính và toàn bộ cuộc trò chuyện biến mất vĩnh viễn, không khôi phục được.</p>
+      </form>
+
+      <p class="auth-local-note">🔒 Tài khoản &amp; tin nhắn chỉ lưu trong trình duyệt trên máy này (localStorage). Xoá dữ liệu trình duyệt sẽ xoá luôn dữ liệu ChatX.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appScreen" class="hidden">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="me-mini" id="meMini" title="Trang cá nhân & cài đặt">
+        <div class="avatar" id="meAvatar">A</div>
+        <div class="me-mini-text"><b id="meName">...</b><span id="meStatus" class="online-txt">● Đang hoạt động</span></div>
+      </div>
+      <div class="side-head-btns">
+        <button id="newChatBtn" class="icon-btn" title="Cuộc trò chuyện mới">✏️</button>
+        <button id="themeBtn" class="icon-btn" title="Đổi giao diện sáng / tối">🌙</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span>🔍</span><input id="searchInput" type="text" placeholder="Tìm tên hoặc nội dung chat...">
+    </div>
+
+    <div id="onlineRow" class="online-row"></div>
+
+    <div class="side-label">Tất cả cuộc trò chuyện</div>
+    <div id="chatList" class="chat-list"></div>
+
+    <div class="side-foot">
+      <span class="local-badge">💾 Lưu trên máy này</span>
+      <button id="logoutBtn2" class="link-btn">Đăng xuất</button>
+    </div>
+  </aside>
+
+  <main id="chatPane">
+    <div id="emptyChat">
+      <div class="empty-inner">
+        <div class="empty-logo">💬</div>
+        <h2>Chọn một cuộc trò chuyện</h2>
+        <p>Nhắn cho bạn bè demo ở danh sách bên trái — họ sẽ trả lời tự động.<br>Để chat <b>người thật qua mạng</b>: mở thêm tab, đăng nhập tài khoản khác và nhắn cho nhau.</p>
+        <button class="btn-primary small" id="emptyNewBtn">✏️ Bắt đầu chat mới</button>
+      </div>
+    </div>
+
+    <div id="chatView" class="hidden">
+      <div class="chat-head">
+        <button id="backBtn" class="icon-btn back-btn">←</button>
+        <div class="avatar-wrap"><div class="avatar" id="peerAvatar">?</div><span class="dot" id="peerDot"></span></div>
+        <div class="chat-head-info" id="peerInfoBtn" title="Xem thông tin">
+          <b id="peerName">...</b><span id="peerStatus">Đang hoạt động</span>
+        </div>
+        <div class="chat-head-btns">
+          <button class="icon-btn" id="callAudioBtn" title="Gọi thoại">📞</button>
+          <button class="icon-btn" id="callVideoBtn" title="Gọi video">🎥</button>
+          <button class="icon-btn" id="infoBtn" title="Thông tin hội thoại">ⓘ</button>
+        </div>
+      </div>
+
+      <div id="messages" class="messages"></div>
+      <div id="typingRow" class="typing-row hidden"><div class="avatar small-av" id="typingAvatar">?</div><div class="typing-bubble"><span></span><span></span><span></span></div></div>
+
+      <div id="replyBar" class="reply-bar hidden">
+        <div><small>Đang trả lời</small><b id="replyText"></b></div>
+        <button id="cancelReply" class="icon-btn">✕</button>
+      </div>
+
+      <div class="composer">
+        <button class="icon-btn" id="emojiBtn" title="Emoji">😊</button>
+        <button class="icon-btn" id="imageBtn" title="Gửi ảnh">🖼️</button>
+        <input type="file" id="imageInput" accept="image/*" hidden>
+        <textarea id="msgInput" rows="1" placeholder="Nhắn tin... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+        <button class="icon-btn" id="micBtn" title="Ghi âm">🎙️</button>
+        <button id="sendBtn" class="send-btn" title="Gửi">➤</button>
+      </div>
+      <div id="emojiPicker" class="emoji-picker hidden"></div>
+    </div>
+  </main>
+
+  <aside id="infoPanel" class="hidden">
+    <div class="info-head"><b>Thông tin</b><button class="icon-btn" id="closeInfo">✕</button></div>
+    <div class="info-profile">
+      <div class="avatar big" id="infoAvatar">?</div>
+      <b id="infoName">...</b>
+      <span id="infoUsername"></span>
+      <p id="infoBio"></p>
+    </div>
+    <div class="info-section"><b>Ảnh đã gửi trong đoạn chat</b><div id="sharedImages" class="shared-images"></div></div>
+    <div class="info-section">
+      <b>Tiện ích</b>
+      <button class="info-action" id="searchInChatBtn">🔍 Tìm trong đoạn chat</button>
+      <button class="info-action" id="muteBtn">🔕 Tắt thông báo đoạn chat này</button>
+      <button class="info-action danger" id="clearConvBtn">🗑️ Xoá toàn bộ tin nhắn với người này</button>
+    </div>
+    <p class="info-note">Tin nhắn được lưu trong localStorage của trình duyệt này và đồng bộ tức thì sang các tab đang mở (BroadcastChannel).</p>
+  </aside>
+</div>
+
+<!-- Profile / Settings modal -->
+<div id="profileModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>Trang cá nhân &amp; cài đặt</b><button class="icon-btn" data-close="profileModal">✕</button></div>
+    <div class="profile-edit">
+      <div class="avatar big" id="editAvatar">A</div>
+      <div class="color-row" id="colorRow"></div>
+    </div>
+    <label>Họ và tên</label><input id="editName" type="text">
+    <label>Giới thiệu</label><input id="editBio" type="text" maxlength="120" placeholder="Vài dòng về bạn...">
+    <span id="anonProfileNote" class="modal-note hidden">🕶️ Bạn đang dùng <b>danh tính ẩn danh</b> — không có mật khẩu. Tên đăng nhập của bạn là <b id="anonHandle">@...</b>. Xoá app là mọi thứ mất hết, đây là tính năng chứ không phải lỗi 😉</span>
+    <label id="editPassLabel">Mật khẩu mới (để trống nếu không đổi)</label><input id="editPassword" type="password" placeholder="Ít nhất 6 ký tự">
+    <div class="modal-actions">
+      <button class="btn-primary small" id="saveProfileBtn">Lưu thay đổi</button>
+    </div>
+    <hr>
+    <div class="setting-rows">
+      <button class="info-action" id="exportBtn">⬇️ Xuất toàn bộ dữ liệu của tôi (JSON)</button>
+      <button class="info-action" id="notifyBtn">🔔 Bật thông báo trình duyệt</button>
+      <button class="info-action danger" id="deleteAccountBtn">⚠️ Xoá tài khoản &amp; dữ liệu của tôi</button>
+      <button class="info-action" id="logoutBtn">🚪 Đăng xuất</button>
+    </div>
+  </div>
+</div>
+
+<!-- New chat modal -->
+<div id="newChatModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b>Cuộc trò chuyện mới</b><button class="icon-btn" data-close="newChatModal">✕</button></div>
+    <input id="newChatSearch" type="text" placeholder="Tìm theo tên hoặc @username...">
+    <div id="contactList" class="contact-list"></div>
+    <hr>
+    <b class="sub-title">Thêm bạn bằng tên đăng nhập</b>
+    <div class="add-row"><input id="addUsername" type="text" placeholder="@username"><button class="btn-primary small" id="addByUsernameBtn">Thêm</button></div>
+    <p class="modal-note">Bạn bè phải có tài khoản trên <b>cùng máy/trình duyệt này</b>. Mở tab thứ hai và đăng nhập tài khoản kia để nhắn qua lại theo thời gian thực.</p>
+  </div>
+</div>
+
+<!-- Call modal -->
+<div id="callModal" class="modal hidden">
+  <div class="call-card">
+    <div class="avatar huge pulse" id="callAvatar">?</div>
+    <h3 id="callName">...</h3>
+    <p id="callStatus">Đang gọi...</p>
+    <p id="callTimer" class="call-timer"></p>
+    <div class="call-actions">
+      <button class="call-btn mute" id="callMuteBtn">🎙️</button>
+      <button class="call-btn end" id="endCallBtn">📞</button>
+      <button class="call-btn cam" id="callCamBtn">🎥</button>
+    </div>
+  </div>
+</div>
+
+<div id="contextMenu" class="context-menu hidden"></div>
+<div id="toasts"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
