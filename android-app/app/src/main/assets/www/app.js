@@ -4,6 +4,397 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- Ngôn ngữ / Languages: Tiếng Việt · English · 中文 · हिन्दी ---------- */
+const I18N = {
+vi: {
+  login:'Đăng nhập', register:'Đăng ký', welcomeBack:'Chào mừng trở lại 👋', username:'Tên đăng nhập', password:'Mật khẩu',
+  anonLogin:'🕶️ Vào ẩn danh — không cần mật khẩu, chỉ cần nhập tên', createAccountTitle:'Tạo tài khoản mới ✨', fullName:'Họ và tên',
+  phExampleName:'Ví dụ: Trần Văn Bình', phMin3:'Ít nhất 3 ký tự', phMin6:'Ít nhất 6 ký tự', bioOptional:'Giới thiệu ngắn (tuỳ chọn)',
+  phBioExample:'Sinh viên, thích cà phê ☕', createAccount:'Tạo tài khoản', anonTitle:'🕶️ Tạo danh tính ẩn danh',
+  anonDesc:'Không cần mật khẩu, email hay số điện thoại. Chỉ cần một cái tên bạn muốn người khác thấy — mã ẩn danh sẽ được tạo tự động và mọi thứ chỉ lưu trên máy này.',
+  yourName:'Tên của bạn', phAnonName:'Ví dụ: Bóng Ma, Mèo Đen, Người Lạ...', startNoPass:'✨ Bắt đầu — không cần mật khẩu',
+  backToPassword:'← Quay lại đăng nhập bằng mật khẩu',
+  secretNote:'⚠️ App bí mật kiểu "xoá là mất hết": gỡ cài đặt app (hoặc xoá dữ liệu trình duyệt) là danh tính và toàn bộ cuộc trò chuyện biến mất vĩnh viễn, không khôi phục được.',
+  localNote:'🔒 Tài khoản & tin nhắn chỉ lưu trong trình duyệt trên máy này (localStorage). Xoá dữ liệu trình duyệt sẽ xoá luôn dữ liệu ChatX.',
+  profileSettings:'Trang cá nhân & cài đặt', friendNotifs:'🔔 Thông báo kết bạn', themeToggle:'Đổi giao diện sáng / tối',
+  phSearch:'Tìm kiếm', allChats:'Tất cả cuộc trò chuyện', chatsTab:'Đoạn chat', friendsTab:'Kết bạn', createGroupTab:'Tạo nhóm', joinGroupTab:'Mã nhóm',
+  welcomeChatX:'Chào mừng đến với ChatX',
+  emptyChatDesc:'Hãy bấm <b>Kết bạn</b> ở thanh dưới, nhập mã <b>@username</b> của bạn bè và đợi họ chấp nhận — sau khi trở thành bạn bè mới nhắn tin được. Hoặc bấm <b>Tạo nhóm</b> ở thanh dưới để lập nhóm chat chung như Facebook, có quản trị viên và mã mời 🔑.',
+  viewInfoT:'Xem thông tin', chatInfoT:'Thông tin hội thoại', groupChatTab:'💬 Chat tổng', postsTab:'📝 Bài viết', replyingTo:'Đang trả lời',
+  imageSelected:'Ảnh đã chọn', tapSendImage:'Bấm Gửi để gửi ảnh này', removeImageT:'Bỏ ảnh đã chọn', emojiT:'Emoji', sendImageT:'Gửi ảnh',
+  phTypeMessage:'Nhắn tin...', recordT:'Ghi âm', sendT:'Gửi', phPost:'💬 Đăng bài vào nhóm... (Enter để đăng, Shift+Enter xuống dòng)',
+  addImage:'🖼️ Thêm ảnh', publishPost:'📝 Đăng bài', information:'Thông tin', sharedImages:'Ảnh đã gửi trong đoạn chat', utilities:'Tiện ích',
+  searchInChat:'🔍 Tìm trong đoạn chat', muteChat:'🔕 Tắt thông báo đoạn chat này', pinChat:'📌 Ghim cuộc trò chuyện này',
+  unfriend:'👋 Huỷ kết bạn', clearChat:'🗑️ Xoá toàn bộ tin nhắn với người này',
+  infoNoteStored:'Tin nhắn được lưu trong localStorage của trình duyệt này và đồng bộ tức thì sang các tab đang mở (BroadcastChannel).',
+  createGroupNew:'👥 Tạo nhóm mới',
+  createGroupDesc:'Tạo nhóm như Facebook: đặt tên, chọn logo, mời bạn bè và chọn <b>quản trị viên</b> (bấm ☆). Tạo xong sẽ có <b>mã mời 🔑</b> — gửi mã cho bất kỳ ai, họ nhập mã là vào nhóm ngay, không cần kết bạn trước.',
+  chooseGroupLogo:'🖼️ Chọn logo nhóm', groupName:'Tên nhóm', phGroupName:'Ví dụ: Lớp 12A, Hội ăn uống, Team game...',
+  groupFriendsLabel:'Bạn bè trong nhóm — tick chọn để thêm ngay',
+  groupStarNote:'☆ = đặt người này làm <b>quản trị viên</b> (đổi tên/logo, thêm hoặc mời thành viên ra...). Bạn là chủ nhóm 👑. Không chọn ai cũng tạo được — vào nhóm bằng mã mời sau.',
+  createGroupBtn:'👥 Tạo nhóm', joinGroupTitle:'🔑 Vào nhóm bằng mã mời',
+  joinGroupDesc:'Nhập mã mời do chủ nhóm gửi (ví dụ <b>AB12CD</b>) — vào nhóm ngay lập tức, không cần kết bạn trước với bất kỳ ai trong nhóm.',
+  inviteCodeLabel:'Mã mời nhóm', phInviteCode:'Mã 6 ký tự...', joinGroupBtn:'Vào nhóm', groupInfoTitle:'👥 Thông tin nhóm',
+  addMembersTitle:'➕ Thêm thành viên vào nhóm', addMembersDesc:'Tick chọn bạn bè để thêm vào nhóm. Họ ở bất cứ đâu cũng nhận được lời mời vào nhóm.', addToGroup:'Thêm vào nhóm',
+  noCover:'Chưa có ảnh bìa', avatarT:'Ảnh đại diện', changeAvatar:'📷 Đổi ảnh đại diện', changeCover:'🖼️ Đổi ảnh bìa',
+  removeAvatar:'Xoá ảnh đại diện', removeCover:'Xoá ảnh bìa', bioLabel:'Giới thiệu', phBio:'Vài dòng về bạn...',
+  newPasswordOptional:'Mật khẩu mới (để trống nếu không đổi)', saveChanges:'Lưu thay đổi', exportData:'⬇️ Xuất toàn bộ dữ liệu của tôi (JSON)',
+  browserNotifs:'🔔 Bật thông báo trình duyệt', deleteAccount:'⚠️ Xoá tài khoản & dữ liệu của tôi', logout:'🚪 Đăng xuất',
+  addFriendTitle:'➕ Kết bạn',
+  addFriendDesc:'Nhập mã <b>@username</b> của người kia và gửi lời mời. Bên kia sẽ nhận được <b>thông báo 🔔</b> — họ bấm chấp nhận là hai người nhắn tin được, ở bất cứ đâu.',
+  friendCodeLabel:'Mã @username của bạn bè', phFriendCode:'@ten-1234', sendInvite:'Gửi lời mời',
+  yourCodeHint:'💡 Mã của bạn nằm ngay dưới tên mình ở cột bên trái (ví dụ <b>@bong-ma-4821</b>) — gửi mã đó cho bạn bè để họ kết bạn với bạn.',
+  friendNotifsTitle:'🔔 Thông báo kết bạn', noInvites:'Chưa có lời mời nào. Khi ai đó gửi lời mời kết bạn, nó sẽ hiện ở đây để bạn bấm chấp nhận.',
+  cropImage:'Cắt ảnh', zoomOutT:'Thu nhỏ', zoomAria:'Độ phóng to thu nhỏ', zoomInT:'Phóng to', rotateT:'Xoay 90 độ',
+  cropHint:'Kéo ảnh để di chuyển • kéo thanh trượt, bấm +/− hoặc chụm hai ngón để phóng to/thu nhỏ cho vừa khung.',
+  cancel:'Huỷ', useThisImage:'Dùng ảnh này', viewProfile:'Xem hồ sơ', messageBtn:'💬 Nhắn tin', openChatInfo:'ℹ️ Mở thông tin đoạn chat', language:'Ngôn ngữ',
+  yesterday:'Hôm qua', today:'Hôm nay', helloName:'👋 Xin chào {name}! Tin nhắn của bạn được lưu trên máy này.',
+  nobodyOnline:'Không ai đang online lúc này', noMessagesStart:'Chưa có tin nhắn — bắt đầu chat nào!', recalledMsg:'Tin nhắn đã thu hồi',
+  imageMsg:'📷 Hình ảnh', voiceMsg:'🎙️ Tin nhắn thoại', noFriendsTitle:'Chưa có bạn nào',
+  noFriendsDesc:'Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn ở thanh dưới, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm ở thanh dưới.',
+  noConversations:'Chưa có cuộc trò chuyện nào.', notFound:'Không tìm thấy ai.', groupTag:'👥 Nhóm', youPrefix:'Bạn: ',
+  someoneTyping:'Đang có người nhập bài...', groupMembersLine:'👥 Nhóm · {n} thành viên', owner:'👑 Chủ nhóm', groupAdmin:'⭐ Quản trị viên', member:'Thành viên',
+  typingNow:'Đang nhập...', activeStatus:'Đang hoạt động', offlineStatus:'Ngoại tuyến', accountDeleted:'Tài khoản đã bị xoá',
+  offlineStillFriend:'Ngoại tuyến — vẫn nằm trong danh sách bạn bè của bạn', peerNoBio:'Chưa có giới thiệu.',
+  peerNoteDeleted:'Tài khoản này đã bị xoá.', peerNoteNotFriend:'Người này chưa kết bạn với bạn — hãy chấp nhận lời mời ở chuông 🔔 khi họ gửi nhé.',
+  youSuffix:' (bạn)', demote:'⬇️ Hạ xuống thành viên', promote:'⭐ Đặt làm QT', removeFromGroup:'⛔ Mời ra khỏi nhóm',
+  changeGroupLogo:'🖼️ Đổi logo nhóm', pinnedGroupTap:'📌 Đã ghim nhóm — bấm để bỏ ghim', pinGroupTop:'📌 Ghim nhóm này lên đầu danh sách',
+  inviteCodeShare:'🔑 Mã mời vào nhóm — chia sẻ cho bạn bè ở bất cứ đâu', copyInviteCode:'📋 Sao chép mã mời', newCode:'🔄 Tạo mã mới',
+  addFriendsToGroup:'➕ Thêm bạn bè vào nhóm', groupMembersTitle:'Thành viên nhóm', youAreGroup:'👥 {n} thành viên · Bạn là: <b>{role}</b>',
+  leaveGroup:'👋 Rời nhóm', disbandGroup:'🗑️ Giải tán nhóm', renameGroupT:'Đổi tên nhóm',
+  kickConfirm:'Mời {name} ra khỏi nhóm "{group}"?',
+  leaveConfirm:'Rời khỏi nhóm "{name}"?\n\nToàn bộ bài viết, ảnh và cảm xúc của bạn trong nhóm sẽ bị xoá sạch khỏi máy mọi người — như chưa từng ở trong nhóm, và không ai nhận được thông báo rời nhóm.',
+  disbandConfirm:'Giải tán nhóm "{name}"?\n\nToàn bộ nhóm, bài viết, ảnh và cảm xúc trong nhóm sẽ bị xoá sạch ở máy mọi thành viên, kể cả chủ nhóm.',
+  disbandOnlyManager:'Chỉ chủ nhóm/quản trị viên mới giải tán nhóm được',
+  disbandedToast:'🗑️ Đã giải tán nhóm "{name}" — xoá sạch ở máy mọi người', leftGroupToast:'👋 Đã rời nhóm "{name}"',
+  phGroupMessage:'💬 Nhắn tin vào nhóm...', noFriendsInGroup:'Chưa có bạn bè nào — cứ tạo nhóm, rồi gửi mã mời 🔑 cho mọi người vào sau nhé.',
+  postsEmpty:'📝 Chưa có bài viết nào trong nhóm.<br>Hãy là người đầu tiên đăng bài!',
+  likeBtn:'❤️ Thích', commentBtn:'💬 Bình luận', phWriteComment:'💬 Viết bình luận... (Enter gửi)', sendCommentT:'Gửi bình luận',
+  deletePostT:'Xoá bài viết', deleteComment:'🗑️ Xoá',
+  deletePostConfirm:'Xoá bài viết này? Toàn bộ bình luận dưới bài cũng xoá theo, không hoàn tác được.', deleteCommentConfirm:'Xoá bình luận này?',
+  relayLocal:'💾 Lưu trên máy này', relayUnavailable:'🌐 Relay: không khả dụng', relayConnected:'🌐 Relay qua mạng: đã kết nối',
+  relayLost:'🌐 Relay: mất kết nối, đang thử lại...', relayReconnecting:'🌐 Relay: đang kết nối lại...',
+  pinnedTap:'📌 Đã ghim — bấm để bỏ ghim', pinChatTop:'📌 Ghim cuộc trò chuyện này', onThisDevice:' · người dùng trên máy này',
+  noSharedImages:'Chưa có ảnh nào', mutedTapInfo:'🔔 Đã tắt — bấm để bật lại', mutedTapProfile:'🔔 Đã tắt — bấm để bật lại thông báo',
+  mutedToast:'🔕 Đã tắt thông báo với {name}', unmutedToast:'🔔 Đã bật lại thông báo',
+  incomingInvites:'👥 Lời mời kết bạn đến', sentInvites:'⏳ Đã gửi lời mời', accept:'✓ Chấp nhận', declineBtn:'Từ chối',
+  waitingAccept:' — đang chờ chấp nhận', waitingAcceptNet:' — đang chờ chấp nhận (qua mạng)',
+  validName:'Hãy nhập họ tên hợp lệ', passwordMin6:'Mật khẩu mới phải có ít nhất 6 ký tự', saved:'✅ Đã lưu thay đổi',
+  downloadedData:'⬇️ Đã tải xuống dữ liệu của bạn',
+  avatarChosen:'📷 Đã chọn ảnh đại diện — nhớ bấm Lưu thay đổi nhé', coverChosen:'🖼️ Đã chọn ảnh bìa — nhớ bấm Lưu thay đổi nhé',
+  deleteAccountBtnAnon:'🕶️ Huỷ danh tính & xoá hết dữ liệu trên máy này', deleteAccountBtnNormal:'⚠️ Xoá tài khoản & dữ liệu của tôi',
+  tapViewProfile:'Bấm để xem hồ sơ', tapEditProfile:'Bấm để sửa hồ sơ',
+  pinnedConvToast:'📌 Đã ghim cuộc trò chuyện lên đầu danh sách', unpinnedConvToast:'📌 Đã bỏ ghim cuộc trò chuyện',
+  unfriendConfirm:'Huỷ kết bạn với {name}?\n\nToàn bộ đoạn chat với họ sẽ bị XOÁ khỏi máy bạn.',
+  clearChatConfirm:'Xoá toàn bộ tin nhắn với {name}? Hành động này không hoàn tác được.',
+  deleteAccountConfirm:'Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy này?\n\nBạn bè từng kết bạn sẽ nhận thông báo và toàn bộ tin nhắn với bạn sẽ bị xoá luôn ở máy họ.',
+  anonWipeConfirm:'🕶️ Huỷ danh tính ẩn danh?\n\nTên gọi, mã @{handle}, toàn bộ tin nhắn và dữ liệu trên máy này sẽ bị xoá vĩnh viễn — giống như gỡ app. Không khôi phục được!'
+},
+en: {
+  login:'Sign in', register:'Sign up', welcomeBack:'Welcome back 👋', username:'Username', password:'Password',
+  anonLogin:'🕶️ Continue anonymously — no password, just your name', createAccountTitle:'Create a new account ✨', fullName:'Full name',
+  phExampleName:'Example: John Smith', phMin3:'At least 3 characters', phMin6:'At least 6 characters', bioOptional:'Short bio (optional)',
+  phBioExample:'Student, coffee lover ☕', createAccount:'Create account', anonTitle:'🕶️ Create an anonymous identity',
+  anonDesc:'No password, email or phone needed. Just pick a name others will see — an anonymous code is created automatically and everything is stored only on this device.',
+  yourName:'Your name', phAnonName:'Example: Ghost, Black Cat, Stranger...', startNoPass:'✨ Start — no password needed',
+  backToPassword:'← Back to password sign-in',
+  secretNote:'⚠️ A secret app where "delete means gone": uninstalling the app (or clearing browser data) makes your identity and every conversation disappear forever. No recovery.',
+  localNote:'🔒 Your account & messages are stored only in this browser on this device (localStorage). Clearing browser data also deletes your ChatX data.',
+  profileSettings:'Profile & settings', friendNotifs:'🔔 Friend notifications', themeToggle:'Toggle light / dark theme',
+  phSearch:'Search', allChats:'All conversations', chatsTab:'Chats', friendsTab:'Friends', createGroupTab:'New group', joinGroupTab:'Join group',
+  welcomeChatX:'Welcome to ChatX',
+  emptyChatDesc:'Tap <b>Friends</b> in the bottom bar, enter your friend\'s <b>@username</b> code and wait for them to accept — you can chat once you are friends. Or tap <b>New group</b> in the bottom bar to create a shared group chat like Facebook, with admins and an invite code 🔑.',
+  viewInfoT:'View info', chatInfoT:'Chat info', groupChatTab:'💬 Group chat', postsTab:'📝 Posts', replyingTo:'Replying to',
+  imageSelected:'Image selected', tapSendImage:'Tap Send to send this image', removeImageT:'Remove selected image', emojiT:'Emoji', sendImageT:'Send image',
+  phTypeMessage:'Type a message...', recordT:'Record', sendT:'Send', phPost:'💬 Post to the group... (Enter to post, Shift+Enter for a new line)',
+  addImage:'🖼️ Add image', publishPost:'📝 Post', information:'Info', sharedImages:'Images sent in this chat', utilities:'Utilities',
+  searchInChat:'🔍 Search in chat', muteChat:'🔕 Mute this chat', pinChat:'📌 Pin this conversation',
+  unfriend:'👋 Remove friend', clearChat:'🗑️ Delete all messages with this person',
+  infoNoteStored:'Messages are stored in this browser\'s localStorage and synced instantly to open tabs (BroadcastChannel).',
+  createGroupNew:'👥 Create a new group',
+  createGroupDesc:'Create a group like Facebook: pick a name and logo, invite friends and choose <b>admins</b> (tap ☆). You will get an <b>invite code 🔑</b> — send it to anyone and they join instantly, no friend request needed.',
+  chooseGroupLogo:'🖼️ Choose group logo', groupName:'Group name', phGroupName:'Example: Class 12A, Food club, Game team...',
+  groupFriendsLabel:'Friends in this group — tick to add them now',
+  groupStarNote:'☆ = make this person an <b>admin</b> (rename group/logo, add or remove members...). You are the owner 👑. You can also create the group with nobody selected and share the invite code later.',
+  createGroupBtn:'👥 Create group', joinGroupTitle:'🔑 Join a group by invite code',
+  joinGroupDesc:'Enter the invite code the group owner sent you (for example <b>AB12CD</b>) — you join instantly, no need to be friends with anyone in the group.',
+  inviteCodeLabel:'Group invite code', phInviteCode:'6-character code...', joinGroupBtn:'Join group', groupInfoTitle:'👥 Group info',
+  addMembersTitle:'➕ Add members to group', addMembersDesc:'Tick friends to add them to the group. They receive the invite wherever they are.', addToGroup:'Add to group',
+  noCover:'No cover photo yet', avatarT:'Profile photo', changeAvatar:'📷 Change profile photo', changeCover:'🖼️ Change cover photo',
+  removeAvatar:'Remove profile photo', removeCover:'Remove cover photo', bioLabel:'Bio', phBio:'A few lines about you...',
+  newPasswordOptional:'New password (leave empty to keep)', saveChanges:'Save changes', exportData:'⬇️ Export all my data (JSON)',
+  browserNotifs:'🔔 Enable browser notifications', deleteAccount:'⚠️ Delete my account & data', logout:'🚪 Sign out',
+  addFriendTitle:'➕ Add friend',
+  addFriendDesc:'Enter the other person\'s <b>@username</b> code and send a friend request. They will get a <b>notification 🔔</b> — once they accept, you can chat anywhere.',
+  friendCodeLabel:'Your friend\'s @username code', phFriendCode:'@name-1234', sendInvite:'Send request',
+  yourCodeHint:'💡 Your code is right under your name in the left column (for example <b>@ghost-4821</b>) — send it to friends so they can add you.',
+  friendNotifsTitle:'🔔 Friend notifications', noInvites:'No friend requests yet. When someone sends you one, it will appear here for you to accept.',
+  cropImage:'Crop image', zoomOutT:'Zoom out', zoomAria:'Zoom level', zoomInT:'Zoom in', rotateT:'Rotate 90°',
+  cropHint:'Drag the image to move it • use the slider, tap +/− or pinch two fingers to zoom in/out to fit the frame.',
+  cancel:'Cancel', useThisImage:'Use this image', viewProfile:'View profile', messageBtn:'💬 Message', openChatInfo:'ℹ️ Open chat info', language:'Language',
+  yesterday:'Yesterday', today:'Today', helloName:'👋 Hello {name}! Your messages are stored on this device.',
+  nobodyOnline:'Nobody is online right now', noMessagesStart:'No messages yet — start chatting!', recalledMsg:'Message recalled',
+  imageMsg:'📷 Image', voiceMsg:'🎙️ Voice message', noFriendsTitle:'No friends yet',
+  noFriendsDesc:'Your list is empty because you have no friends yet.<br>Tap the Friends button in the bottom bar and enter a friend\'s @username to get started — or create a group in the bottom bar.',
+  noConversations:'No conversations yet.', notFound:'Nobody found.', groupTag:'👥 Group', youPrefix:'You: ',
+  someoneTyping:'Someone is typing...', groupMembersLine:'👥 Group · {n} members', owner:'👑 Owner', groupAdmin:'⭐ Admin', member:'Member',
+  typingNow:'Typing...', activeStatus:'Active now', offlineStatus:'Offline', accountDeleted:'Account deleted',
+  offlineStillFriend:'Offline — still in your friends list', peerNoBio:'No bio yet.',
+  peerNoteDeleted:'This account has been deleted.', peerNoteNotFriend:'You are not friends with this person yet — accept their friend request from the bell 🔔 when it arrives.',
+  youSuffix:' (you)', demote:'⬇️ Demote to member', promote:'⭐ Make admin', removeFromGroup:'⛔ Remove from group',
+  changeGroupLogo:'🖼️ Change group logo', pinnedGroupTap:'📌 Pinned — tap to unpin', pinGroupTop:'📌 Pin this group to the top of the list',
+  inviteCodeShare:'🔑 Group invite code — share it with friends anywhere', copyInviteCode:'📋 Copy invite code', newCode:'🔄 New code',
+  addFriendsToGroup:'➕ Add friends to group', groupMembersTitle:'Group members', youAreGroup:'👥 {n} members · You are: <b>{role}</b>',
+  leaveGroup:'👋 Leave group', disbandGroup:'🗑️ Disband group', renameGroupT:'Rename group',
+  kickConfirm:'Remove {name} from group "{group}"?',
+  leaveConfirm:'Leave group "{name}"?\n\nAll your posts, images and reactions in this group will be wiped from everyone\'s device — as if you were never in the group, and nobody gets a leave notice.',
+  disbandConfirm:'Disband group "{name}"?\n\nThe whole group, posts, images and reactions will be wiped on every member\'s device, including you.',
+  disbandOnlyManager:'Only the owner/admins can disband a group',
+  disbandedToast:'🗑️ Group "{name}" disbanded — wiped on everyone\'s device', leftGroupToast:'👋 Left group "{name}"',
+  phGroupMessage:'💬 Message the group...', noFriendsInGroup:'No friends yet — create the group anyway and send the invite code 🔑 to people later.',
+  postsEmpty:'📝 No posts in this group yet.<br>Be the first to post!',
+  likeBtn:'❤️ Like', commentBtn:'💬 Comment', phWriteComment:'💬 Write a comment... (Enter to send)', sendCommentT:'Send comment',
+  deletePostT:'Delete post', deleteComment:'🗑️ Delete',
+  deletePostConfirm:'Delete this post? All its comments will be deleted too. This cannot be undone.', deleteCommentConfirm:'Delete this comment?',
+  relayLocal:'💾 Stored on this device', relayUnavailable:'🌐 Relay: unavailable', relayConnected:'🌐 Relay: connected',
+  relayLost:'🌐 Relay: connection lost, retrying...', relayReconnecting:'🌐 Relay: reconnecting...',
+  pinnedTap:'📌 Pinned — tap to unpin', pinChatTop:'📌 Pin this conversation', onThisDevice:' · user on this device',
+  noSharedImages:'No images yet', mutedTapInfo:'🔔 Muted — tap to unmute', mutedTapProfile:'🔔 Muted — tap to unmute notifications',
+  mutedToast:'🔕 Muted notifications for {name}', unmutedToast:'🔔 Notifications back on',
+  incomingInvites:'👥 Incoming friend requests', sentInvites:'⏳ Requests sent', accept:'✓ Accept', declineBtn:'Decline',
+  waitingAccept:' — waiting to be accepted', waitingAcceptNet:' — waiting to be accepted (over the network)',
+  validName:'Please enter a valid name', passwordMin6:'New password must be at least 6 characters', saved:'✅ Changes saved',
+  downloadedData:'⬇️ Your data has been downloaded',
+  avatarChosen:'📷 Profile photo selected — remember to tap Save changes', coverChosen:'🖼️ Cover photo selected — remember to tap Save changes',
+  deleteAccountBtnAnon:'🕶️ Destroy identity & wipe all data on this device', deleteAccountBtnNormal:'⚠️ Delete my account & data',
+  tapViewProfile:'Tap to view profile', tapEditProfile:'Tap to edit profile',
+  pinnedConvToast:'📌 Conversation pinned to the top of the list', unpinnedConvToast:'📌 Conversation unpinned',
+  unfriendConfirm:'Remove {name} as a friend?\n\nYour whole chat with them will be DELETED from your device.',
+  clearChatConfirm:'Delete all messages with {name}? This cannot be undone.',
+  deleteAccountConfirm:'Permanently delete your account and all data on this device?\n\nPeople who were friends with you will be notified and their chats with you will be deleted on their devices too.',
+  anonWipeConfirm:'🕶️ Destroy this anonymous identity?\n\nYour name, @{handle} code, all messages and data on this device will be permanently deleted — just like uninstalling the app. No recovery!'
+},
+zh: {
+  login:'登录', register:'注册', welcomeBack:'欢迎回来 👋', username:'用户名', password:'密码',
+  anonLogin:'🕶️ 匿名进入——无需密码，只需输入名字', createAccountTitle:'创建新账号 ✨', fullName:'姓名',
+  phExampleName:'例如：张伟', phMin3:'至少 3 个字符', phMin6:'至少 6 个字符', bioOptional:'简介（可选）',
+  phBioExample:'学生，喜欢咖啡 ☕', createAccount:'创建账号', anonTitle:'🕶️ 创建匿名身份',
+  anonDesc:'无需密码、邮箱或手机号。只需取一个别人能看到的名字——系统会自动生成匿名代码，所有内容仅保存在本机。',
+  yourName:'你的名字', phAnonName:'例如：幽灵、黑猫、路人...', startNoPass:'✨ 开始——无需密码',
+  backToPassword:'← 返回密码登录',
+  secretNote:'⚠️ 这是一款“删了就没了”的秘密应用：卸载应用（或清除浏览器数据）后身份和所有聊天记录将永久消失，无法恢复。',
+  localNote:'🔒 账号和消息仅保存在本机浏览器中（localStorage）。清除浏览器数据也会删除 ChatX 数据。',
+  profileSettings:'个人资料与设置', friendNotifs:'🔔 好友通知', themeToggle:'切换浅色 / 深色主题',
+  phSearch:'搜索', allChats:'全部聊天', chatsTab:'聊天', friendsTab:'好友', createGroupTab:'新建群聊', joinGroupTab:'加入群聊',
+  welcomeChatX:'欢迎使用 ChatX',
+  emptyChatDesc:'点击底部栏的<b>好友</b>，输入好友的 <b>@username</b> 代码并等待对方接受——成为好友后即可聊天。或点击底部栏的<b>新建群聊</b>，像 Facebook 一样创建带管理员和邀请码的群聊 🔑。',
+  viewInfoT:'查看资料', chatInfoT:'聊天信息', groupChatTab:'💬 群聊', postsTab:'📝 帖子', replyingTo:'正在回复',
+  imageSelected:'已选图片', tapSendImage:'点击发送即可发出这张图片', removeImageT:'移除所选图片', emojiT:'表情', sendImageT:'发送图片',
+  phTypeMessage:'输入消息...', recordT:'录音', sendT:'发送', phPost:'💬 发布到群聊...（回车发布，Shift+回车换行）',
+  addImage:'🖼️ 添加图片', publishPost:'📝 发帖', information:'信息', sharedImages:'本聊天中发送的图片', utilities:'快捷操作',
+  searchInChat:'🔍 在聊天中搜索', muteChat:'🔕 静音此聊天', pinChat:'📌 置顶此对话',
+  unfriend:'👋 删除好友', clearChat:'🗑️ 删除与此人的全部消息',
+  infoNoteStored:'消息保存在本浏览器的 localStorage 中，并通过 BroadcastChannel 即时同步到已打开的标签页。',
+  createGroupNew:'👥 创建新群聊',
+  createGroupDesc:'像 Facebook 一样创建群聊：设置名称和群头像，邀请好友并选择<b>管理员</b>（点 ☆）。创建后会生成<b>邀请码 🔑</b>——把邀请码发给任何人，对方输入即可立即进群，无需先加好友。',
+  chooseGroupLogo:'🖼️ 选择群头像', groupName:'群名称', phGroupName:'例如：高三12班、吃货群、游戏队...',
+  groupFriendsLabel:'群成员——勾选即可立即添加',
+  groupStarNote:'☆ = 将此人设为<b>管理员</b>（可改名/换头像、添加或移出成员...）。你是群主 👑。不选任何人也可以创建，之后用邀请码进群。',
+  createGroupBtn:'👥 创建群聊', joinGroupTitle:'🔑 用邀请码加入群聊',
+  joinGroupDesc:'输入群主发来的邀请码（例如 <b>AB12CD</b>）——立即进群，无需与群中任何人先加好友。',
+  inviteCodeLabel:'群邀请码', phInviteCode:'6 位邀请码...', joinGroupBtn:'加入群聊', groupInfoTitle:'👥 群资料',
+  addMembersTitle:'➕ 添加群成员', addMembersDesc:'勾选好友将其加入群聊。对方无论在哪里都会收到邀请。', addToGroup:'加入群聊',
+  noCover:'还没有封面照片', avatarT:'头像', changeAvatar:'📷 更换头像', changeCover:'🖼️ 更换封面照片',
+  removeAvatar:'删除头像', removeCover:'删除封面照片', bioLabel:'简介', phBio:'用几句话介绍自己...',
+  newPasswordOptional:'新密码（不改请留空）', saveChanges:'保存更改', exportData:'⬇️ 导出我的全部数据（JSON）',
+  browserNotifs:'🔔 开启浏览器通知', deleteAccount:'⚠️ 删除我的账号与数据', logout:'🚪 退出登录',
+  addFriendTitle:'➕ 添加好友',
+  addFriendDesc:'输入对方的 <b>@username</b> 代码并发送好友请求。对方会收到<b>通知 🔔</b>——对方接受后你们就能在任何地方聊天了。',
+  friendCodeLabel:'好友的 @username 代码', phFriendCode:'@名字-1234', sendInvite:'发送请求',
+  yourCodeHint:'💡 你的代码就在左侧栏名字下方（例如 <b>@幽灵-4821</b>）——把代码发给朋友，他们就能添加你。',
+  friendNotifsTitle:'🔔 好友通知', noInvites:'还没有好友请求。有人发送请求时，会显示在这里供你接受。',
+  cropImage:'裁剪图片', zoomOutT:'缩小', zoomAria:'缩放级别', zoomInT:'放大', rotateT:'旋转 90°',
+  cropHint:'拖动图片移动位置 • 拉动滑杆、点击 +/− 或双指缩放来放大/缩小以适配边框。',
+  cancel:'取消', useThisImage:'使用这张图片', viewProfile:'查看资料', messageBtn:'💬 发消息', openChatInfo:'ℹ️ 打开聊天信息', language:'语言',
+  yesterday:'昨天', today:'今天', helloName:'👋 你好，{name}！你的消息保存在本机上。',
+  nobodyOnline:'目前没有人在线', noMessagesStart:'还没有消息——开始聊天吧！', recalledMsg:'消息已撤回',
+  imageMsg:'📷 图片', voiceMsg:'🎙️ 语音消息', noFriendsTitle:'还没有好友',
+  noFriendsDesc:'由于尚未添加任何好友，列表为空。<br>点击底部栏的好友按钮，输入好友的 @username 开始聊天——或在底部栏创建群聊。',
+  noConversations:'还没有任何对话。', notFound:'没有找到此人。', groupTag:'👥 群聊', youPrefix:'你：',
+  someoneTyping:'有人正在输入...', groupMembersLine:'👥 群聊 · {n} 名成员', owner:'👑 群主', groupAdmin:'⭐ 管理员', member:'成员',
+  typingNow:'正在输入...', activeStatus:'在线', offlineStatus:'离线', accountDeleted:'账号已注销',
+  offlineStillFriend:'离线——仍在你的好友列表中', peerNoBio:'还没有简介。',
+  peerNoteDeleted:'此账号已被注销。', peerNoteNotFriend:'你们还不是好友——对方发送请求时，请点铃铛 🔔 接受。',
+  youSuffix:'（你）', demote:'⬇️ 降为成员', promote:'⭐ 设为管理员', removeFromGroup:'⛔ 移出群聊',
+  changeGroupLogo:'🖼️ 更换群头像', pinnedGroupTap:'📌 已置顶——点击取消置顶', pinGroupTop:'📌 将此群聊置顶到列表顶部',
+  inviteCodeShare:'🔑 群邀请码——分享给任何地方的朋友', copyInviteCode:'📋 复制邀请码', newCode:'🔄 生成新代码',
+  addFriendsToGroup:'➕ 添加好友进群', groupMembersTitle:'群成员', youAreGroup:'👥 {n} 名成员 · 你是：<b>{role}</b>',
+  leaveGroup:'👋 退出群聊', disbandGroup:'🗑️ 解散群聊', renameGroupT:'群聊改名',
+  kickConfirm:'将 {name} 移出群聊“{group}”吗？',
+  leaveConfirm:'退出群聊“{name}”吗？\n\n你在群中的全部帖子、图片和表情都会从所有人的设备上删除——就像从未加入过群聊，且不会有任何退群通知。',
+  disbandConfirm:'解散群聊“{name}”吗？\n\n整个群聊、帖子、图片和表情都会从每位成员的设备上删除，包括你自己。',
+  disbandOnlyManager:'只有群主/管理员才能解散群聊',
+  disbandedToast:'🗑️ 已解散群聊“{name}”——已在所有人的设备上删除', leftGroupToast:'👋 已退出群聊“{name}”',
+  phGroupMessage:'💬 给群里发消息...', noFriendsInGroup:'还没有好友——先创建群聊，之后把邀请码 🔑 发给其他人即可。',
+  postsEmpty:'📝 群里还没有帖子。<br>来发第一篇吧！',
+  likeBtn:'❤️ 点赞', commentBtn:'💬 评论', phWriteComment:'💬 写评论...（回车发送）', sendCommentT:'发送评论',
+  deletePostT:'删除帖子', deleteComment:'🗑️ 删除',
+  deletePostConfirm:'删除这篇帖子吗？其下全部评论也会一并删除，无法撤销。', deleteCommentConfirm:'删除这条评论吗？',
+  relayLocal:'💾 保存在本机', relayUnavailable:'🌐 中继：不可用', relayConnected:'🌐 中继：已连接',
+  relayLost:'🌐 中继：连接中断，正在重试...', relayReconnecting:'🌐 中继：正在重新连接...',
+  pinnedTap:'📌 已置顶——点击取消置顶', pinChatTop:'📌 置顶此对话', onThisDevice:' · 本机用户',
+  noSharedImages:'还没有图片', mutedTapInfo:'🔔 已静音——点击取消静音', mutedTapProfile:'🔔 已静音——点击开启通知',
+  mutedToast:'🔕 已静音与 {name} 的通知', unmutedToast:'🔔 已开启通知',
+  incomingInvites:'👥 收到的好友请求', sentInvites:'⏳ 已发送的请求', accept:'✓ 接受', declineBtn:'拒绝',
+  waitingAccept:' —— 等待对方接受', waitingAcceptNet:' —— 等待对方接受（通过网络）',
+  validName:'请输入有效的姓名', passwordMin6:'新密码至少 6 个字符', saved:'✅ 已保存更改',
+  downloadedData:'⬇️ 你的数据已下载',
+  avatarChosen:'📷 头像已选——记得点保存更改', coverChosen:'🖼️ 封面已选——记得点保存更改',
+  deleteAccountBtnAnon:'🕶️ 注销身份并删除本机全部数据', deleteAccountBtnNormal:'⚠️ 删除我的账号与数据',
+  tapViewProfile:'点击查看资料', tapEditProfile:'点击编辑资料',
+  pinnedConvToast:'📌 对话已置顶到列表顶部', unpinnedConvToast:'📌 已取消置顶对话',
+  unfriendConfirm:'删除好友 {name} 吗？\n\n你们的全部聊天记录都会从你的设备上删除。',
+  clearChatConfirm:'删除与 {name} 的全部消息吗？此操作无法撤销。',
+  deleteAccountConfirm:'永久删除你的账号和本机全部数据吗？\n\n曾经的好友会收到通知，他们设备上的聊天记录也会被删除。',
+  anonWipeConfirm:'🕶️ 注销此匿名身份吗？\n\n你的名字、@{handle} 代码、本机全部消息和数据将被永久删除——就像卸载应用一样，无法恢复！'
+},
+hi: {
+  login:'साइन इन करें', register:'पंजीकरण करें', welcomeBack:'वापस स्वागत है 👋', username:'उपयोगकर्ता नाम', password:'पासवर्ड',
+  anonLogin:'🕶️ गुमनाम रूप से आगे बढ़ें — कोई पासवर्ड नहीं, सिर्फ आपका नाम', createAccountTitle:'नया खाता बनाएं ✨', fullName:'पूरा नाम',
+  phExampleName:'उदाहरण: राहुल शर्मा', phMin3:'कम से कम 3 अक्षर', phMin6:'कम से कम 6 अक्षर', bioOptional:'संक्षिप्त परिचय (वैकल्पिक)',
+  phBioExample:'छात्र, कॉफ़ी प्रेमी ☕', createAccount:'खाता बनाएं', anonTitle:'🕶️ गुमनाम पहचान बनाएं',
+  anonDesc:'कोई पासवर्ड, ईमेल या फ़ोन नंबर नहीं चाहिए। बस एक ऐसा नाम चुनें जो दूसरों को दिखे — एक गुमनाम कोड अपने आप बन जाता है और सब कुछ केवल इसी डिवाइस पर सेव होता है।',
+  yourName:'आपका नाम', phAnonName:'उदाहरण: भूत, काली बिल्ली, अजनबी...', startNoPass:'✨ शुरू करें — कोई पासवर्ड नहीं',
+  backToPassword:'← पासवर्ड साइन-इन पर वापस जाएं',
+  secretNote:'⚠️ एक गुप्त ऐप जहाँ "डिलीट मतलब हमेशा के लिए गया": ऐप अनइंस्टॉल करने (या ब्राउज़र डेटा साफ़ करने) से आपकी पहचान और सारी बातचीत हमेशा के लिए गायब हो जाएगी। कोई रिकवरी नहीं।',
+  localNote:'🔒 आपका खाता और संदेश केवल इसी डिवाइस के ब्राउज़र में सेव होते हैं (localStorage)। ब्राउज़र डेटा साफ़ करने से ChatX डेटा भी मिट जाएगा।',
+  profileSettings:'प्रोफ़ाइल और सेटिंग्स', friendNotifs:'🔔 दोस्त सूचनाएँ', themeToggle:'लाइट / डार्क थीम बदलें',
+  phSearch:'खोजें', allChats:'सभी बातचीत', chatsTab:'चैट', friendsTab:'दोस्त', createGroupTab:'समूह बनाएं', joinGroupTab:'समूह से जुड़ें',
+  welcomeChatX:'ChatX में आपका स्वागत है',
+  emptyChatDesc:'नीचे बार में <b>दोस्त</b> पर टैप करें, अपने दोस्त का <b>@username</b> कोड डालें और उनके स्वीकार करने का इंतज़ार करें — दोस्त बनते ही आप चैट कर सकते हैं। या Facebook जैसे समूह के लिए नीचे बार में <b>समूह बनाएं</b> पर टैप करें, एडमिन और इनवाइट कोड के साथ 🔑।',
+  viewInfoT:'जानकारी देखें', chatInfoT:'चैट जानकारी', groupChatTab:'💬 समूह चैट', postsTab:'📝 पोस्ट', replyingTo:'जवाब दे रहे हैं',
+  imageSelected:'तस्वीर चुनी गई', tapSendImage:'यह तस्वीर भेजने के लिए भेजें पर टैप करें', removeImageT:'चुनी तस्वीर हटाएं', emojiT:'इमोजी', sendImageT:'तस्वीर भेजें',
+  phTypeMessage:'संदेश लिखें...', recordT:'रिकॉर्ड करें', sendT:'भेजें', phPost:'💬 समूह में पोस्ट करें... (Enter से पोस्ट, Shift+Enter नई लाइन)',
+  addImage:'🖼️ तस्वीर जोड़ें', publishPost:'📝 पोस्ट करें', information:'जानकारी', sharedImages:'इस चैट में भेजी गई तस्वीरें', utilities:'उपयोगी क्रियाएँ',
+  searchInChat:'🔍 इस चैट में खोजें', muteChat:'🔕 इस चैट को म्यूट करें', pinChat:'📌 इस बातचीत को पिन करें',
+  unfriend:'👋 दोस्त हटाएं', clearChat:'🗑️ इस व्यक्ति के सारे संदेश मिटाएं',
+  infoNoteStored:'संदेश इस ब्राउज़र के localStorage में सेव होते हैं और खुले टैब्स में तुरंत सिंक हो जाते हैं (BroadcastChannel)।',
+  createGroupNew:'👥 नया समूह बनाएं',
+  createGroupDesc:'Facebook जैसा समूह बनाएं: नाम और लोगो चुनें, दोस्तों को आमंत्रित करें और <b>एडमिन</b> चुनें (☆ टैप करें)। बनने के बाद एक <b>इनवाइट कोड 🔑</b> मिलेगा — किसी को भी भेजें, कोड डालते ही वे जुड़ जाएंगे, दोस्ती की ज़रूरत नहीं।',
+  chooseGroupLogo:'🖼️ समूह का लोगो चुनें', groupName:'समूह का नाम', phGroupName:'उदाहरण: कक्षा 12A, खाना क्लब, गेम टीम...',
+  groupFriendsLabel:'समूह के दोस्त — अभी जोड़ने के लिए टिक करें',
+  groupStarNote:'☆ = इस व्यक्ति को <b>एडमिन</b> बनाएं (नाम/लोगो बदलना, सदस्य जोड़ना या हटाना...)। आप समूह के मालिक हैं 👑। किसी को चुने बिना भी समूह बन सकता है — बाद में इनवाइट कोड से लोग जुड़ सकते हैं।',
+  createGroupBtn:'👥 समूह बनाएं', joinGroupTitle:'🔑 इनवाइट कोड से समूह में शामिल हों',
+  joinGroupDesc:'समूह के मालिक द्वारा भेजा गया इनवाइट कोड डालें (उदाहरण <b>AB12CD</b>) — तुरंत जुड़ जाएँ, समूह में किसी से दोस्ती की ज़रूरत नहीं।',
+  inviteCodeLabel:'समूह इनवाइट कोड', phInviteCode:'6 अक्षर का कोड...', joinGroupBtn:'समूह से जुड़ें', groupInfoTitle:'👥 समूह जानकारी',
+  addMembersTitle:'➕ समूह में सदस्य जोड़ें', addMembersDesc:'समूह में जोड़ने के लिए दोस्तों को टिक करें। वे कहीं भी हों, उन्हें निमंत्रण मिलेगा।', addToGroup:'समूह में जोड़ें',
+  noCover:'अभी कोई कवर तस्वीर नहीं', avatarT:'प्रोफ़ाइल तस्वीर', changeAvatar:'📷 प्रोफ़ाइल तस्वीर बदलें', changeCover:'🖼️ कवर तस्वीर बदलें',
+  removeAvatar:'प्रोफ़ाइल तस्वीर हटाएं', removeCover:'कवर तस्वीर हटाएं', bioLabel:'परिचय', phBio:'अपने बारे में कुछ लाइनें...',
+  newPasswordOptional:'नया पासवर्ड (न बदलना हो तो खाली छोड़ें)', saveChanges:'बदलाव सेव करें', exportData:'⬇️ मेरा सारा डेटा निर्यात करें (JSON)',
+  browserNotifs:'🔔 ब्राउज़र सूचनाएँ चालू करें', deleteAccount:'⚠️ मेरा खाता और डेटा मिटाएँ', logout:'🚪 साइन आउट',
+  addFriendTitle:'➕ दोस्त जोड़ें',
+  addFriendDesc:'दूसरे व्यक्ति का <b>@username</b> कोड डालें और दोस्ती का अनुरोध भेजें। उन्हें <b>सूचना 🔔</b> मिलेगी — उनके स्वीकार करते ही आप कहीं से भी चैट कर सकते हैं।',
+  friendCodeLabel:'आपके दोस्त का @username कोड', phFriendCode:'@नाम-1234', sendInvite:'अनुरोध भेजें',
+  yourCodeHint:'💡 आपका कोड बाईं ओर आपके नाम के ठीक नीचे है (उदाहरण <b>@भूत-4821</b>) — दोस्तों को यह कोड भेजें ताकि वे आपको जोड़ सकें।',
+  friendNotifsTitle:'🔔 दोस्त सूचनाएँ', noInvites:'अभी कोई दोस्ती अनुरोध नहीं है। जब कोई अनुरोध भेजेगा, तो स्वीकार करने के लिए वह यहाँ दिखेगा।',
+  cropImage:'तस्वीर काटें', zoomOutT:'छोटा करें', zoomAria:'ज़ूम स्तर', zoomInT:'बड़ा करें', rotateT:'90° घुमाएं',
+  cropHint:'तस्वीर हिलाने के लिए उसे खींचें • स्लाइडर, +/− बटन या दो उँगलियों से ज़ूम इन/आउट करके फ्रेम में फिट करें।',
+  cancel:'रद्द करें', useThisImage:'यह तस्वीर इस्तेमाल करें', viewProfile:'प्रोफ़ाइल देखें', messageBtn:'💬 संदेश भेजें', openChatInfo:'ℹ️ चैट जानकारी खोलें', language:'भाषा',
+  yesterday:'कल', today:'आज', helloName:'👋 नमस्ते {name}! आपके संदेश इसी डिवाइस पर सेव होते हैं।',
+  nobodyOnline:'अभी कोई ऑनलाइन नहीं है', noMessagesStart:'अभी कोई संदेश नहीं — चैट शुरू करें!', recalledMsg:'संदेश वापस लिया गया',
+  imageMsg:'📷 तस्वीर', voiceMsg:'🎙️ वॉइस संदेश', noFriendsTitle:'अभी कोई दोस्त नहीं',
+  noFriendsDesc:'आपकी सूची खाली है क्योंकि अभी आपके कोई दोस्त नहीं हैं।<br>शुरू करने के लिए नीचे बार में दोस्त बटन पर टैप करें और दोस्त का @username डालें — या नीचे बार में समूह बनाएं।',
+  noConversations:'अभी कोई बातचीत नहीं है।', notFound:'कोई नहीं मिला।', groupTag:'👥 समूह', youPrefix:'आप: ',
+  someoneTyping:'कोई लिख रहा है...', groupMembersLine:'👥 समूह · {n} सदस्य', owner:'👑 मालिक', groupAdmin:'⭐ एडमिन', member:'सदस्य',
+  typingNow:'लिख रहे हैं...', activeStatus:'अभी सक्रिय', offlineStatus:'ऑफ़लाइन', accountDeleted:'खाता हटा दिया गया',
+  offlineStillFriend:'ऑफ़लाइन — अभी भी आपकी दोस्त सूची में है', peerNoBio:'अभी कोई परिचय नहीं।',
+  peerNoteDeleted:'यह खाता हटा दिया गया है।', peerNoteNotFriend:'आप अभी इस व्यक्ति के दोस्त नहीं हैं — जब वे अनुरोध भेजें तो घंटी 🔔 से स्वीकार करें।',
+  youSuffix:' (आप)', demote:'⬇️ सदस्य बनाएं', promote:'⭐ एडमिन बनाएं', removeFromGroup:'⛔ समूह से हटाएं',
+  changeGroupLogo:'🖼️ समूह का लोगो बदलें', pinnedGroupTap:'📌 पिन किया गया — हटाने के लिए टैप करें', pinGroupTop:'📌 इस समूह को सूची के ऊपर पिन करें',
+  inviteCodeShare:'🔑 समूह इनवाइट कोड — कहीं भी दोस्तों के साथ साझा करें', copyInviteCode:'📋 इनवाइट कोड कॉपी करें', newCode:'🔄 नया कोड बनाएं',
+  addFriendsToGroup:'➕ समूह में दोस्त जोड़ें', groupMembersTitle:'समूह के सदस्य', youAreGroup:'👥 {n} सदस्य · आप हैं: <b>{role}</b>',
+  leaveGroup:'👋 समूह छोड़ें', disbandGroup:'🗑️ समूह भंग करें', renameGroupT:'समूह का नाम बदलें',
+  kickConfirm:'{name} को समूह "{group}" से हटाएं?',
+  leaveConfirm:'समूह "{name}" छोड़ें?\n\nसमूह में आपकी सारी पोस्ट, तस्वीरें और प्रतिक्रियाएँ हर किसी के डिवाइस से मिट जाएँगी — जैसे आप कभी समूह में थे ही नहीं, और किसी को छोड़ने की सूचना नहीं मिलेगी।',
+  disbandConfirm:'समूह "{name}" भंग करें?\n\nपूरा समूह, पोस्ट, तस्वीरें और प्रतिक्रियाएँ हर सदस्य के डिवाइस से मिट जाएँगी, आपके सहित।',
+  disbandOnlyManager:'केवल मालिक/एडमिन ही समूह भंग कर सकते हैं',
+  disbandedToast:'🗑️ समूह "{name}" भंग किया गया — हर किसी के डिवाइस से मिटा दिया गया', leftGroupToast:'👋 समूह "{name}" छोड़ा गया',
+  phGroupMessage:'💬 समूह को संदेश भेजें...', noFriendsInGroup:'अभी कोई दोस्त नहीं — फिर भी समूह बना लें, बाद में इनवाइट कोड 🔑 सबको भेज दें।',
+  postsEmpty:'📝 इस समूह में अभी कोई पोस्ट नहीं है।<br>पहली पोस्ट आप ही करें!',
+  likeBtn:'❤️ पसंद', commentBtn:'💬 टिप्पणी', phWriteComment:'💬 टिप्पणी लिखें... (Enter भेजें)', sendCommentT:'टिप्पणी भेजें',
+  deletePostT:'पोस्ट हटाएं', deleteComment:'🗑️ हटाएं',
+  deletePostConfirm:'यह पोस्ट हटाएं? इसकी सारी टिप्पणियाँ भी हट जाएँगी। यह वापस नहीं आएगा।', deleteCommentConfirm:'यह टिप्पणी हटाएं?',
+  relayLocal:'💾 इसी डिवाइस पर सेव', relayUnavailable:'🌐 रिले: उपलब्ध नहीं', relayConnected:'🌐 रिले: जुड़ा हुआ',
+  relayLost:'🌐 रिले: कनेक्शन टूटा, फिर कोशिश हो रही है...', relayReconnecting:'🌐 रिले: फिर से जुड़ रहे हैं...',
+  pinnedTap:'📌 पिन किया गया — हटाने के लिए टैप करें', pinChatTop:'📌 इस बातचीत को पिन करें', onThisDevice:' · इस डिवाइस का उपयोगकर्ता',
+  noSharedImages:'अभी कोई तस्वीर नहीं', mutedTapInfo:'🔔 म्यूट है — अनम्यूट के लिए टैप करें', mutedTapProfile:'🔔 म्यूट है — सूचनाएँ चालू करने के लिए टैप करें',
+  mutedToast:'🔕 {name} के लिए सूचनाएँ म्यूट की गईं', unmutedToast:'🔔 सूचनाएँ फिर से चालू',
+  incomingInvites:'👥 आने वाले दोस्ती अनुरोध', sentInvites:'⏳ भेजे गए अनुरोध', accept:'✓ स्वीकार करें', declineBtn:'अस्वीकार करें',
+  waitingAccept:' — स्वीकार किए जाने का इंतज़ार है', waitingAcceptNet:' — स्वीकार किए जाने का इंतज़ार है (नेटवर्क से)',
+  validName:'कृपया सही नाम डालें', passwordMin6:'नया पासवर्ड कम से कम 6 अक्षर का हो', saved:'✅ बदलाव सेव हो गए',
+  downloadedData:'⬇️ आपका डेटा डाउनलोड हो गया',
+  avatarChosen:'📷 प्रोफ़ाइल तस्वीर चुनी गई — बदलाव सेव करना न भूलें', coverChosen:'🖼️ कवर तस्वीर चुनी गई — बदलाव सेव करना न भूलें',
+  deleteAccountBtnAnon:'🕶️ पहचान मिटाएँ और इस डिवाइस का सारा डेटा साफ़ करें', deleteAccountBtnNormal:'⚠️ मेरा खाता और डेटा मिटाएँ',
+  tapViewProfile:'प्रोफ़ाइल देखने के लिए टैप करें', tapEditProfile:'प्रोफ़ाइल बदलने के लिए टैप करें',
+  pinnedConvToast:'📌 बातचीत सूची के ऊपर पिन हो गई', unpinnedConvToast:'📌 बातचीत पिन से हटाई गई',
+  unfriendConfirm:'{name} को दोस्त से हटाएं?\n\nउनके साथ आपकी पूरी चैट आपके डिवाइस से मिट जाएगी।',
+  clearChatConfirm:'{name} के साथ सारे संदेश मिटाएं? यह वापस नहीं आएगा।',
+  deleteAccountConfirm:'अपना खाता और इस डिवाइस का सारा डेटा हमेशा के लिए मिटाएं?\n\nजो लोग आपके दोस्त थे उन्हें सूचना मिलेगी और उनके डिवाइस पर आपके साथ की चैट भी मिट जाएगी।',
+  anonWipeConfirm:'🕶️ इस गुमनाम पहचान को मिटाएं?\n\nआपका नाम, @{handle} कोड, सारे संदेश और इस डिवाइस का डेटा हमेशा के लिए मिट जाएगा — ठीक ऐप हटाने जैसा। कोई रिकवरी नहीं!'
+}};
+let curLang = 'vi';
+try { const _sl = localStorage.getItem('chatx_lang'); if (_sl && I18N[_sl]) curLang = _sl; } catch(e){}
+function appLocale(){ return curLang === 'zh' ? 'zh-CN' : curLang === 'hi' ? 'hi-IN' : curLang === 'en' ? 'en-US' : 'vi-VN'; }
+function t(key, vars){
+  let s = (I18N[curLang] && I18N[curLang][key] != null) ? I18N[curLang][key] : (I18N.vi[key] != null ? I18N.vi[key] : key);
+  if (vars) for (const k in vars) s = String(s).split('{' + k + '}').join(vars[k]);
+  return s;
+}
+function savedLangFor(id){
+  try {
+    if (id){ const p = localStorage.getItem('chatx_lang_' + id); if (p && I18N[p]) return p; }
+    const g = localStorage.getItem('chatx_lang');
+    if (g && I18N[g]) return g;
+  } catch(e){}
+  return 'vi';
+}
+function applyLanguage(lang, userId, opts){
+  if (!I18N[lang]) lang = 'vi';
+  curLang = lang;
+  try {
+    localStorage.setItem('chatx_lang', lang);
+    if (userId) localStorage.setItem('chatx_lang_' + userId, lang);
+  } catch(e){}
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang === 'hi' ? 'hi-IN' : lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { const v = I18N[lang][el.dataset.i18n]; if (v != null) el.innerHTML = v; });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { const v = I18N[lang][el.dataset.i18nPh]; if (v != null) el.placeholder = v; });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { const v = I18N[lang][el.dataset.i18nTitle]; if (v != null) el.title = v; });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { const v = I18N[lang][el.dataset.i18nAria]; if (v != null) el.setAttribute('aria-label', v); });
+  const sel = document.getElementById('langSelect'); if (sel) sel.value = lang;
+  if (opts && opts.rerender && typeof me !== 'undefined' && me && me.id){ try { rerenderAll(); } catch(e){} }
+}
+function rerenderAll(){
+  renderMe(); renderChatList(); renderOnlineRow(); updateFriendBadge();
+  if (typeof renderFriendSections === 'function') renderFriendSections();
+  if (typeof renderEditProfilePhotos === 'function') renderEditProfilePhotos();
+  if (activePeerId){
+    renderMessages(); updatePeerStatus();
+    const mi = $('#msgInput');
+    if (mi) mi.placeholder = isGroupId(activePeerId) ? t('phGroupMessage') : t('phTypeMessage');
+    if (isGroupId(activePeerId)){
+      const tabBtn = $('#grpTabPosts');
+      if (tabBtn && tabBtn.classList.contains('active') && typeof renderPosts === 'function') renderPosts(grpIdOf(activePeerId));
+    }
+    const ip = $('#infoPanel');
+    if (ip && !ip.classList.contains('hidden') && typeof fillInfoPanel === 'function') fillInfoPanel();
+  }
+  const gim = $('#groupInfoModal');
+  if (gim && !gim.classList.contains('hidden') && currentGroupInfoGid && typeof renderGroupInfo === 'function') renderGroupInfo(currentGroupInfoGid);
+  const ppm = $('#peerProfileModal');
+  if (ppm && !ppm.classList.contains('hidden') && peerProfileUserId && typeof refreshPeerProfileActions === 'function'){
+    const c = contactById(peerProfileUserId); if (c) refreshPeerProfileActions(c);
+  }
+}
 function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
@@ -15,14 +406,14 @@ function avatarInner(u){
 }
 function avatarHTML(u, cls = ''){
   const safe = u || { name:'?', color:'#666' };
-  const tap = safe.id ? ` data-avatar-user="${esc(safe.id)}" title="Bấm để xem hồ sơ"` : '';
+  const tap = safe.id ? ` data-avatar-user="${esc(safe.id)}" title="${t('tapViewProfile')}"` : '';
   return `<span class="avatar ${cls}" style="background:${esc(safe.color || '#666')}"${tap}>${avatarInner(safe)}</span>`;
 }
 function paintAvatar(el, u, tap = true){
   if (!el || !u) return;
   el.innerHTML = avatarInner(u);
   el.style.background = u.color || '#666';
-  if (tap && u.id){ el.dataset.avatarUser = u.id; el.title = (me && u.id === me.id) ? 'Bấm để sửa hồ sơ' : 'Bấm để xem hồ sơ'; }
+  if (tap && u.id){ el.dataset.avatarUser = u.id; el.title = (me && u.id === me.id) ? t('tapEditProfile') : t('tapViewProfile'); }
   else delete el.dataset.avatarUser;
 }
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
@@ -97,17 +488,17 @@ function fmtTime(ts){
   const d = new Date(ts), now = new Date();
   const sameDay = d.toDateString() === now.toDateString();
   const y = new Date(now); y.setDate(now.getDate()-1);
-  const hm = d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+  const hm = d.toLocaleTimeString(appLocale(),{hour:'2-digit',minute:'2-digit'});
   if (sameDay) return hm;
-  if (d.toDateString() === y.toDateString()) return 'Hôm qua ' + hm;
-  return d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'}) + ' ' + hm;
+  if (d.toDateString() === y.toDateString()) return t('yesterday') + ' ' + hm;
+  return d.toLocaleDateString(appLocale(),{day:'2-digit',month:'2-digit'}) + ' ' + hm;
 }
 function dayLabel(ts){
   const d = new Date(ts), now = new Date();
-  if (d.toDateString() === now.toDateString()) return 'Hôm nay';
+  if (d.toDateString() === now.toDateString()) return t('today');
   const y = new Date(now); y.setDate(now.getDate()-1);
-  if (d.toDateString() === y.toDateString()) return 'Hôm qua';
-  return d.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  if (d.toDateString() === y.toDateString()) return t('yesterday');
+  return d.toLocaleDateString(appLocale(),{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
 }
 
 /* ---------- Dọn tài khoản mẫu cũ ---------- */
@@ -367,18 +758,18 @@ function renderFriendSections(){
   if (!inc || !out) return;
   const mine = myFriendsData();
   const note = $('#notifEmptyNote'); if (note) note.classList.toggle('hidden', mine.in.length > 0 || mine.out.length > 0);
-  inc.innerHTML = mine.in.length ? '<b class="sub-title">👥 Lời mời kết bạn đến</b>' + mine.in.map(r => {
+  inc.innerHTML = mine.in.length ? '<b class="sub-title">' + t('incomingInvites') + '</b>' + mine.in.map(r => {
     const u = contactById(r.from); if (!u) return '';
-    return `<div class="friend-sec-row">${avatarHTML(u)}<span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
+    return `<div class="friend-sec-row">${avatarHTML(u)}<span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">${t('accept')}</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">${t('declineBtn')}</button></div>`;
   }).join('') : '';
-  out.innerHTML = mine.out.length ? '<b class="sub-title">⏳ Đã gửi lời mời</b>' + mine.out.map(r => {
+  out.innerHTML = mine.out.length ? '<b class="sub-title">' + t('sentInvites') + '</b>' + mine.out.map(r => {
     const u = r.to ? contactById(r.to) : null;
     if (!u && !r.handle) return '';
     const label = u ? u.name : ('@' + r.handle);
-    const sub = u ? ('@' + u.username + ' — đang chờ chấp nhận') : ('@' + r.handle + ' — đang chờ chấp nhận (qua mạng)');
+    const sub = u ? ('@' + u.username + t('waitingAccept')) : ('@' + r.handle + t('waitingAcceptNet'));
     const fid = u ? u.id : r.handle;
     const fact = u ? 'cancel' : 'cancel-remote';
-    return `<div class="friend-sec-row">${avatarHTML(u || { name:label, color:'#666' })}<span class="fmain"><b>${esc(label)}</b><small>${esc(sub)}</small></span><button class="fact-btn fact-ghost" data-fact="${fact}" data-fact-id="${fid}">Huỷ</button></div>`;
+    return `<div class="friend-sec-row">${avatarHTML(u || { name:label, color:'#666' })}<span class="fmain"><b>${esc(label)}</b><small>${esc(sub)}</small></span><button class="fact-btn fact-ghost" data-fact="${fact}" data-fact-id="${fid}">${t('cancel')}</button></div>`;
   }).join('') : '';
 }
 function openFriendModal(){
@@ -428,6 +819,7 @@ function enterApp(user){
   purgeOrphanConversations();
   purgeSelfFriendData();
   applyTheme();
+  applyLanguage(savedLangFor(user.id), user.id);
   $('#authScreen').classList.add('hidden');
   $('#appScreen').classList.remove('hidden');
   renderMe(); renderChatList(); renderOnlineRow(); updateFriendBadge();
@@ -435,7 +827,7 @@ function enterApp(user){
   connectMqtt();
   if (mqttConnected && me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} friendIds().forEach(subscribePair); Object.keys(groupsDB).forEach(subscribeGroup); }
   setInterval(broadcastPresence, 4000);
-  toast('👋 Xin chào ' + me.name + '! Tin nhắn của bạn được lưu trên máy này.');
+  toast(t('helloName', { name: me.name }));
 }
 function renderMe(){
   const av = $('#meAvatar');
@@ -447,7 +839,7 @@ function renderMe(){
 function logout(force){
   /* Danh tính ẩn danh không có mật khẩu để quay lại -> đăng xuất = huỷ sạch, giống xoá app */
   if (me && (me.isAnon || IS_APP)){
-    if (!force && !confirm('🕶️ Huỷ danh tính ẩn danh?\n\nTên gọi, mã @' + (me.username||'') + ', toàn bộ tin nhắn và dữ liệu trên máy này sẽ bị xoá vĩnh viễn — giống như gỡ app. Không khôi phục được!')) return;
+    if (!force && !confirm(t('anonWipeConfirm', { handle: (me.username || '') }))) return;
     notifyAccountDeleted();
     setTimeout(() => {
       Object.keys(localStorage).filter(k => k.startsWith('chatx_')).forEach(k => localStorage.removeItem(k));
@@ -480,7 +872,7 @@ function allContacts(){
 function renderOnlineRow(){
   const row = $('#onlineRow'); row.innerHTML = '';
   const list = allContacts().filter(isOnline);
-  if (!list.length){ row.innerHTML = '<span style="font-size:12px;color:var(--muted)">Không ai đang online lúc này</span>'; return; }
+  if (!list.length){ row.innerHTML = '<span style="font-size:12px;color:var(--muted)">' + t('nobodyOnline') + '</span>'; return; }
   list.forEach(c => {
     const d = document.createElement('button');
     d.className = 'online-item';
@@ -490,11 +882,11 @@ function renderOnlineRow(){
   });
 }
 function lastMsgPreview(m){
-  if (!m) return 'Chưa có tin nhắn — bắt đầu chat nào!';
-  if (m.recalled) return 'Tin nhắn đã thu hồi';
+  if (!m) return t('noMessagesStart');
+  if (m.recalled) return t('recalledMsg');
   if (m.type === 'system') return m.text;
-  if (m.type === 'image') return '📷 Hình ảnh';
-  if (m.type === 'audio') return '🎙️ Tin nhắn thoại';
+  if (m.type === 'image') return t('imageMsg');
+  if (m.type === 'audio') return t('voiceMsg');
   return m.text;
 }
 function renderChatList(){
@@ -528,11 +920,11 @@ function renderChatList(){
   });
   if (!entries.length){
     if (!q && friendIds().length === 0 && !Object.keys(groupsDB).length){
-      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn ở thanh dưới, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm ở thanh dưới.</span></div>`;
+      listEl.innerHTML = `<div class="empty-friends">👥<b>${t('noFriendsTitle')}</b><span>${t('noFriendsDesc')}</span></div>`;
     } else if (!q){
-      listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Chưa có cuộc trò chuyện nào.</p>';
+      listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">' + t('noConversations') + '</p>';
     } else {
-      listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Không tìm thấy ai.</p>';
+      listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">' + t('notFound') + '</p>';
     }
     return;
   }
@@ -543,14 +935,14 @@ function renderChatList(){
     const last = en.last, unread = en.unread;
     item.className = 'chat-item' + (activePeerId === peerId ? ' active' : '');
     let prefix = '';
-    if (last && last.senderId === me.id) prefix = 'Bạn: ';
+    if (last && last.senderId === me.id) prefix = t('youPrefix');
     else if (isGrp && last && last.senderName) prefix = last.senderName.split(' ').pop() + ': ';
     if (isGrp){
       const g = en.g;
       item.innerHTML = `
         <span class="avatar-wrap"><span class="avatar" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : initials(g.name)}</span><span class="dot on"></span></span>
         <div class="chat-item-main">
-          <div class="chat-item-name"><b>${esc(g.name)} <span class="grp-tag">👥 Nhóm</span></b><time>${pinnedSet.has(peerId)?'📌 ':''}${last?fmtTime(last.time):''}</time></div>
+          <div class="chat-item-name"><b>${esc(g.name)} <span class="grp-tag">${t('groupTag')}</span></b><time>${pinnedSet.has(peerId)?'📌 ':''}${last?fmtTime(last.time):''}</time></div>
           <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + (en.lastKind === 'post' ? '📝 ' : '') + lastMsgPreview(last))}</div>
         </div>
         ${unread?`<span class="unread">${unread}</span>`:''}`;
@@ -584,7 +976,7 @@ function openConversation(peerId){
   paintAvatar($('#peerAvatar'), c);
   $('#peerName').textContent = c.name;
   paintAvatar($('#typingAvatar'), c);
-  { const mi = $('#msgInput'); if (mi) mi.placeholder = 'Nhắn tin...'; }
+  { const mi = $('#msgInput'); if (mi) mi.placeholder = t('phTypeMessage'); }
   updatePeerStatus();
   renderMessages();
   renderChatList();
@@ -600,8 +992,8 @@ function updatePeerStatus(){
     const el2 = $('#peerStatus'), dot2 = $('#peerDot');
     const typing2 = typingUntil[activePeerId] && typingUntil[activePeerId] > Date.now();
     dot2.className = 'dot on';
-    if (typing2){ el2.textContent = 'Đang có người nhập bài...'; el2.className = 'on'; }
-    else { el2.textContent = '👥 Nhóm · ' + g.members.length + ' thành viên' + (myRole(g) === 'owner' ? ' · 👑 Chủ nhóm' : myRole(g) === 'admin' ? ' · ⭐ Quản trị viên' : ''); el2.className = ''; }
+    if (typing2){ el2.textContent = t('someoneTyping'); el2.className = 'on'; }
+    else { el2.textContent = t('groupMembersLine', { n: g.members.length }) + (myRole(g) === 'owner' ? ' · ' + t('owner') : myRole(g) === 'admin' ? ' · ' + t('groupAdmin') : ''); el2.className = ''; }
     $('#typingRow').classList.toggle('hidden', !typing2);
     return;
   }
@@ -610,9 +1002,9 @@ function updatePeerStatus(){
   if (!c) return;
   const typing = typingUntil[c.id] && typingUntil[c.id] > Date.now();
   dot.className = 'dot' + (isOnline(c) ? ' on' : '');
-  if (typing){ el.textContent = 'Đang nhập...'; el.className = 'on'; }
-  else if (isOnline(c)){ el.textContent = 'Đang hoạt động'; el.className = 'on'; }
-  else { el.textContent = 'Ngoại tuyến'; el.className = ''; }
+  if (typing){ el.textContent = t('typingNow'); el.className = 'on'; }
+  else if (isOnline(c)){ el.textContent = t('activeStatus'); el.className = 'on'; }
+  else { el.textContent = t('offlineStatus'); el.className = ''; }
   $('#typingRow').classList.toggle('hidden', !(typing && activePeerId === c.id));
 }
 $('#backBtn').onclick = () => {
@@ -995,7 +1387,7 @@ window.onScreenshotDetected = function(){
     ding();
     toast('📸 Phát hiện chụp màn hình — đã thông báo cho người đang chat với bạn');
     if (!me || !activePeerId) return;
-    const now = new Date().toLocaleTimeString('vi-VN', { hour:'2-digit', minute:'2-digit' });
+    const now = new Date().toLocaleTimeString(appLocale(), { hour:'2-digit', minute:'2-digit' });
     const k = convKey(me.id, activePeerId);
     allMessages[k] = allMessages[k] || [];
     allMessages[k].push({ id:uid(), type:'system', systemKind:'screenshot', senderId:me.id,
@@ -1069,24 +1461,24 @@ function cancelRemoteRequest(handle){
 }
 function connectMqtt(){
   if (mqttClient || !me) return;
-  if (!window.mqtt){ setRelayStatus('💾 Lưu trên máy này'); return; }
+  if (!window.mqtt){ setRelayStatus(t('relayLocal')); return; }
   try {
     mqttClient = window.mqtt.connect(RELAY_URL, {
       clientId: 'chatx-' + String(me?.username || 'guest').replace(/[^a-zA-Z0-9-_]/g, '-') + '-' + uid(),
       reconnectPeriod: 5000, connectTimeout: 12000, keepalive: 30, queueQoSZero: true
     });
-  } catch(e){ setRelayStatus('🌐 Relay: không khả dụng'); return; }
+  } catch(e){ setRelayStatus(t('relayUnavailable')); return; }
   mqttClient.on('connect', () => {
     mqttConnected = true;
-    setRelayStatus('🌐 Relay qua mạng: đã kết nối');
+    setRelayStatus(t('relayConnected'));
     if (me){ try { mqttClient.subscribe(userTopic(me.username)); } catch(e){} }
     if (me) friendIds().forEach(subscribePair);
     if (me) Object.keys(groupsDB).forEach(subscribeGroup);
     publishPresence();
     setTimeout(resendPendingFriendRequests, 800);
   });
-  mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus('🌐 Relay: mất kết nối, đang thử lại...'); });
-  mqttClient.on('error', () => setRelayStatus('🌐 Relay: đang kết nối lại...'));
+  mqttClient.on('offline', () => { mqttConnected = false; setRelayStatus(t('relayLost')); });
+  mqttClient.on('error', () => setRelayStatus(t('relayReconnecting')));
   mqttClient.on('message', (topic, payload) => handleRelayMessage(topic, payload));
   setInterval(() => { if (me && mqttConnected) publishPresence(); }, 15000);
 }
@@ -1505,7 +1897,7 @@ function openGroupConversation(grpId){
   $('#appScreen').classList.add('mobile-chat');
   refreshGroupHeader(g);
   const mi = $('#msgInput');
-  if (mi) mi.placeholder = '💬 Nhắn tin vào nhóm...';
+  if (mi) mi.placeholder = t('phGroupMessage');
   const pma = $('#postMeAvatar');
   if (pma) paintAvatar(pma, me);
   updatePeerStatus();
@@ -1534,7 +1926,7 @@ function openCreateGroupModal(){
   const list = $('#grpCreateMembers');
   const friends = allContacts();
   list.innerHTML = friends.length ? friends.map(c => grpPickRowHTML(c, 'grp-member-check', true)).join('')
-    : '<p style="color:var(--muted);font-size:13px;padding:6px 2px">Chưa có bạn bè nào — cứ tạo nhóm, rồi gửi mã mời 🔑 cho mọi người vào sau nhé.</p>';
+    : '<p style="color:var(--muted);font-size:13px;padding:6px 2px">' + t('noFriendsInGroup') + '</p>';
   openModal('createGroupModal');
 }
 function createGroupFromUI(){
@@ -1625,35 +2017,35 @@ function renderGroupInfo(gid){
     const r = roleOf(g, m.handle);
     const isMe = m.handle === myHandle();
     const mc = contactByHandle(m.handle);
-    const badge = r === 'owner' ? '👑 Chủ nhóm' : r === 'admin' ? '⭐ Quản trị viên' : 'Thành viên';
+    const badge = r === 'owner' ? t('owner') : r === 'admin' ? t('groupAdmin') : t('member');
     let acts = '';
     if (!isMe){
       if (role === 'owner'){
         acts += r === 'admin'
-          ? `<button data-gact="demote" data-handle="${esc(m.handle)}">⬇️ Hạ xuống thành viên</button>`
-          : `<button data-gact="promote" data-handle="${esc(m.handle)}">⭐ Đặt làm QT</button>`;
+          ? `<button data-gact="demote" data-handle="${esc(m.handle)}">${t('demote')}</button>`
+          : `<button data-gact="promote" data-handle="${esc(m.handle)}">${t('promote')}</button>`;
       }
       if (canManage && r !== 'owner' && !(r === 'admin' && role !== 'owner')){
-        acts += `<button data-gact="kick" data-handle="${esc(m.handle)}" class="danger-link">⛔ Mời ra khỏi nhóm</button>`;
+        acts += `<button data-gact="kick" data-handle="${esc(m.handle)}" class="danger-link">${t('removeFromGroup')}</button>`;
       }
     }
-    return `<div class="grp-member-row">${avatarHTML({ id:isMe ? '' : (mc?.id || ''), name:m.name, color:m.color, avatar:mc?.avatar || m.avatar || '' }, 'sm')}<span class="fmain"><b>${esc(m.name)}${isMe ? ' (bạn)' : ''}</b><small>@${esc(m.handle)} · ${badge}</small></span><span class="grp-member-acts">${acts}</span></div>`;
+    return `<div class="grp-member-row">${avatarHTML({ id:isMe ? '' : (mc?.id || ''), name:m.name, color:m.color, avatar:mc?.avatar || m.avatar || '' }, 'sm')}<span class="fmain"><b>${esc(m.name)}${isMe ? t('youSuffix') : ''}</b><small>@${esc(m.handle)} · ${badge}</small></span><span class="grp-member-acts">${acts}</span></div>`;
   }).join('');
   $('#giBody').innerHTML = `
     <div class="grp-logo-big" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name))}</div>
-    <div class="grp-name-row"><b>${esc(g.name)}</b>${canManage ? '<button class="icon-btn" data-gact="rename" title="Đổi tên nhóm">✏️</button>' : ''}</div>
-    <p class="modal-note" style="text-align:center;margin-top:2px">👥 ${g.members.length} thành viên · Bạn là: <b>${role === 'owner' ? '👑 Chủ nhóm' : role === 'admin' ? '⭐ Quản trị viên' : 'Thành viên'}</b></p>
-    ${canManage ? '<button class="info-action" data-gact="logo">🖼️ Đổi logo nhóm</button>' : ''}
-    <button class="info-action" data-gact="pin">${isPinnedPeer(groupPid(gid)) ? '📌 Đã ghim nhóm — bấm để bỏ ghim' : '📌 Ghim nhóm này lên đầu danh sách'}</button>
-    <label>🔑 Mã mời vào nhóm — chia sẻ cho bạn bè ở bất cứ đâu</label>
+    <div class="grp-name-row"><b>${esc(g.name)}</b>${canManage ? '<button class="icon-btn" data-gact="rename" title="' + t('renameGroupT') + '">✏️</button>' : ''}</div>
+    <p class="modal-note" style="text-align:center;margin-top:2px">${t('youAreGroup', { n: g.members.length, role: role === 'owner' ? t('owner') : role === 'admin' ? t('groupAdmin') : t('member') })}</p>
+    ${canManage ? '<button class="info-action" data-gact="logo">' + t('changeGroupLogo') + '</button>' : ''}
+    <button class="info-action" data-gact="pin">${isPinnedPeer(groupPid(gid)) ? t('pinnedGroupTap') : t('pinGroupTop')}</button>
+    <label>${t('inviteCodeShare')}</label>
     <div class="grp-code">${esc(g.code)}</div>
-    <div class="grp-code-row"><button class="btn-primary small" data-gact="copy-code">📋 Sao chép mã mời</button>${role === 'owner' ? '<button class="btn-primary small" data-gact="regen-code">🔄 Tạo mã mới</button>' : ''}</div>
-    ${canManage ? '<button class="info-action" data-gact="add-member">➕ Thêm bạn bè vào nhóm</button>' : ''}
-    <b class="sub-title">Thành viên nhóm</b>
+    <div class="grp-code-row"><button class="btn-primary small" data-gact="copy-code">${t('copyInviteCode')}</button>${role === 'owner' ? '<button class="btn-primary small" data-gact="regen-code">' + t('newCode') + '</button>' : ''}</div>
+    ${canManage ? '<button class="info-action" data-gact="add-member">' + t('addFriendsToGroup') + '</button>' : ''}
+    <b class="sub-title">${t('groupMembersTitle')}</b>
     <div>${membersHtml}</div>
     <hr>
-    <button class="info-action danger" data-gact="leave">👋 Rời nhóm</button>
-    ${canManage ? '<button class="info-action danger" data-gact="delete">🗑️ Giải tán nhóm</button>' : ''}`;
+    <button class="info-action danger" data-gact="leave">${t('leaveGroup')}</button>
+    ${canManage ? '<button class="info-action danger" data-gact="delete">' + t('disbandGroup') + '</button>' : ''}`;
 }
 function touchGroup(g){ g.updatedAt = Date.now(); saveGroups(); }
 function renameGroup(gid, name){
@@ -1703,7 +2095,7 @@ function kickMember(gid, handle){
   if (tr === 'owner') return toast('👑 Không mời được chủ nhóm ra khỏi nhóm');
   if (tr === 'admin' && mr !== 'owner') return toast('Chỉ chủ nhóm 👑 mới mời được quản trị viên ra');
   const name = memberDisplayName(g, h);
-  if (!confirm('Mời ' + name + ' ra khỏi nhóm "' + g.name + '"?')) return;
+  if (!confirm(t('kickConfirm', { name, group: g.name }))) return;
   g.members = g.members.filter(m => m.handle !== h);
   g.admins = (g.admins || []).filter(x => x !== h);
   touchGroup(g);
@@ -1717,7 +2109,7 @@ function kickMember(gid, handle){
 function leaveGroup(gid){
   const g = groupsDB[gid]; if (!g) return;
   const name = g.name;
-  if (!confirm('Rời khỏi nhóm "' + name + '"?\n\nToàn bộ bài viết, ảnh và cảm xúc của bạn trong nhóm sẽ bị xoá sạch khỏi máy mọi người — như chưa từng ở trong nhóm, và không ai nhận được thông báo rời nhóm.')) return;
+  if (!confirm(t('leaveConfirm', { name }))) return;
   const role = myRole(g);
   const remaining = g.members.filter(m => m.handle !== myHandle());
   if (role === 'owner' && remaining.length){
@@ -1740,12 +2132,12 @@ function leaveGroup(gid){
   closeModal('groupInfoModal');
   if (activePeerId === groupPid(gid)) $('#backBtn').click();
   renderChatList();
-  toast('👋 Đã rời nhóm "' + name + '"');
+  toast(t('leftGroupToast', { name }));
 }
 function deleteGroup(gid){
   const g = groupsDB[gid]; if (!g) return;
-  { const mr = myRole(g); if (mr !== 'owner' && mr !== 'admin') return toast('Chỉ chủ nhóm/quản trị viên mới giải tán nhóm được'); }
-  if (!confirm('Giải tán nhóm "' + g.name + '"?\n\nToàn bộ nhóm, bài viết, ảnh và cảm xúc trong nhóm sẽ bị xoá sạch ở máy mọi thành viên, kể cả chủ nhóm.')) return;
+  { const mr = myRole(g); if (mr !== 'owner' && mr !== 'admin') return toast(t('disbandOnlyManager')); }
+  if (!confirm(t('disbandConfirm', { name: g.name }))) return;
   const name = g.name, code = g.code;
   gPublish(gid, 'g-deleted');
   clearRetained(groupTopic(gid));
@@ -1754,7 +2146,7 @@ function deleteGroup(gid){
   closeModal('groupInfoModal');
   if (activePeerId === groupPid(gid)) $('#backBtn').click();
   renderChatList();
-  toast('🗑️ Đã giải tán nhóm "' + name + '" — xoá sạch ở máy mọi người');
+  toast(t('disbandedToast', { name }));
 }
 let currentAddGroupGid = null;
 function openAddGroupMembers(gid){
@@ -2074,14 +2466,14 @@ function renderPosts(gid){
   const g = groupsDB[gid];
   const posts = (postsDB[gid] || []).slice().sort((a,b) => b.time - a.time);
   if (!posts.length){
-    list.innerHTML = '<div class="posts-empty">📝 Chưa có bài viết nào trong nhóm.<br>Hãy là người đầu tiên đăng bài!</div>';
+    list.innerHTML = '<div class="posts-empty">' + t('postsEmpty') + '</div>';
     markPostsRead(gid);
     return;
   }
   const myR = myRole(g);
   list.innerHTML = posts.map(post => {
     const role = roleOf(g, post.authorHandle);
-    const roleTag = role === 'owner' ? ' <span class="post-role">👑 Chủ nhóm</span>' : role === 'admin' ? ' <span class="post-role">⭐ Quản trị viên</span>' : '';
+    const roleTag = role === 'owner' ? ' <span class="post-role">' + t('owner') + '</span>' : role === 'admin' ? ' <span class="post-role">' + t('groupAdmin') + '</span>' : '';
     const canDel = post.authorHandle === myHandle() || myR === 'owner' || myR === 'admin';
     const rc = Object.keys(post.reactions || {}).length;
     const iLiked = !!(post.reactions || {})[me.id];
@@ -2097,7 +2489,7 @@ function renderPosts(gid){
           <div class="comment-meta">
             <button data-cact="react" data-post="${post.id}" data-comment="${cm.id}" class="${cLiked ? 'on' : ''}">❤️${cCount ? ' ' + cCount : ''}</button>
             <time>${fmtTime(cm.time)}</time>
-            ${cCanDel ? `<button data-cact="del" data-post="${post.id}" data-comment="${cm.id}">🗑️ Xoá</button>` : ''}
+            ${cCanDel ? `<button data-cact="del" data-post="${post.id}" data-comment="${cm.id}">${t('deleteComment')}</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -2106,19 +2498,19 @@ function renderPosts(gid){
       <div class="post-head">
         ${avatarHTML({ id:post.senderId || '', name:post.authorName || '?', color:post.authorColor || '#666', avatar:post.authorAvatar || contactById(post.senderId)?.avatar || '' })}
         <div class="post-head-main"><b>${esc(post.authorName || post.authorHandle)}${roleTag}</b><small>${fmtTime(post.time)} · @${esc(post.authorHandle || '')}</small></div>
-        ${canDel ? `<button class="post-menu-btn" data-postact="delpost" data-post="${post.id}" title="Xoá bài viết">🗑️</button>` : ''}
+        ${canDel ? `<button class="post-menu-btn" data-postact="delpost" data-post="${post.id}" title="${t('deletePostT')}">🗑️</button>` : ''}
       </div>
       ${post.text ? `<div class="post-text">${esc(post.text).replace(/\n/g, '<br>')}</div>` : ''}
       ${post.image ? `<img class="post-img" src="${esc(post.image)}" alt="ảnh bài viết">` : ''}
       <div class="post-acts">
-        <button data-postact="react" data-post="${post.id}" class="${iLiked ? 'on' : ''}">❤️ Thích${rc ? ' · ' + rc : ''}</button>
-        <button data-postact="focuscomment" data-post="${post.id}">💬 Bình luận${post.comments?.length ? ' (' + post.comments.length + ')' : ''}</button>
+        <button data-postact="react" data-post="${post.id}" class="${iLiked ? 'on' : ''}">${t('likeBtn')}${rc ? ' · ' + rc : ''}</button>
+        <button data-postact="focuscomment" data-post="${post.id}">${t('commentBtn')}${post.comments?.length ? ' (' + post.comments.length + ')' : ''}</button>
       </div>
       <div class="post-comments">
         ${comments}
         <div class="comment-input-row">
-          <input class="comment-input" data-post="${post.id}" type="text" placeholder="💬 Viết bình luận... (Enter gửi)">
-          <button class="comment-send" data-cact="send" data-post="${post.id}" title="Gửi bình luận">➤</button>
+          <input class="comment-input" data-post="${post.id}" type="text" placeholder="${t('phWriteComment')}">
+          <button class="comment-send" data-cact="send" data-post="${post.id}" title="${t('sendCommentT')}">➤</button>
         </div>
       </div>
     </div>`;
@@ -2202,7 +2594,7 @@ function deletePostUI(postId){
   const gid = grpIdOf(activePeerId);
   const post = (postsDB[gid] || []).find(p => p.id === postId);
   if (!post) return;
-  if (!confirm('Xoá bài viết này? Toàn bộ bình luận dưới bài cũng xoá theo, không hoàn tác được.')) return;
+  if (!confirm(t('deletePostConfirm'))) return;
   postsDB[gid] = postsDB[gid].filter(p => p.id !== postId);
   savePosts();
   gPublish(gid, 'g-post-delete', { postId });
@@ -2215,7 +2607,7 @@ function deleteCommentUI(postId, commentId){
   const gid = grpIdOf(activePeerId);
   const post = (postsDB[gid] || []).find(p => p.id === postId);
   if (!post) return;
-  if (!confirm('Xoá bình luận này?')) return;
+  if (!confirm(t('deleteCommentConfirm'))) return;
   post.comments = (post.comments || []).filter(c => c.id !== commentId);
   savePosts();
   gPublish(gid, 'g-comment-delete', { postId, commentId });
@@ -2366,11 +2758,11 @@ function refreshPeerProfileActions(c){
   const friend = isFriend(c.id) && !c.deleted;
   ['peerProfileChatBtn','peerProfilePinBtn','peerProfileMuteBtn','peerProfileInfoBtn','peerProfileRemoveBtn'].forEach(id => { const el = $('#'+id); if (el) el.classList.toggle('hidden', !friend); });
   const note = $('#peerProfileNote');
-  if (note){ note.classList.toggle('hidden', friend || c.deleted); note.textContent = c.deleted ? 'Tài khoản này đã bị xoá.' : 'Người này chưa kết bạn với bạn — hãy chấp nhận lời mời ở chuông 🔔 khi họ gửi nhé.'; }
+  if (note){ note.classList.toggle('hidden', friend || c.deleted); note.textContent = c.deleted ? t('peerNoteDeleted') : t('peerNoteNotFriend'); }
   const pinBtn = $('#peerProfilePinBtn');
-  if (pinBtn) pinBtn.textContent = isPinnedPeer(c.id) ? '📌 Đã ghim — bấm để bỏ ghim' : '📌 Ghim cuộc trò chuyện này';
+  if (pinBtn) pinBtn.textContent = isPinnedPeer(c.id) ? t('pinnedTap') : t('pinChatTop');
   const muteBtn = $('#peerProfileMuteBtn');
-  if (muteBtn) muteBtn.textContent = mutedPeers().includes(c.id) ? '🔔 Đã tắt — bấm để bật lại thông báo' : '🔕 Tắt thông báo đoạn chat này';
+  if (muteBtn) muteBtn.textContent = mutedPeers().includes(c.id) ? t('mutedTapProfile') : t('muteChat');
 }
 function openPeerProfile(userId){
   if (!userId || !me) return;
@@ -2380,12 +2772,12 @@ function openPeerProfile(userId){
   if (!c || c.isGroup) return;
   peerProfileUserId = c.id;
   const cov = $('#peerCover');
-  if (cov){ cov.innerHTML = c.cover ? `<img src="${esc(c.cover)}" alt="">` : '<span class="profile-cover-empty">Chưa có ảnh bìa</span>'; cov.classList.toggle('has-photo', !!c.cover); }
+  if (cov){ cov.innerHTML = c.cover ? `<img src="${esc(c.cover)}" alt="">` : '<span class="profile-cover-empty">' + t('noCover') + '</span>'; cov.classList.toggle('has-photo', !!c.cover); }
   paintAvatar($('#peerProfileAvatar'), c, false);
   $('#peerProfileName').textContent = c.name;
   $('#peerProfileHandle').textContent = '@' + (c.username || '');
-  $('#peerProfileStatus').textContent = c.deleted ? 'Tài khoản đã bị xoá' : (isOnline(c) ? '● Đang hoạt động' : '● Ngoại tuyến — vẫn nằm trong danh sách bạn bè của bạn');
-  $('#peerProfileBio').textContent = c.bio || 'Chưa có giới thiệu.';
+  $('#peerProfileStatus').textContent = c.deleted ? t('accountDeleted') : (isOnline(c) ? '● ' + t('activeStatus') : '● ' + t('offlineStillFriend'));
+  $('#peerProfileBio').textContent = c.bio || t('peerNoBio');
   refreshPeerProfileActions(c);
   openModal('peerProfileModal');
 }
@@ -2395,7 +2787,7 @@ $('#peerProfilePinBtn').onclick = () => {
   const nowPinned = togglePinPeer(id);
   const c = contactById(id); if (c) refreshPeerProfileActions(c);
   renderChatList();
-  toast(nowPinned ? '📌 Đã ghim cuộc trò chuyện lên đầu danh sách' : '📌 Đã bỏ ghim cuộc trò chuyện');
+  toast(nowPinned ? t('pinnedConvToast') : t('unpinnedConvToast'));
 };
 $('#peerProfileMuteBtn').onclick = () => {
   const id = peerProfileUserId; if (!id) return;
@@ -2413,7 +2805,7 @@ $('#peerProfileInfoBtn').onclick = () => {
 $('#peerProfileRemoveBtn').onclick = () => {
   const id = peerProfileUserId; if (!id) return;
   const c = contactById(id); if (!c) return;
-  if (!confirm('Huỷ kết bạn với ' + c.name + '?\n\nToàn bộ đoạn chat với họ sẽ bị XOÁ khỏi máy bạn.')) return;
+  if (!confirm(t('unfriendConfirm', { name: c.name }))) return;
   closeModal('peerProfileModal');
   removeFriend(id);
   toast('👋 Đã huỷ kết bạn với ' + c.name);
@@ -2422,7 +2814,7 @@ $('#pinConvBtn').onclick = () => {
   if (!activePeerId || isGroupId(activePeerId)) return;
   const nowPinned = togglePinPeer(activePeerId);
   renderChatList(); fillInfoPanel();
-  toast(nowPinned ? '📌 Đã ghim cuộc trò chuyện lên đầu danh sách' : '📌 Đã bỏ ghim cuộc trò chuyện');
+  toast(nowPinned ? t('pinnedConvToast') : t('unpinnedConvToast'));
 };
 let avatarPressTimer = null, avatarLongPressed = false;
 function bindAvatarProfileEvents(){
@@ -2458,14 +2850,14 @@ function fillInfoPanel(){
   paintAvatar($('#infoAvatar'), c);
   const icov = $('#infoCover');
   if (icov){ icov.innerHTML = c.cover ? `<img src="${esc(c.cover)}" alt="">` : ''; icov.classList.toggle('has-photo', !!c.cover); }
-  const pinBtn2 = $('#pinConvBtn'); if (pinBtn2) pinBtn2.textContent = isPinnedPeer(c.id) ? '📌 Đã ghim — bấm để bỏ ghim' : '📌 Ghim cuộc trò chuyện này';
+  const pinBtn2 = $('#pinConvBtn'); if (pinBtn2) pinBtn2.textContent = isPinnedPeer(c.id) ? t('pinnedTap') : t('pinChatTop');
   $('#infoName').textContent = c.name;
-  $('#infoUsername').textContent = '@' + c.username + ' · người dùng trên máy này';
+  $('#infoUsername').textContent = '@' + c.username + t('onThisDevice');
   $('#infoBio').textContent = c.bio || '';
   const imgs = visibleMsgs(activePeerId).filter(m => m.type === 'image' && m.image);
-  $('#sharedImages').innerHTML = imgs.length ? imgs.map(m => `<img src="${m.image}" data-full="${m.id}">`).join('') : '<small style="color:var(--muted)">Chưa có ảnh nào</small>';
+  $('#sharedImages').innerHTML = imgs.length ? imgs.map(m => `<img src="${m.image}" data-full="${m.id}">`).join('') : '<small style="color:var(--muted)">' + t('noSharedImages') + '</small>';
   const muted = mutedPeers().includes(c.id);
-  $('#muteBtn').textContent = muted ? '🔔 Đã tắt — bấm để bật lại' : '🔕 Tắt thông báo đoạn chat này';
+  $('#muteBtn').textContent = muted ? t('mutedTapInfo') : t('muteChat');
 }
 $('#peerInfoBtn').onclick = () => { if (isGroupId(activePeerId)) return openGroupInfo(grpIdOf(activePeerId)); fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
 $('#infoBtn').onclick = () => { if (isGroupId(activePeerId)) return openGroupInfo(grpIdOf(activePeerId)); fillInfoPanel(); $('#infoPanel').classList.toggle('hidden'); };
@@ -2482,17 +2874,17 @@ $('#muteBtn').onclick = () => {
   m = m.includes(c.id) ? m.filter(x => x !== c.id) : [...m, c.id];
   saveJSON('chatx_muted_' + me.id, m);
   fillInfoPanel();
-  toast(m.includes(c.id) ? '🔕 Đã tắt thông báo với ' + c.name : '🔔 Đã bật lại thông báo');
+  toast(m.includes(c.id) ? t('mutedToast', { name: c.name }) : t('unmutedToast'));
 };
 $('#removeFriendBtn').onclick = () => {
   const c = contactById(activePeerId); if (!c) return;
-  if (!confirm('Huỷ kết bạn với ' + c.name + '?\n\nToàn bộ đoạn chat với họ sẽ bị XOÁ khỏi máy bạn.')) return;
+  if (!confirm(t('unfriendConfirm', { name: c.name }))) return;
   removeFriend(c.id);
   toast('👋 Đã huỷ kết bạn với ' + c.name);
 };
 $('#clearConvBtn').onclick = () => {
   const c = contactById(activePeerId); if (!c) return;
-  if (!confirm('Xoá toàn bộ tin nhắn với ' + c.name + '? Hành động này không hoàn tác được.')) return;
+  if (!confirm(t('clearChatConfirm', { name: c.name }))) return;
   delete allMessages[convKey(me.id, c.id)];
   saveJSON(K.msgs, allMessages);
   bc?.postMessage({ type:'clear', from:me.id, to:c.id });
@@ -2705,7 +3097,7 @@ function renderEditProfilePhotos(){
   av.innerHTML = editAvatarData ? `<img src="${esc(editAvatarData)}" alt="">` : esc(initials(me.name));
   av.style.background = me.color; delete av.dataset.avatarUser;
   const cov = $('#editCover');
-  if (cov){ cov.innerHTML = editCoverData ? `<img src="${esc(editCoverData)}" alt="">` : '<span class="profile-cover-empty">Chưa có ảnh bìa</span>'; cov.classList.toggle('has-photo', !!editCoverData); }
+  if (cov){ cov.innerHTML = editCoverData ? `<img src="${esc(editCoverData)}" alt="">` : '<span class="profile-cover-empty">' + t('noCover') + '</span>'; cov.classList.toggle('has-photo', !!editCoverData); }
   $('#removeAvatarBtn')?.classList.toggle('hidden', !editAvatarData);
   $('#removeCoverBtn')?.classList.toggle('hidden', !editCoverData);
 }
@@ -2713,12 +3105,12 @@ $('#editAvatarBtn').onclick = () => $('#avatarInput').click();
 $('#editCoverBtn').onclick = () => $('#coverInput').click();
 $('#avatarInput').onchange = e => {
   const f = e.target.files[0];
-  if (f) openImageCropper(f, 'avatar', url => { editAvatarData = url || ''; renderEditProfilePhotos(); if (url) toast('📷 Đã chọn ảnh đại diện — nhớ bấm Lưu thay đổi nhé'); });
+  if (f) openImageCropper(f, 'avatar', url => { editAvatarData = url || ''; renderEditProfilePhotos(); if (url) toast(t('avatarChosen')); });
   e.target.value = '';
 };
 $('#coverInput').onchange = e => {
   const f = e.target.files[0];
-  if (f) openImageCropper(f, 'cover', url => { editCoverData = url || ''; renderEditProfilePhotos(); if (url) toast('🖼️ Đã chọn ảnh bìa — nhớ bấm Lưu thay đổi nhé'); });
+  if (f) openImageCropper(f, 'cover', url => { editCoverData = url || ''; renderEditProfilePhotos(); if (url) toast(t('coverChosen')); });
   e.target.value = '';
 };
 $('#removeAvatarBtn').onclick = () => { editAvatarData = ''; renderEditProfilePhotos(); };
@@ -2729,7 +3121,8 @@ $('#meMini').onclick = () => {
   $('#editPassLabel').style.display = anon ? 'none' : '';
   $('#anonProfileNote').classList.toggle('hidden', !anon);
   if (anon) $('#anonHandle').textContent = '@' + me.username;
-  $('#deleteAccountBtn').textContent = anon ? '🕶️ Huỷ danh tính & xoá hết dữ liệu trên máy này' : '⚠️ Xoá tài khoản & dữ liệu của tôi';
+  $('#deleteAccountBtn').textContent = anon ? t('deleteAccountBtnAnon') : t('deleteAccountBtnNormal');
+  const _ls = $('#langSelect'); if (_ls) _ls.value = curLang;
   $('#editName').value = me.name;
   $('#editBio').value = me.bio || '';
   $('#editPassword').value = '';
@@ -2741,9 +3134,9 @@ $('#meMini').onclick = () => {
 };
 $('#saveProfileBtn').onclick = () => {
   const name = $('#editName').value.trim();
-  if (name.length < 2) return toast('Hãy nhập họ tên hợp lệ');
+  if (name.length < 2) return toast(t('validName'));
   const pw = $('#editPassword').value;
-  if (pw && pw.length < 6) return toast('Mật khẩu mới phải có ít nhất 6 ký tự');
+  if (pw && pw.length < 6) return toast(t('passwordMin6'));
   const idx = users.findIndex(u => u.id === me.id);
   if (idx >= 0){
     users[idx].name = name; users[idx].bio = $('#editBio').value.trim(); users[idx].avatar = editAvatarData || ''; users[idx].cover = editCoverData || '';
@@ -2751,8 +3144,9 @@ $('#saveProfileBtn').onclick = () => {
   }
   saveJSON(K.users, users);
   me = users.find(u => u.id === me.id) || me;
+  const _ls2 = $('#langSelect'); if (_ls2) applyLanguage(_ls2.value, me.id, { rerender: true });
   renderMe(); renderChatList(); renderOnlineRow(); publishPresence(); closeModal('profileModal');
-  toast('✅ Đã lưu thay đổi');
+  toast(t('saved'));
 };
 $('#exportBtn').onclick = () => {
   const data = { app:'ChatX', exportedAt:new Date().toISOString(), user:{...me, pass:undefined}, messages:allMessages, read:readMap };
@@ -2761,7 +3155,7 @@ $('#exportBtn').onclick = () => {
   a.href = URL.createObjectURL(blob);
   a.download = 'chatx-du-lieu-' + me.username + '.json';
   a.click(); URL.revokeObjectURL(a.href);
-  toast('⬇️ Đã tải xuống dữ liệu của bạn');
+  toast(t('downloadedData'));
 };
 $('#notifyBtn').onclick = async () => {
   if (!('Notification' in window)) return toast('Trình duyệt này không hỗ trợ thông báo');
@@ -2769,7 +3163,7 @@ $('#notifyBtn').onclick = async () => {
   toast(p === 'granted' ? '🔔 Đã bật thông báo trình duyệt' : 'Chưa được cấp quyền thông báo');
 };
 $('#deleteAccountBtn').onclick = () => {
-  if (!confirm('Xoá vĩnh viễn tài khoản và toàn bộ dữ liệu của bạn trên máy này?\n\nBạn bè từng kết bạn sẽ nhận thông báo và toàn bộ tin nhắn với bạn sẽ bị xoá luôn ở máy họ.')) return;
+  if (!confirm(t('deleteAccountConfirm'))) return;
   notifyAccountDeleted();
   setTimeout(() => {
     users = users.filter(u => u.id !== me.id);
@@ -2784,6 +3178,7 @@ $('#deleteAccountBtn').onclick = () => {
 };
 
 /* ---------- Khởi tạo ---------- */
+applyLanguage(savedLangFor(null), null);
 applyAppMode();
 purgeDemoAccount();
 purgeLegacyAdminData();

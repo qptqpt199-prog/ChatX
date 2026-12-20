@@ -123,3 +123,4 @@ Mở app → bấm **➕ Kết bạn** → nhập `@username` của người kia
 
 ### Tự build APK trên máy có Android Studio?
 Mở thư mục `android-app/` bằng Android Studio, chờ Gradle sync, bấm **Build → Build APK(s)**. Bản sao web trong `android-app/app/src/main/assets/www/` được đồng bộ từ `index.html`/`style.css`/`app.js` ở thư mục gốc mỗi lần CI chạy — sửa web ở thư mục gốc rồi chạy lại workflow là APK cập nhật theo.
+- FU31 (1.3.2): phông Roboto kiểu Zalo (đọc rõ, hết cảm giác AI), ẩn hitbox/viền khi chạm nút, thêm 3 ngôn ngữ English / 中文 / हिन्दी — chọn trong Trang cá nhân & cài đặt, lưu theo tài khoản.
