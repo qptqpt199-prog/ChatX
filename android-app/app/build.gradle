@@ -9,9 +9,9 @@ android {
     signingConfigs {
         release {
             storeFile file('chatx-release.keystore')
-            storePassword System.getenv('CHATX_KEYSTORE_PASSWORD') ?: 'chatx123456'
+            storePassword System.getenv('CHATX_KEYSTORE_PASSWORD')
             keyAlias 'chatx'
-            keyPassword System.getenv('CHATX_KEYSTORE_PASSWORD') ?: 'chatx123456'
+            keyPassword System.getenv('CHATX_KEYSTORE_PASSWORD')
         }
     }
 

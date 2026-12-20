@@ -68,16 +68,15 @@ jobs:
             exit 1
           fi
           ls -lh "$KS"
-          EXPECTED_SHA="effcc69454475916ab212456d77df7419b7a2745c20cf315a2618f8a34972f78"
-          ALT_SHA="39fe52cc32ab087d3a49a9677076ecd810d93d65b440af4e173c30d048756061"
+          EXPECTED_SHA="39fe52cc32ab087d3a49a9677076ecd810d93d65b440af4e173c30d048756061"
           ACTUAL_SHA=$(sha256sum "$KS" | cut -d" " -f1)
           echo "Keystore SHA256: $ACTUAL_SHA"
-          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ] && [ "$ACTUAL_SHA" != "$ALT_SHA" ]; then
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
             echo "::error title=Keystore tu Secret bi hong::Secret CHATX_KEYSTORE_B64 khong khop ban goc (co the bi dan thieu do dai khi copy tren dien thoai). Hay copy lai TOAN BO chuoi base64 roi dan lai vao Secret."
             exit 1
           fi
           FOUND_PW=""
-          for cand in "$CHATX_KEYSTORE_PASSWORD" "chatx123456"; do
+          for cand in "$CHATX_KEYSTORE_PASSWORD"; do
             [ -z "$cand" ] && continue
             if keytool -list -keystore "$KS" -storepass "$cand" >/dev/null 2>&1; then
               FOUND_PW="$cand"
@@ -85,11 +84,8 @@ jobs:
             fi
           done
           if [ -z "$FOUND_PW" ]; then
-            echo "::error title=Sai mat khau keystore::Ca secret CHATX_KEYSTORE_PASSWORD lan mat khau mac dinh deu khong mo duoc keystore. Hay dat lai CHATX_KEYSTORE_PASSWORD=chatx123456."
+            echo "::error title=Sai mat khau keystore::Secret CHATX_KEYSTORE_PASSWORD khong mo duoc keystore. Hay kiem tra lai gia tri Secret."
             exit 1
-          fi
-          if [ "$FOUND_PW" != "$CHATX_KEYSTORE_PASSWORD" ]; then
-            echo "::warning title=Mat khau Secret chua dung::Secret CHATX_KEYSTORE_PASSWORD chua khop keystore, workflow da tu dung mat khau dung de build tiep. Nen sua lai Secret cho khop."
           fi
           echo "CHATX_KEYSTORE_PASSWORD=$FOUND_PW" >> "$GITHUB_ENV"
           echo "Keystore san sang (da kiem tra SHA256 + mat khau)."
