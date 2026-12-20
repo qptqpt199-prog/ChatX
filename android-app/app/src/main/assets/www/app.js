@@ -34,7 +34,7 @@ vi: {
   groupStarNote:'☆ = đặt người này làm <b>quản trị viên</b> (đổi tên/logo, thêm hoặc mời thành viên ra...). Bạn là chủ nhóm 👑. Không chọn ai cũng tạo được — vào nhóm bằng mã mời sau.',
   createGroupBtn:'👥 Tạo nhóm', joinGroupTitle:'🔑 Vào nhóm bằng mã mời',
   joinGroupDesc:'Nhập mã mời do chủ nhóm gửi (ví dụ <b>AB12CD</b>) — vào nhóm ngay lập tức, không cần kết bạn trước với bất kỳ ai trong nhóm.',
-  inviteCodeLabel:'Mã mời nhóm', phInviteCode:'Mã 6 ký tự...', joinGroupBtn:'Vào nhóm', groupInfoTitle:'👥 Thông tin nhóm',
+  inviteCodeLabel:'Mã mời nhóm', phInviteCode:'Mã 10 ký tự...', joinGroupBtn:'Vào nhóm', groupInfoTitle:'👥 Thông tin nhóm',
   addMembersTitle:'➕ Thêm thành viên vào nhóm', addMembersDesc:'Tick chọn bạn bè để thêm vào nhóm. Họ ở bất cứ đâu cũng nhận được lời mời vào nhóm.', addToGroup:'Thêm vào nhóm',
   noCover:'Chưa có ảnh bìa', avatarT:'Ảnh đại diện', changeAvatar:'📷 Đổi ảnh đại diện', changeCover:'🖼️ Đổi ảnh bìa',
   removeAvatar:'Xoá ảnh đại diện', removeCover:'Xoá ảnh bìa', bioLabel:'Giới thiệu', phBio:'Vài dòng về bạn...',
@@ -118,7 +118,7 @@ en: {
   groupStarNote:'☆ = make this person an <b>admin</b> (rename group/logo, add or remove members...). You are the owner 👑. You can also create the group with nobody selected and share the invite code later.',
   createGroupBtn:'👥 Create group', joinGroupTitle:'🔑 Join a group by invite code',
   joinGroupDesc:'Enter the invite code the group owner sent you (for example <b>AB12CD</b>) — you join instantly, no need to be friends with anyone in the group.',
-  inviteCodeLabel:'Group invite code', phInviteCode:'6-character code...', joinGroupBtn:'Join group', groupInfoTitle:'👥 Group info',
+  inviteCodeLabel:'Group invite code', phInviteCode:'10-character code...', joinGroupBtn:'Join group', groupInfoTitle:'👥 Group info',
   addMembersTitle:'➕ Add members to group', addMembersDesc:'Tick friends to add them to the group. They receive the invite wherever they are.', addToGroup:'Add to group',
   noCover:'No cover photo yet', avatarT:'Profile photo', changeAvatar:'📷 Change profile photo', changeCover:'🖼️ Change cover photo',
   removeAvatar:'Remove profile photo', removeCover:'Remove cover photo', bioLabel:'Bio', phBio:'A few lines about you...',
@@ -202,7 +202,7 @@ zh: {
   groupStarNote:'☆ = 将此人设为<b>管理员</b>（可改名/换头像、添加或移出成员...）。你是群主 👑。不选任何人也可以创建，之后用邀请码进群。',
   createGroupBtn:'👥 创建群聊', joinGroupTitle:'🔑 用邀请码加入群聊',
   joinGroupDesc:'输入群主发来的邀请码（例如 <b>AB12CD</b>）——立即进群，无需与群中任何人先加好友。',
-  inviteCodeLabel:'群邀请码', phInviteCode:'6 位邀请码...', joinGroupBtn:'加入群聊', groupInfoTitle:'👥 群资料',
+  inviteCodeLabel:'群邀请码', phInviteCode:'10 位邀请码...', joinGroupBtn:'加入群聊', groupInfoTitle:'👥 群资料',
   addMembersTitle:'➕ 添加群成员', addMembersDesc:'勾选好友将其加入群聊。对方无论在哪里都会收到邀请。', addToGroup:'加入群聊',
   noCover:'还没有封面照片', avatarT:'头像', changeAvatar:'📷 更换头像', changeCover:'🖼️ 更换封面照片',
   removeAvatar:'删除头像', removeCover:'删除封面照片', bioLabel:'简介', phBio:'用几句话介绍自己...',
@@ -286,7 +286,7 @@ hi: {
   groupStarNote:'☆ = इस व्यक्ति को <b>एडमिन</b> बनाएं (नाम/लोगो बदलना, सदस्य जोड़ना या हटाना...)। आप समूह के मालिक हैं 👑। किसी को चुने बिना भी समूह बन सकता है — बाद में इनवाइट कोड से लोग जुड़ सकते हैं।',
   createGroupBtn:'👥 समूह बनाएं', joinGroupTitle:'🔑 इनवाइट कोड से समूह में शामिल हों',
   joinGroupDesc:'समूह के मालिक द्वारा भेजा गया इनवाइट कोड डालें (उदाहरण <b>AB12CD</b>) — तुरंत जुड़ जाएँ, समूह में किसी से दोस्ती की ज़रूरत नहीं।',
-  inviteCodeLabel:'समूह इनवाइट कोड', phInviteCode:'6 अक्षर का कोड...', joinGroupBtn:'समूह से जुड़ें', groupInfoTitle:'👥 समूह जानकारी',
+  inviteCodeLabel:'समूह इनवाइट कोड', phInviteCode:'10 अक्षर का कोड...', joinGroupBtn:'समूह से जुड़ें', groupInfoTitle:'👥 समूह जानकारी',
   addMembersTitle:'➕ समूह में सदस्य जोड़ें', addMembersDesc:'समूह में जोड़ने के लिए दोस्तों को टिक करें। वे कहीं भी हों, उन्हें निमंत्रण मिलेगा।', addToGroup:'समूह में जोड़ें',
   noCover:'अभी कोई कवर तस्वीर नहीं', avatarT:'प्रोफ़ाइल तस्वीर', changeAvatar:'📷 प्रोफ़ाइल तस्वीर बदलें', changeCover:'🖼️ कवर तस्वीर बदलें',
   removeAvatar:'प्रोफ़ाइल तस्वीर हटाएं', removeCover:'कवर तस्वीर हटाएं', bioLabel:'परिचय', phBio:'अपने बारे में कुछ लाइनें...',
@@ -394,6 +394,256 @@ function rerenderAll(){
   if (ppm && !ppm.classList.contains('hidden') && peerProfileUserId && typeof refreshPeerProfileActions === 'function'){
     const c = contactById(peerProfileUserId); if (c) refreshPeerProfileActions(c);
   }
+}
+
+/* ---------- Bảo mật FU32: khoá riêng trên máy + ký mọi tin nhắn/lệnh + mã hoá đầu-cuối ---------- */
+const CR = (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) ? window.crypto : null;
+const keyCache = new Map();
+const groupKeyCache = new Map();
+const pendingGroupKeys = {};
+const groupMsgBuffer = {};
+let myKeys = null;
+function b64e(bytes){
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let s = '';
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64d(str){
+  const t = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = (t.length % 4) ? '='.repeat(4 - (t.length % 4)) : '';
+  const bin = atob(t + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function randomBytes(n){
+  const a = new Uint8Array(n);
+  if (CR) CR.getRandomValues(a);
+  else for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
+  return a;
+}
+function randomHex(n){ return Array.from(randomBytes(n)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+function issueSession(u){
+  const tok = randomHex(32);
+  u.sessTok = tok;
+  u.sessExp = (u.isAnon || IS_APP) ? 0 : Date.now() + 30 * 24 * 3600 * 1000;
+  saveJSON(K.users, users);
+  try { localStorage.setItem(K.session, tok); } catch(e){}
+  return tok;
+}
+async function ensureMyKeys(u){
+  if (!CR || !u) return null;
+  if (myKeys && myKeys.uid === u.id) return myKeys;
+  try {
+    let signPair, ecdhPair;
+    if (u.kSignPriv && u.kSignPub){
+      signPair = {
+        privateKey: await CR.subtle.importKey('jwk', u.kSignPriv, { name:'ECDSA', namedCurve:'P-256' }, true, ['sign']),
+        publicKey: await CR.subtle.importKey('jwk', u.kSignPub, { name:'ECDSA', namedCurve:'P-256' }, true, ['verify'])
+      };
+    } else {
+      signPair = await CR.subtle.generateKey({ name:'ECDSA', namedCurve:'P-256' }, true, ['sign', 'verify']);
+    }
+    if (u.kEcdhPriv && u.kEcdhPub){
+      ecdhPair = {
+        privateKey: await CR.subtle.importKey('jwk', u.kEcdhPriv, { name:'ECDH', namedCurve:'P-256' }, true, ['deriveBits', 'deriveKey']),
+        publicKey: await CR.subtle.importKey('jwk', u.kEcdhPub, { name:'ECDH', namedCurve:'P-256' }, true, [])
+      };
+    } else {
+      ecdhPair = await CR.subtle.generateKey({ name:'ECDH', namedCurve:'P-256' }, true, ['deriveBits', 'deriveKey']);
+    }
+    if (!u.kSignPriv || !u.kEcdhPriv){
+      u.kSignPriv = await CR.subtle.exportKey('jwk', signPair.privateKey);
+      u.kSignPub = await CR.subtle.exportKey('jwk', signPair.publicKey);
+      u.kEcdhPriv = await CR.subtle.exportKey('jwk', ecdhPair.privateKey);
+      u.kEcdhPub = await CR.subtle.exportKey('jwk', ecdhPair.publicKey);
+      saveJSON(K.users, users);
+    }
+    myKeys = { uid:u.id, signPriv:signPair.privateKey, signPubJwk:u.kSignPub, ecdhPriv:ecdhPair.privateKey, ecdhPubJwk:u.kEcdhPub };
+    return myKeys;
+  } catch(e){ return null; }
+}
+function canonEnv(env){
+  const c = { ...env }; delete c.sig;
+  return env.kind + '|' + env.handle + '|' + env.ts + '|' + JSON.stringify(c);
+}
+async function signEnvelope(env){
+  const data = new TextEncoder().encode(canonEnv(env));
+  const sig = await CR.subtle.sign({ name:'ECDSA', hash:'SHA-256' }, myKeys.signPriv, data);
+  env.sig = b64e(new Uint8Array(sig));
+  return env;
+}
+async function verifyEnvelope(d){
+  if (!d || !d.sig) return 'legacy';
+  if (!CR) return 'legacy';
+  try {
+    const pinned = pinnedKeysFor(d.handle);
+    const spk = pinned ? pinned.signPub : d.spk;
+    if (!spk) return 'bad';
+    const key = await CR.subtle.importKey('jwk', spk, { name:'ECDSA', namedCurve:'P-256' }, false, ['verify']);
+    const data = new TextEncoder().encode(canonEnv(d));
+    const okv = await CR.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, key, b64d(d.sig), data);
+    return okv ? 'ok' : 'bad';
+  } catch(e){ return 'bad'; }
+}
+function pinnedKeysFor(handle){
+  const h = String(handle || '').toLowerCase();
+  if (!h) return null;
+  if (keyCache.has(h)) return keyCache.get(h);
+  const rec = contactByHandle(h);
+  if (rec && rec.spk && rec.epk){ const v = { signPub:rec.spk, ecdhPub:rec.epk, spk:rec.spk, epk:rec.epk }; keyCache.set(h, v); return v; }
+  return null;
+}
+function peerPubKeys(handle){
+  const h = String(handle || '').toLowerCase();
+  const pinned = pinnedKeysFor(h);
+  if (pinned) return pinned;
+  const rec = contactByHandle(h);
+  if (rec && rec.epk) return { signPub: rec.spk || null, ecdhPub: rec.epk, spk: rec.spk || null, epk: rec.epk };
+  return null;
+}
+function pinPeerKeys(d){
+  try {
+    const h = String(d.handle || '').toLowerCase();
+    if (!h || !d.spk) return;
+    keyCache.set(h, { signPub:d.spk, ecdhPub:d.epk || null, spk:d.spk, epk:d.epk || null });
+    const lu = users.find(u => String(u.username || '').toLowerCase() === h);
+    if (lu){
+      if (lu.spk !== d.spk || lu.epk !== d.epk){ lu.spk = d.spk; lu.epk = d.epk || lu.epk || null; saveJSON(K.users, users); }
+      return;
+    }
+    const ru = remoteUsers[d.fromId];
+    if (ru && (ru.spk !== d.spk || ru.epk !== d.epk)){ ru.spk = d.spk; ru.epk = d.epk || ru.epk || null; saveJSON(K.remote, remoteUsers); }
+  } catch(e){}
+}
+async function deriveMsgKey(sharedBits, saltBytes){
+  const baseKey = await CR.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
+  return CR.subtle.deriveKey({ name:'HKDF', hash:'SHA-256', salt:saltBytes, info:new TextEncoder().encode('chatx1-msg') }, baseKey, { name:'AES-GCM', length:256 }, false, ['encrypt', 'decrypt']);
+}
+async function encForPeer(epkJwk, plaintext){
+  const pub = await CR.subtle.importKey('jwk', epkJwk, { name:'ECDH', namedCurve:'P-256' }, false, []);
+  const eph = await CR.subtle.generateKey({ name:'ECDH', namedCurve:'P-256' }, true, ['deriveBits', 'deriveKey']);
+  const shared = await CR.subtle.deriveBits({ name:'ECDH', public:pub }, eph.privateKey, 256);
+  const iv = randomBytes(12);
+  const key = await deriveMsgKey(shared, iv);
+  const ct = await CR.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(plaintext));
+  return { enc:1, eph: await CR.subtle.exportKey('jwk', eph.publicKey), iv:b64e(iv), ct:b64e(new Uint8Array(ct)) };
+}
+async function decFromPeer(ephJwk, ivB64, ctB64){
+  if (!CR || !myKeys) throw new Error('no keys');
+  const ephPub = await CR.subtle.importKey('jwk', ephJwk, { name:'ECDH', namedCurve:'P-256' }, false, []);
+  const shared = await CR.subtle.deriveBits({ name:'ECDH', public:ephPub }, myKeys.ecdhPriv, 256);
+  const iv = b64d(ivB64);
+  const key = await deriveMsgKey(shared, iv);
+  const pt = await CR.subtle.decrypt({ name:'AES-GCM', iv }, key, b64d(ctB64));
+  return new TextDecoder().decode(pt);
+}
+async function newGroupKeyJwk(){
+  const k = await CR.subtle.generateKey({ name:'AES-GCM', length:256 }, true, ['encrypt', 'decrypt']);
+  return CR.subtle.exportKey('jwk', k);
+}
+async function importGroupKey(jwk){
+  if (!jwk) return null;
+  const ck = JSON.stringify(jwk);
+  if (groupKeyCache.has(ck)) return groupKeyCache.get(ck);
+  const k = await CR.subtle.importKey('jwk', jwk, { name:'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  groupKeyCache.set(ck, k);
+  return k;
+}
+async function encGroupWith(jwk, plaintext){
+  const key = await importGroupKey(jwk);
+  const iv = randomBytes(12);
+  const ct = await CR.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(plaintext));
+  return { enc:1, iv:b64e(iv), ct:b64e(new Uint8Array(ct)) };
+}
+async function groupKeyFor(gid){
+  const g = groupsDB[gid];
+  const jwk = (g && g.gkey) || pendingGroupKeys[gid] || null;
+  if (!jwk) return null;
+  return importGroupKey(jwk);
+}
+async function decGroupMsg(gid, d){
+  try {
+    const key = await groupKeyFor(gid);
+    if (!key) return null;
+    const pt = await CR.subtle.decrypt({ name:'AES-GCM', iv:b64d(d.iv) }, key, b64d(d.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  } catch(e){ return null; }
+}
+async function storeGroupKey(gid, jwk){
+  if (!gid || !jwk) return;
+  const g = groupsDB[gid];
+  if (g){ if (g.gkey !== jwk){ g.gkey = jwk; saveGroups(); } }
+  else pendingGroupKeys[gid] = jwk;
+  processGroupBuffer(gid);
+}
+function bufferGroupMsg(gid, topic, d){
+  const arr = groupMsgBuffer[gid] || (groupMsgBuffer[gid] = []);
+  arr.push({ topic, d });
+  if (arr.length > 30) arr.splice(0, arr.length - 30);
+}
+function processGroupBuffer(gid){
+  const arr = groupMsgBuffer[gid];
+  if (!arr || !arr.length) return;
+  groupMsgBuffer[gid] = [];
+  arr.forEach(en => { handleGroupMessage(en.topic, en.d); });
+}
+function markKeySent(g, handle){
+  const h = String(handle || '').toLowerCase();
+  if (!g || !h) return;
+  if (!Array.isArray(g.keySent)) g.keySent = [myHandle()];
+  if (!g.keySent.includes(h)) g.keySent.push(h);
+  saveGroups();
+}
+async function sendGroupWelcome(g, handle){
+  if (!CR || !g || !g.gkey || !myKeys) return false;
+  const h = String(handle || '').toLowerCase();
+  if (!h || h === myHandle()) return false;
+  const keys = peerPubKeys(h);
+  if (!keys || !keys.epk) return false;
+  try {
+    const keyEnc = await encForPeer(keys.epk, JSON.stringify({ key:g.gkey }));
+    gPublish(g.id, 'g-welcome', { for:h, keyEnc });
+    markKeySent(g, h);
+    return true;
+  } catch(e){ return false; }
+}
+async function ensureGroupKey(g){
+  if (!g) return null;
+  if (!g.gkey && CR){ try { g.gkey = await newGroupKeyJwk(); } catch(e){} }
+  if (!Array.isArray(g.keySent)) g.keySent = [myHandle()];
+  return g.gkey || null;
+}
+async function migrateMyGroups(){
+  if (!CR || !myKeys) return;
+  for (const gid of Object.keys(groupsDB)){
+    const g = groupsDB[gid];
+    if (!g) continue;
+    const role = myRole(g);
+    if (role !== 'owner' && role !== 'admin') continue;
+    if (!g.gkey){ try { g.gkey = await newGroupKeyJwk(); } catch(e){ continue; } }
+    if (!Array.isArray(g.keySent)) g.keySent = [myHandle()];
+    saveGroups();
+    if (!g._migratedV133){
+      g._migratedV133 = true;
+      saveGroups();
+      (g.members || []).forEach(m => { if (m.handle && m.handle !== myHandle()) sendGroupWelcome(g, m.handle); });
+      publishGroupSnapshot(g, 'g-sync');
+    }
+  }
+}
+async function sendDmPayload(peerId, msg){
+  if (isGroupId(peerId)) return publishToPeer(peerId, relayMsg('msg', { msg }));
+  const u = contactById(peerId);
+  const keys = u ? peerPubKeys(u.username) : null;
+  if (CR && myKeys && keys && keys.epk){
+    try {
+      const enc = await encForPeer(keys.epk, JSON.stringify(msg));
+      return publishToPeer(peerId, relayMsg('msg', enc));
+    } catch(e){}
+  }
+  return publishToPeer(peerId, relayMsg('msg', { msg }));
 }
 function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
@@ -566,13 +816,13 @@ $('#anonForm').onsubmit = e => {
   if (name.length > 30) return err.textContent = 'Tên tối đa 30 ký tự thôi.';
   const base = slugifyName(name);
   let username, guard = 0;
-  do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
+  do { username = base + '-' + Math.floor(100000 + Math.random()*900000); guard++; }
   while (users.some(x => x.username === username) && guard < 50);
   const u = { id:'anon_' + uid(), name, username, pass:'', isAnon:true,
     color:COLORS[Math.floor(Math.random()*COLORS.length)], avatar:'', cover:'',
     bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now() };
   users.push(u); saveJSON(K.users, users);
-  localStorage.setItem(K.session, u.id);
+  issueSession(u);
   err.textContent = '';
   enterApp(u);
   toast('🕶️ Đã tạo danh tính ẩn danh @' + u.username + ' — không mật khẩu, xoá app là mất hết nhé!');
@@ -597,7 +847,7 @@ $('#loginForm').onsubmit = e => {
   const pw = $('#loginPassword').value;
   const u = users.find(x => x.username.toLowerCase() === un);
   if (!u || u.pass !== hashPass(pw)){ $('#loginErr').textContent = 'Sai tên đăng nhập hoặc mật khẩu.'; return; }
-  localStorage.setItem(K.session, u.id);
+  issueSession(u);
   enterApp(u);
 };
 $('#registerForm').onsubmit = e => {
@@ -612,7 +862,7 @@ $('#registerForm').onsubmit = e => {
   if (users.some(x => x.username.toLowerCase() === un)) return err.textContent = 'Tên đăng nhập này đã có người dùng rồi.';
   const u = { id:'u_' + uid(), name, username:un, pass:hashPass(pw), color:COLORS[Math.floor(Math.random()*COLORS.length)], avatar:'', cover:'', bio:$('#regBio').value.trim(), created:Date.now() };
   users.push(u); saveJSON(K.users, users);
-  localStorage.setItem(K.session, u.id);
+  issueSession(u);
   err.textContent = '';
   enterApp(u);
   toast('🎉 Tạo tài khoản thành công! Chào ' + name);
@@ -819,6 +1069,7 @@ function enterApp(user){
   purgeOrphanConversations();
   purgeSelfFriendData();
   applyTheme();
+  ensureMyKeys(me).then(() => { publishPresence(); migrateMyGroups(); }).catch(() => {});
   applyLanguage(savedLangFor(user.id), user.id);
   $('#authScreen').classList.add('hidden');
   $('#appScreen').classList.remove('hidden');
@@ -848,6 +1099,7 @@ function logout(force){
     }, 1200);
     return;
   }
+  if (me){ const ix = users.findIndex(x => x.id === me.id); if (ix >= 0){ users[ix].sessTok = ''; saveJSON(K.users, users); } }
   localStorage.removeItem(K.session);
   location.reload();
 }
@@ -1118,7 +1370,7 @@ function pushMessage(peerId, msg){
   allMessages[k].push(msg);
   saveJSON(K.msgs, allMessages);
   bc?.postMessage({ type:'message', from:me.id, to:peerId, msg });
-  if (JSON.stringify(msg).length < 200000) publishToPeer(peerId, relayMsg('msg', { msg }));
+  if (JSON.stringify(msg).length < 200000) sendDmPayload(peerId, msg);
   else toast('⚠️ Tin quá lớn (ảnh nặng) nên chỉ lưu trên máy này, chưa gửi qua relay công cộng được');
 }
 function sendText(text, type='text', extra={}){
@@ -1403,13 +1655,20 @@ window.onScreenshotDetected = function(){
 let mqttClient = null, mqttConnected = false, lastTypingSent = 0;
 const RELAY_URL = 'wss://broker.hivemq.com:8884/mqtt';
 const RT = 'chatx1';
-function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, avatar:me.avatar || '', cover:me.cover || '', bio:me.bio || '', ...extra }; }
+function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, avatar:me.avatar || '', cover:me.cover || '', bio:me.bio || '', v:2, ts:Date.now(), ...(myKeys ? { spk:myKeys.signPubJwk, epk:myKeys.ecdhPubJwk } : {}), ...extra }; }
 function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
 function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
 function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
 function mqttPublish(topic, payload, opts = {}){
   if (!mqttClient) return false;
-  try { mqttClient.publish(topic, JSON.stringify(payload), { qos: opts.qos ?? 0, retain: !!opts.retain }); return true; } catch(e){ return false; }
+  const doPub = env => {
+    try { mqttClient.publish(topic, JSON.stringify(env), { qos: opts.qos ?? 0, retain: !!opts.retain }); return true; } catch(e){ return false; }
+  };
+  if (payload && typeof payload === 'object' && payload.kind && !payload.sig && CR && myKeys){
+    const env = { ...payload };
+    return signEnvelope(env).then(() => doPub(env)).catch(() => doPub(payload));
+  }
+  return doPub(payload);
 }
 function publishToUserHandle(handle, kind, opts = {}){
   if (!me || !handle) return false;
@@ -1445,7 +1704,7 @@ function saveRemoteUser(p){
   if (!p || !p.fromId || p.fromId === me.id) return;
   if (users.some(u => u.id === p.fromId)) return;
   const prev = remoteUsers[p.fromId] || {};
-  remoteUsers[p.fromId] = { ...prev, id:p.fromId, name:p.name || prev.name || p.handle || 'Bạn bè', username:p.handle || prev.username || '', color:p.color || prev.color || '#666', avatar:('avatar' in p ? (p.avatar || '') : (prev.avatar || '')), cover:('cover' in p ? (p.cover || '') : (prev.cover || '')), bio:('bio' in p ? (p.bio || '') : (prev.bio || '')), isRemote:true };
+  remoteUsers[p.fromId] = { ...prev, id:p.fromId, name:p.name || prev.name || p.handle || 'Bạn bè', username:p.handle || prev.username || '', color:p.color || prev.color || '#666', avatar:('avatar' in p ? (p.avatar || '') : (prev.avatar || '')), cover:('cover' in p ? (p.cover || '') : (prev.cover || '')), bio:('bio' in p ? (p.bio || '') : (prev.bio || '')), spk:p.spk || prev.spk || null, epk:p.epk || prev.epk || null, isRemote:true };
   saveJSON(K.remote, remoteUsers);
 }
 function publishPresence(){
@@ -1482,10 +1741,14 @@ function connectMqtt(){
   mqttClient.on('message', (topic, payload) => handleRelayMessage(topic, payload));
   setInterval(() => { if (me && mqttConnected) publishPresence(); }, 15000);
 }
-function handleRelayMessage(topic, payload){
+async function handleRelayMessage(topic, payload){
   let d;
   try { d = JSON.parse(typeof payload === 'string' ? payload : new TextDecoder().decode(payload)); } catch(e){ return; }
   if (!me || !d || d.fromId === me.id) return;
+  const verdict = await verifyEnvelope(d);
+  if (verdict === 'bad') return;
+  if (verdict === 'legacy' && d.handle && pinnedKeysFor(d.handle)) return;
+  if (verdict === 'ok') pinPeerKeys(d);
   saveRemoteUser(d);
   const fromId = d.fromId;
   if (d.groupId || d.kind === 'g-code' || d.kind === 'g-code-dead' || topic.startsWith(RT + '/g/') || topic.startsWith(RT + '/code/')){ handleGroupMessage(topic, d); return; }
@@ -1567,13 +1830,16 @@ function handleRelayMessage(topic, payload){
     return;
   }
   const k = convKey(me.id, fromId);
-  if (d.kind === 'msg' && d.msg){
+  if (d.kind === 'msg' && (d.msg || d.enc)){
+    let msgObj = d.msg;
+    if (!msgObj){ try { msgObj = JSON.parse(await decFromPeer(d.eph, d.iv, d.ct)); } catch(e){ return; } }
+    if (!msgObj || !msgObj.id) return;
     allMessages[k] = allMessages[k] || [];
-    if (allMessages[k].some(m => m.id === d.msg.id)) return;
-    allMessages[k].push(d.msg);
+    if (allMessages[k].some(m => m.id === msgObj.id)) return;
+    allMessages[k].push(msgObj);
     saveJSON(K.msgs, allMessages);
     if (activePeerId === fromId){ renderMessages(); markRead(fromId); }
-    else { notifyIncoming(contactById(fromId) || { name:d.name || 'Bạn bè' }, d.msg.text || 'Tin nhắn mới'); ding(); }
+    else { notifyIncoming(contactById(fromId) || { name:d.name || 'Bạn bè' }, msgObj.text || 'Tin nhắn mới'); ding(); }
     renderChatList();
   } else if (d.kind === 'typing'){
     typingUntil[fromId] = Date.now() + 2500;
@@ -1642,7 +1908,15 @@ function subscribeGroup(gid){
 }
 function gPublish(gid, kind, extra = {}, opts = {}){
   if (!me || !gid) return false;
-  return mqttPublish(groupTopic(gid), relayMsg(kind, { groupId:gid, ...extra }), opts);
+  const plain = { groupId:gid, ...extra };
+  const g = groupsDB[gid];
+  if (kind !== 'g-welcome' && CR && g && g.gkey){
+    const keyJwk = opts.encKeyJwk || g.gkey;
+    return encGroupWith(keyJwk, JSON.stringify(plain))
+      .then(enc => mqttPublish(groupTopic(gid), relayMsg(kind, { groupId:gid, ...enc }), opts))
+      .catch(() => mqttPublish(groupTopic(gid), relayMsg(kind, plain), opts));
+  }
+  return mqttPublish(groupTopic(gid), relayMsg(kind, plain), opts);
 }
 function saveGroups(){ saveJSON(K.groups, groupsDB); }
 function savePosts(){ saveJSON(K.groupPosts, postsDB); }
@@ -1679,12 +1953,13 @@ function applyGroupSnapshot(incoming, fromHandle, authoritative){
   const incMembers = (incoming.members || []).map(normalizeMember).filter(m => m.handle);
   const sender = String(fromHandle || '').toLowerCase();
   const existing = groupsDB[gid];
+  if (existing && !existing.gkey && pendingGroupKeys[gid]) existing.gkey = pendingGroupKeys[gid];
   if (!existing){
     if (authoritative && sender !== myHandle() && !incMembers.some(m => m.handle === myHandle())) return false;
     groupsDB[gid] = { id:gid, name:incoming.name || 'Nhóm', logo:incoming.logo || '', color:incoming.color || COLORS[0],
       code:incoming.code || '', owner:String(incoming.owner || '').toLowerCase(),
       admins:(incoming.admins || []).map(h => String(h).toLowerCase()).filter(h => h && h !== String(incoming.owner || '').toLowerCase()),
-      members:incMembers, createdAt:incoming.createdAt || Date.now(), updatedAt:incoming.updatedAt || Date.now() };
+      members:incMembers, gkey: existing?.gkey || pendingGroupKeys[gid] || '', keySent: existing?.keySent || [], createdAt:incoming.createdAt || Date.now(), updatedAt:incoming.updatedAt || Date.now() };
     subscribeGroup(gid);
     saveGroups();
     return true;
@@ -1786,15 +2061,25 @@ function refreshGroupHeader(g){
   ta.style.background = g.color; delete ta.dataset.avatarUser; ta.title = '';
   $('#peerName').textContent = g.name;
 }
-function inviteUserToGroup(g, handle){
+async function inviteUserToGroup(g, handle){
   const h = String(handle || '').toLowerCase();
   if (!h || h === myHandle()) return;
+  const keys = peerPubKeys(h);
+  if (CR && g.gkey && myKeys && keys && keys.epk){
+    try {
+      const keyEnc = await encForPeer(keys.epk, JSON.stringify({ key:g.gkey }));
+      const snap = await encGroupWith(g.gkey, JSON.stringify({ group:publicGroup(g), posts: postsDB[g.id] || [] }));
+      mqttPublish(userTopic(h), relayMsg('g-invite', { groupId:g.id, keyEnc, snapEnc:{ iv:snap.iv, ct:snap.ct } }));
+      markKeySent(g, h);
+      return;
+    } catch(e){}
+  }
   mqttPublish(userTopic(h), relayMsg('g-invite', { groupId:g.id, group:publicGroup(g), posts: postsDB[g.id] || [] }));
 }
 function genGroupCode(){
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let c = '';
-  for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < 10; i++) c += chars[Math.floor(Math.random() * chars.length)];
   return c;
 }
 function memberDisplayName(g, handle){
@@ -1929,7 +2214,7 @@ function openCreateGroupModal(){
     : '<p style="color:var(--muted);font-size:13px;padding:6px 2px">' + t('noFriendsInGroup') + '</p>';
   openModal('createGroupModal');
 }
-function createGroupFromUI(){
+async function createGroupFromUI(){
   const name = $('#grpCreateName').value.trim();
   if (name.length < 2) return toast('Hãy đặt tên nhóm (ít nhất 2 ký tự) nhé');
   const checked = $$('#grpCreateMembers .grp-member-check:checked');
@@ -1944,6 +2229,7 @@ function createGroupFromUI(){
   });
   const g = { id:uid(), name, logo:createGroupLogoData || '', color:COLORS[Math.floor(Math.random() * COLORS.length)],
     code:genGroupCode(), owner:myHandle(), admins, members, createdAt:Date.now(), updatedAt:Date.now() };
+  await ensureGroupKey(g);
   groupsDB[g.id] = g;
   saveGroups();
   subscribeGroup(g.id);
@@ -1963,7 +2249,7 @@ function createGroupFromUI(){
 /* ----- Vào nhóm bằng mã mời ----- */
 let pendingCodeJoin = null;
 function joinGroupByCode(codeRaw){
-  const code = String(codeRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const code = String(codeRaw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
   if (code.length < 4) return toast('Hãy nhập mã mời nhóm nhé');
   const existing = Object.values(groupsDB).find(g => g.code === code);
   if (existing){ closeModal('joinGroupModal'); openGroupConversation(groupPid(existing.id)); return toast('Bạn đã ở trong nhóm "' + existing.name + '" rồi'); }
@@ -2096,11 +2382,16 @@ function kickMember(gid, handle){
   if (tr === 'admin' && mr !== 'owner') return toast('Chỉ chủ nhóm 👑 mới mời được quản trị viên ra');
   const name = memberDisplayName(g, h);
   if (!confirm(t('kickConfirm', { name, group: g.name }))) return;
+  const oldKey = g.gkey || '';
   g.members = g.members.filter(m => m.handle !== h);
   g.admins = (g.admins || []).filter(x => x !== h);
   touchGroup(g);
-  gPublish(gid, 'g-kick', { targetHandle:h });
-  publishGroupSnapshot(g, 'g-meta');
+  (async () => {
+    if (oldKey && CR){ try { g.gkey = await newGroupKeyJwk(); g.keySent = [myHandle()]; saveGroups(); } catch(e){} }
+    gPublish(gid, 'g-kick', { targetHandle:h }, oldKey ? { encKeyJwk: oldKey } : {});
+    publishGroupSnapshot(g, 'g-meta');
+    if (g.gkey) g.members.forEach(m => { if (m.handle !== myHandle()) sendGroupWelcome(g, m.handle); });
+  })();
   wipeMemberContent(gid, h);
   groupSystemMsg(gid, '⛔ Một thành viên đã bị mời ra khỏi nhóm', h);
   renderGroupInfo(gid); renderChatList();
@@ -2183,7 +2474,7 @@ function addGroupMembersFromUI(){
 }
 
 /* ----- Nhận tín hiệu nhóm qua relay ----- */
-function handleGroupMessage(topic, d){
+async function handleGroupMessage(topic, d){
   const fromHandle = String(d.handle || '').toLowerCase();
   const fromId = d.fromId;
   if (topic.startsWith(RT + '/code/')){
@@ -2193,6 +2484,26 @@ function handleGroupMessage(topic, d){
   }
   const gid = d.groupId || String(topic).split('/').pop();
   if (!gid) return;
+  if (d.kind === 'g-welcome'){
+    if (String(d.for || '').toLowerCase() === myHandle() && d.keyEnc && myKeys){
+      try { const unw = JSON.parse(await decFromPeer(d.keyEnc.eph, d.keyEnc.iv, d.keyEnc.ct)); if (unw && unw.key) await storeGroupKey(gid, unw.key); } catch(e){}
+    }
+    return;
+  }
+  if (d.keyEnc && d.snapEnc){
+    try {
+      const unw = JSON.parse(await decFromPeer(d.keyEnc.eph, d.keyEnc.iv, d.keyEnc.ct));
+      if (unw && unw.key) await storeGroupKey(gid, unw.key);
+      const snap = await decGroupMsg(gid, d.snapEnc);
+      if (!snap) return;
+      d = { ...d, group:snap.group, posts:snap.posts };
+    } catch(e){ return; }
+  } else if (d.enc && d.ct){
+    const plain = await decGroupMsg(gid, d);
+    if (!plain){ bufferGroupMsg(gid, topic, d); return; }
+    d = { ...d, ...plain };
+  }
+  { const gg = groupsDB[gid]; if (gg && gg.gkey && fromHandle && fromHandle !== myHandle() && (myRole(gg) === 'owner' || myRole(gg) === 'admin') && (gg.members || []).some(m => m.handle === fromHandle) && !(gg.keySent || []).includes(fromHandle)) sendGroupWelcome(gg, fromHandle); }
   const grpId = groupPid(gid);
   const k = convKey(me.id, grpId);
   if (d.kind === 'g-create' || d.kind === 'g-meta' || d.kind === 'g-sync' || d.kind === 'g-invite'){
@@ -2235,6 +2546,7 @@ function handleGroupMessage(topic, d){
       groupSystemMsg(gid, '👋 ' + (d.name || fromHandle) + ' vừa tham gia nhóm', fromHandle);
       toast('👥 ' + (d.name || 'Có người') + ' vừa tham gia nhóm "' + g.name + '"');
     }
+    if (g.gkey) sendGroupWelcome(g, fromHandle);
     publishGroupSnapshot(g, 'g-sync');
     if (activePeerId === grpId) renderMessages();
     renderChatList();
@@ -2242,7 +2554,7 @@ function handleGroupMessage(topic, d){
   }
   if (d.kind === 'g-sync-request'){
     const g = groupsDB[gid];
-    if (g) publishGroupSnapshot(g, 'g-sync');
+    if (g){ if (g.gkey) sendGroupWelcome(g, fromHandle); publishGroupSnapshot(g, 'g-sync'); }
     return;
   }
   if (d.kind === 'g-leave'){
@@ -2269,13 +2581,14 @@ function handleGroupMessage(topic, d){
     refreshGroupHeader(g);
     if (activePeerId === grpId) renderMessages();
     renderChatList();
-    { const mr = myRole(g); if (wasMember && (mr === 'owner' || mr === 'admin')) publishGroupSnapshot(g, 'g-meta'); }
+    { const mr = myRole(g); if (wasMember && mr === 'owner'){ (async () => { if (g.gkey && CR){ try { g.gkey = await newGroupKeyJwk(); g.keySent = [myHandle()]; saveGroups(); } catch(e){} } publishGroupSnapshot(g, 'g-meta'); if (g.gkey) g.members.forEach(m => { if (m.handle !== myHandle()) sendGroupWelcome(g, m.handle); }); })(); } else if (wasMember && mr === 'admin') publishGroupSnapshot(g, 'g-meta'); }
     return;
   }
   if (d.kind === 'g-kick'){
     const g = groupsDB[gid];
     if (!g) return;
     const target = String(d.targetHandle || '').toLowerCase();
+    { const kr = roleOf(g, fromHandle); if (kr !== 'owner' && kr !== 'admin') return; }
     if (target === myHandle()){
       const n = g.name;
       removeGroupLocal(gid);
@@ -3185,6 +3498,11 @@ purgeLegacyAdminData();
 connectMqtt();
 const savedId = localStorage.getItem(K.session);
 if (savedId){
-  const u = users.find(x => x.id === savedId);
-  if (u) enterApp(u); else localStorage.removeItem(K.session);
+  let u = users.find(x => x.sessTok && x.sessTok === savedId);
+  let legacy = false;
+  if (!u){ u = users.find(x => x.id === savedId); legacy = !!u; }
+  if (u){
+    if (u.sessExp && Date.now() > u.sessExp) localStorage.removeItem(K.session);
+    else { if (legacy || !u.sessTok) issueSession(u); enterApp(u); }
+  } else localStorage.removeItem(K.session);
 }

@@ -51,19 +51,26 @@ jobs:
         working-directory: android-app
         run: gradle wrapper --gradle-version 8.7 --distribution-type bin
 
-      - name: Ensure stable signing keystore
+      - name: Restore signing keystore (GitHub Secrets preferred)
+        env:
+          CHATX_KEYSTORE_B64: ${{ secrets.CHATX_KEYSTORE_B64 }}
         run: |
           KS=android-app/app/chatx-release.keystore
-          if [ -f "$KS" ]; then
-            echo "Da co keystore co dinh"
+          if [ -n "$CHATX_KEYSTORE_B64" ]; then
+            echo "$CHATX_KEYSTORE_B64" | base64 -d > "$KS"
+            echo "Da khoi phuc keystore tu GitHub Secrets"
+          elif [ -f "$KS" ]; then
+            echo "Tam dung keystore trong repo (chuyen sang Secrets khi co cau hinh)"
           else
-            echo "Chua co keystore - tao moi (chi xay ra 1 lan duy nhat)"
-            keytool -genkeypair -v -keystore "$KS" -alias chatx -keyalg RSA -keysize 2048 -validity 10000 -storepass chatx123456 -keypass chatx123456 -dname "CN=qptqpt199@gmail.com, OU=ChatX, O=ChatX, L=Chau Doc, ST=An Giang, C=VN"
+            echo "::error::Khong co keystore va chua co secret CHATX_KEYSTORE_B64 - dung build de tranh ky bang khoa moi"
+            exit 1
           fi
           ls -lh "$KS"
 
       - name: Build debug APK
         working-directory: android-app
+        env:
+          CHATX_KEYSTORE_PASSWORD: ${{ secrets.CHATX_KEYSTORE_PASSWORD || 'chatx123456' }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK
@@ -91,13 +98,13 @@ jobs:
           TAG=android-v1.0
           cp "$APK" ChatX.apk
           cp "$LEGACY_APK" ChatX-UsedItems-Android-cu.apk
-          NOTES="ChatX Android APK v1.3.2. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
+          NOTES="ChatX Android APK v1.3.3. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" ChatX.apk --clobber
             gh release upload "$TAG" ChatX-UsedItems-Android-cu.apk --clobber
-            gh release edit "$TAG" --title "ChatX Android APK v1.3.2 (mới nhất)" --notes "$NOTES"
+            gh release edit "$TAG" --title "ChatX Android APK v1.3.3 (mới nhất)" --notes "$NOTES"
           else
-            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.2" --notes "$NOTES"
+            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.3" --notes "$NOTES"
           fi
           ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk
       - name: Commit APK back to branch
@@ -108,11 +115,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ChatX.apk ChatX-UsedItems-Android-cu.apk
-          if [ -f android-app/app/chatx-release.keystore ]; then git add android-app/app/chatx-release.keystore; fi
           if git diff --cached --quiet; then
             echo "APK khong doi, bo qua commit"
           else
-            git commit -m "Add built ChatX.apk v1.3.2 [skip ci]"
+            git commit -m "Add built ChatX.apk v1.3.3 [skip ci]"
             git push origin HEAD:${{ github.ref_name }}
           fi
           ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk
