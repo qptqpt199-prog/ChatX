@@ -25,6 +25,9 @@ let groupsDB = loadJSON(K.groups, {});
 let postsDB = loadJSON(K.groupPosts, {});
 let activePeerId = null;
 let replyToMsg = null;
+let pendingChatImage = '';
+let pendingChatImageName = '';
+let lastRenderedMsgKey = '';
 let searchQuery = '';
 let editColor = null;
 let typingUntil = {};              // peerId -> timestamp
@@ -387,6 +390,9 @@ function purgeOrphanConversations(){
 const ICON_MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 const ICON_SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 function setThemeIcon(isDark){ $('#themeBtn').innerHTML = isDark ? ICON_SUN : ICON_MOON; }
+const ICON_MIC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v2"/><path d="M12 19v3"/></svg>';
+const ICON_STOP = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function setMicIcon(isRecording){ $('#micBtn').innerHTML = isRecording ? ICON_STOP : ICON_MIC; }
 function applyTheme(){
   const t = localStorage.getItem('chatx_theme_' + me.id) || 'light';
   if (t === 'dark') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
@@ -546,6 +552,7 @@ function openConversation(peerId){
   if (isGroupId(peerId)) return openGroupConversation(peerId);
   activePeerId = peerId;
   resetGroupChrome();
+  clearPendingChatImage();
   replyToMsg = null; updateReplyBar();
   const c = contactById(peerId);
   $('#emptyChat').classList.add('hidden');
@@ -589,6 +596,7 @@ function updatePeerStatus(){
 }
 $('#backBtn').onclick = () => {
   resetGroupChrome();
+  clearPendingChatImage();
   $('#appScreen').classList.remove('mobile-chat');
   activePeerId = null;
   $('#chatView').classList.add('hidden');
@@ -653,6 +661,12 @@ function renderMessages(){
     if (m.recalled) row.classList.add('msg', 'deleted');
     box.appendChild(row);
   });
+  { const lastReal = [...msgs].reverse().find(m => m.type !== 'system');
+    const renderKey = activePeerId + ':' + (lastReal ? lastReal.id : '');
+    if (lastReal && renderKey !== lastRenderedMsgKey && Date.now() - lastReal.time < 2000){
+      document.getElementById('msg-' + lastReal.id)?.classList.add('msg-enter');
+    }
+    lastRenderedMsgKey = renderKey; }
   box.scrollTop = box.scrollHeight;
   updatePeerStatus();
 }
@@ -735,9 +749,15 @@ msgInput.addEventListener('keydown', e => {
 $('#sendBtn').onclick = sendCurrent;
 function sendCurrent(){
   const text = msgInput.value.trim();
-  if (!text) return;
+  const imageData = pendingChatImage;
+  if (!text && !imageData) return;
   msgInput.value = ''; msgInput.style.height = 'auto';
-  sendText(text);
+  if (imageData){
+    clearPendingChatImage();
+    sendText(text, 'image', { image:imageData });
+  } else {
+    sendText(text);
+  }
 }
 
 /* Emoji + ảnh + ghi âm */
@@ -755,6 +775,23 @@ $('#emojiBtn').onclick = e => { e.stopPropagation(); $('#emojiPicker').classList
 document.addEventListener('click', e => {
   if (!e.target.closest('#emojiPicker') && !e.target.closest('#emojiBtn')) $('#emojiPicker').classList.add('hidden');
 });
+function updatePendingChatImageBar(){
+  const bar = $('#pendingImageBar'); if (!bar) return;
+  bar.classList.toggle('hidden', !pendingChatImage);
+  const thumb = $('#pendingImageThumb'), nameEl = $('#pendingImageName');
+  if (pendingChatImage){ thumb.src = pendingChatImage; nameEl.textContent = pendingChatImageName || 'Ảnh đã chọn'; }
+  else { thumb.removeAttribute('src'); nameEl.textContent = ''; }
+}
+function clearPendingChatImage(){
+  pendingChatImage = ''; pendingChatImageName = '';
+  updatePendingChatImageBar();
+}
+function setPendingChatImage(dataUrl, file){
+  pendingChatImage = dataUrl || '';
+  pendingChatImageName = file?.name || 'Ảnh đã chọn';
+  updatePendingChatImageBar();
+}
+$('#removePendingImageBtn').onclick = () => { clearPendingChatImage(); msgInput.focus(); };
 $('#imageBtn').onclick = () => $('#imageInput').click();
 $('#imageInput').onchange = e => {
   const file = e.target.files[0];
@@ -767,9 +804,9 @@ $('#imageInput').onchange = e => {
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width*scale); canvas.height = Math.round(img.height*scale);
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      sendText('', 'image', { image: canvas.toDataURL('image/jpeg', .85) });
+      setPendingChatImage(canvas.toDataURL('image/jpeg', .85), file); toast('🖼️ Đã thêm ảnh vào khung soạn — bấm nút Gửi để gửi nhé');
     };
-    img.onerror = () => sendText('', 'image', { image: reader.result });
+    img.onerror = () => { setPendingChatImage(reader.result, file); toast('🖼️ Đã thêm ảnh vào khung soạn — bấm nút Gửi để gửi nhé'); };
     img.src = reader.result;
   };
   reader.readAsDataURL(file);
@@ -784,7 +821,7 @@ $('#micBtn').onclick = async () => {
     mediaRecorder.ondataavailable = ev => recChunks.push(ev.data);
     mediaRecorder.onstop = () => {
       stream.getTracks().forEach(t => t.stop());
-      recording = false; $('#micBtn').classList.remove('recording'); $('#micBtn').textContent = '🎙️';
+      recording = false; $('#micBtn').classList.remove('recording'); setMicIcon(false);
       const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
       const r = new FileReader();
       r.onload = () => sendText('', 'audio', { image: r.result });
@@ -792,7 +829,7 @@ $('#micBtn').onclick = async () => {
     };
     mediaRecorder.start();
     recording = true;
-    $('#micBtn').classList.add('recording'); $('#micBtn').textContent = '⏹️';
+    $('#micBtn').classList.add('recording'); setMicIcon(true);
     toast('🎙️ Đang ghi âm... bấm lại nút mic để gửi');
   }catch(err){
     toast('Không mở được mic. Hãy cho phép quyền ghi âm trong trình duyệt nhé!');
@@ -1405,6 +1442,7 @@ function openGroupConversation(grpId){
   const g = groupsDB[gid];
   if (!g) return;
   activePeerId = grpId;
+  clearPendingChatImage();
   replyToMsg = null; updateReplyBar();
   $('#emptyChat').classList.add('hidden');
   $('#chatView').classList.remove('hidden');
@@ -2051,6 +2089,7 @@ function submitPost(){
   pendingPostImage = '';
   updatePostImagePreview();
   renderPosts(gid);
+  document.querySelector('.post-card[data-postid="' + post.id + '"]')?.classList.add('post-enter');
   renderChatList();
   const pane = $('#postsPane');
   if (pane) pane.scrollTop = 0;
