@@ -424,6 +424,7 @@ function renderMe(){
   av.textContent = initials(me.name); av.style.background = me.color;
   $('#meName').textContent = me.name;
   if (me.isAnon || IS_APP) $('#meStatus').textContent = '🕶️ Ẩn danh · @' + me.username;
+  else $('#meStatus').textContent = '@' + me.username;
   $('#editAvatar').textContent = initials(me.name); $('#editAvatar').style.background = me.color;
 }
 function logout(force){
@@ -504,7 +505,7 @@ function renderChatList(){
   const entries = [...userEntries, ...groupEntries].sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
   if (!entries.length){
     if (!q && friendIds().length === 0 && !Object.keys(groupsDB).length){
-      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn bên trên, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm 👥 ở trên.</span><button class="btn-primary small" id="emptyAddFriendBtn">➕ Kết bạn</button></div>`;
+      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn ở thanh dưới, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm ở thanh dưới.</span><button class="btn-primary small" id="emptyAddFriendBtn">➕ Kết bạn</button></div>`;
       $('#emptyAddFriendBtn').onclick = openFriendModal;
     } else if (!q){
       listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Chưa có cuộc trò chuyện nào.</p>';
@@ -2350,7 +2351,12 @@ $('#searchInChatBtn').onclick = () => {
 function openModal(id){ $('#' + id).classList.remove('hidden'); }
 function closeModal(id){ $('#' + id).classList.add('hidden'); }
 $$('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
-['emptyNewBtn','addFriendBtn'].forEach(id => { const el = $('#'+id); if (el) el.onclick = openFriendModal; });
+['emptyNewBtn','addFriendBtn','fabNewChatBtn'].forEach(id => { const el = $('#'+id); if (el) el.onclick = openFriendModal; });
+$('#navChatsBtn').onclick = () => {
+  const si = $('#searchInput'); if (si) si.value = '';
+  searchQuery = ''; renderChatList();
+  const cl = $('#chatList'); if (cl) cl.scrollTop = 0;
+};
 $('#notifBtn').onclick = () => { renderFriendSections(); openModal('notifModal'); };
 const friendModalClick = e => {
   const t = e.target.closest('[data-fact]');
