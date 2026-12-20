@@ -7,6 +7,24 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 function hashPass(p){ let h = 5381; const s = 'chatx::' + p; for(let i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(16); }
 function initials(name){ const parts = String(name||'?').trim().split(/\s+/); return (parts[parts.length-1][0]||'?').toUpperCase(); }
 const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d97706','#16a34a','#0891b2','#65a30d'];
+function contactByHandle(h){ const x = String(h || '').toLowerCase(); if (!x) return null; return users.find(u => String(u.username || '').toLowerCase() === x) || Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === x) || null; }
+function avatarInner(u){
+  if (!u) return '?';
+  if (u.avatar) return `<img src="${esc(u.avatar)}" alt="">`;
+  return esc(initials(u.name || '?'));
+}
+function avatarHTML(u, cls = ''){
+  const safe = u || { name:'?', color:'#666' };
+  const tap = safe.id ? ` data-avatar-user="${esc(safe.id)}" title="Bấm để xem hồ sơ"` : '';
+  return `<span class="avatar ${cls}" style="background:${esc(safe.color || '#666')}"${tap}>${avatarInner(safe)}</span>`;
+}
+function paintAvatar(el, u, tap = true){
+  if (!el || !u) return;
+  el.innerHTML = avatarInner(u);
+  el.style.background = u.color || '#666';
+  if (tap && u.id){ el.dataset.avatarUser = u.id; el.title = (me && u.id === me.id) ? 'Bấm để sửa hồ sơ' : 'Bấm để xem hồ sơ'; }
+  else delete el.dataset.avatarUser;
+}
 /* Chạy trong APK Android (MainActivity gắn bridge AndroidApp + hậu tố ChatXApp ở User-Agent) */
 const IS_APP = !!(window.AndroidApp || /ChatXApp/.test(navigator.userAgent || ''));
 
@@ -29,7 +47,7 @@ let pendingChatImage = '';
 let pendingChatImageName = '';
 let lastRenderedMsgKey = '';
 let searchQuery = '';
-let editColor = null;
+let editAvatarData = '', editCoverData = '', peerProfileUserId = null;
 let typingUntil = {};              // peerId -> timestamp
 let realLastSeen = {};             // userId -> timestamp (presence qua BroadcastChannel)
 let bc = null;
@@ -160,7 +178,7 @@ $('#anonForm').onsubmit = e => {
   do { username = base + '-' + Math.floor(1000 + Math.random()*9000); guard++; }
   while (users.some(x => x.username === username) && guard < 50);
   const u = { id:'anon_' + uid(), name, username, pass:'', isAnon:true,
-    color:COLORS[Math.floor(Math.random()*COLORS.length)],
+    color:COLORS[Math.floor(Math.random()*COLORS.length)], avatar:'', cover:'',
     bio:'🕶️ Tài khoản ẩn danh — không mật khẩu', created:Date.now() };
   users.push(u); saveJSON(K.users, users);
   localStorage.setItem(K.session, u.id);
@@ -201,7 +219,7 @@ $('#registerForm').onsubmit = e => {
   if (!/^[a-z0-9_.]{3,}$/.test(un)) return err.textContent = 'Tên đăng nhập: ít nhất 3 ký tự, chỉ gồm chữ thường, số, dấu . và _.';
   if (pw.length < 6) return err.textContent = 'Mật khẩu phải có ít nhất 6 ký tự.';
   if (users.some(x => x.username.toLowerCase() === un)) return err.textContent = 'Tên đăng nhập này đã có người dùng rồi.';
-  const u = { id:'u_' + uid(), name, username:un, pass:hashPass(pw), color:COLORS[Math.floor(Math.random()*COLORS.length)], bio:$('#regBio').value.trim(), created:Date.now() };
+  const u = { id:'u_' + uid(), name, username:un, pass:hashPass(pw), color:COLORS[Math.floor(Math.random()*COLORS.length)], avatar:'', cover:'', bio:$('#regBio').value.trim(), created:Date.now() };
   users.push(u); saveJSON(K.users, users);
   localStorage.setItem(K.session, u.id);
   err.textContent = '';
@@ -351,7 +369,7 @@ function renderFriendSections(){
   const note = $('#notifEmptyNote'); if (note) note.classList.toggle('hidden', mine.in.length > 0 || mine.out.length > 0);
   inc.innerHTML = mine.in.length ? '<b class="sub-title">👥 Lời mời kết bạn đến</b>' + mine.in.map(r => {
     const u = contactById(r.from); if (!u) return '';
-    return `<div class="friend-sec-row"><span class="avatar" style="background:${u.color}">${initials(u.name)}</span><span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
+    return `<div class="friend-sec-row">${avatarHTML(u)}<span class="fmain"><b>${esc(u.name)}</b><small>@${esc(u.username)}</small></span><button class="fact-btn fact-accept" data-fact="accept" data-fact-id="${u.id}">✓ Chấp nhận</button><button class="fact-btn fact-ghost fact-remove" data-fact="decline" data-fact-id="${u.id}">Từ chối</button></div>`;
   }).join('') : '';
   out.innerHTML = mine.out.length ? '<b class="sub-title">⏳ Đã gửi lời mời</b>' + mine.out.map(r => {
     const u = r.to ? contactById(r.to) : null;
@@ -360,7 +378,7 @@ function renderFriendSections(){
     const sub = u ? ('@' + u.username + ' — đang chờ chấp nhận') : ('@' + r.handle + ' — đang chờ chấp nhận (qua mạng)');
     const fid = u ? u.id : r.handle;
     const fact = u ? 'cancel' : 'cancel-remote';
-    return `<div class="friend-sec-row"><span class="avatar" style="background:${u ? u.color : '#666'}">${initials(label)}</span><span class="fmain"><b>${esc(label)}</b><small>${esc(sub)}</small></span><button class="fact-btn fact-ghost" data-fact="${fact}" data-fact-id="${fid}">Huỷ</button></div>`;
+    return `<div class="friend-sec-row">${avatarHTML(u || { name:label, color:'#666' })}<span class="fmain"><b>${esc(label)}</b><small>${esc(sub)}</small></span><button class="fact-btn fact-ghost" data-fact="${fact}" data-fact-id="${fid}">Huỷ</button></div>`;
   }).join('') : '';
 }
 function openFriendModal(){
@@ -421,11 +439,10 @@ function enterApp(user){
 }
 function renderMe(){
   const av = $('#meAvatar');
-  av.textContent = initials(me.name); av.style.background = me.color;
+  paintAvatar(av, me, false);
   $('#meName').textContent = me.name;
-  if (me.isAnon || IS_APP) $('#meStatus').textContent = '🕶️ Ẩn danh · @' + me.username;
-  else $('#meStatus').textContent = '@' + me.username;
-  $('#editAvatar').textContent = initials(me.name); $('#editAvatar').style.background = me.color;
+  $('#meStatus').textContent = '@' + me.username;
+  const pma = $('#postMeAvatar'); if (pma) paintAvatar(pma, me);
 }
 function logout(force){
   /* Danh tính ẩn danh không có mật khẩu để quay lại -> đăng xuất = huỷ sạch, giống xoá app */
@@ -467,7 +484,7 @@ function renderOnlineRow(){
   list.forEach(c => {
     const d = document.createElement('button');
     d.className = 'online-item';
-    d.innerHTML = `<span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot on"></span></span><span>${esc(c.name.split(' ').pop())}</span>`;
+    d.innerHTML = `<span class="avatar-wrap">${avatarHTML(c)}<span class="dot on"></span></span><span>${esc(c.name.split(' ').pop())}</span>`;
     d.onclick = () => openConversation(c.id);
     row.appendChild(d);
   });
@@ -502,11 +519,16 @@ function renderChatList(){
     return { type:'group', g, last, unread: unreadCount('grp_' + g.id) + unreadPosts(g), lastKind };
   }).filter(({g,last}) => !q || g.name.toLowerCase().includes(q) || g.code.toLowerCase() === q.replace(/^#/,'') ||
     (last && last.text && last.text.toLowerCase().includes(q)));
-  const entries = [...userEntries, ...groupEntries].sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
+  const pinnedSet = new Set(pinnedPeerIds());
+  const peerKeyOf = en => en.type === 'group' ? 'grp_' + en.g.id : en.c.id;
+  const entries = [...userEntries, ...groupEntries].sort((a,b) => {
+    const pa = pinnedSet.has(peerKeyOf(a)) ? 1 : 0, pb = pinnedSet.has(peerKeyOf(b)) ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    return (b.last?.time||0) - (a.last?.time||0);
+  });
   if (!entries.length){
     if (!q && friendIds().length === 0 && !Object.keys(groupsDB).length){
-      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn ở thanh dưới, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm ở thanh dưới.</span><button class="btn-primary small" id="emptyAddFriendBtn">➕ Kết bạn</button></div>`;
-      $('#emptyAddFriendBtn').onclick = openFriendModal;
+      listEl.innerHTML = `<div class="empty-friends">👥<b>Chưa có bạn nào</b><span>Bạn chưa kết bạn với ai nên danh sách trống.<br>Bấm nút Kết bạn ở thanh dưới, nhập @username của bạn bè để bắt đầu — hoặc tạo nhóm ở thanh dưới.</span></div>`;
     } else if (!q){
       listEl.innerHTML = '<p style="padding:16px;color:var(--muted);font-size:14px">Chưa có cuộc trò chuyện nào.</p>';
     } else {
@@ -528,16 +550,16 @@ function renderChatList(){
       item.innerHTML = `
         <span class="avatar-wrap"><span class="avatar" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : initials(g.name)}</span><span class="dot on"></span></span>
         <div class="chat-item-main">
-          <div class="chat-item-name"><b>${esc(g.name)} <span class="grp-tag">👥 Nhóm</span></b><time>${last?fmtTime(last.time):''}</time></div>
+          <div class="chat-item-name"><b>${esc(g.name)} <span class="grp-tag">👥 Nhóm</span></b><time>${pinnedSet.has(peerId)?'📌 ':''}${last?fmtTime(last.time):''}</time></div>
           <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + (en.lastKind === 'post' ? '📝 ' : '') + lastMsgPreview(last))}</div>
         </div>
         ${unread?`<span class="unread">${unread}</span>`:''}`;
     } else {
       const c = en.c;
       item.innerHTML = `
-        <span class="avatar-wrap"><span class="avatar" style="background:${c.color}">${initials(c.name)}</span><span class="dot ${isOnline(c)?'on':''}"></span></span>
+        <span class="avatar-wrap">${avatarHTML(c)}<span class="dot ${isOnline(c)?'on':''}"></span></span>
         <div class="chat-item-main">
-          <div class="chat-item-name"><b>${esc(c.name)}</b><time>${last?fmtTime(last.time):''}</time></div>
+          <div class="chat-item-name"><b>${esc(c.name)}</b><time>${pinnedSet.has(peerId)?'📌 ':''}${last?fmtTime(last.time):''}</time></div>
           <div class="last-msg ${unread?'unread-txt':''}">${esc(prefix + lastMsgPreview(last))}</div>
         </div>
         ${unread?`<span class="unread">${unread}</span>`:''}`;
@@ -559,11 +581,9 @@ function openConversation(peerId){
   $('#emptyChat').classList.add('hidden');
   $('#chatView').classList.remove('hidden');
   $('#appScreen').classList.add('mobile-chat');
-  $('#peerAvatar').textContent = initials(c.name);
-  $('#peerAvatar').style.background = c.color;
+  paintAvatar($('#peerAvatar'), c);
   $('#peerName').textContent = c.name;
-  $('#typingAvatar').textContent = initials(c.name);
-  $('#typingAvatar').style.background = c.color;
+  paintAvatar($('#typingAvatar'), c);
   { const mi = $('#msgInput'); if (mi) mi.placeholder = 'Nhắn tin...'; }
   updatePeerStatus();
   renderMessages();
@@ -632,12 +652,13 @@ function renderMessages(){
       return;
     }
     const mine = m.senderId === me.id;
-    const peer = contactById(m.senderId) || (m.senderName ? { name:m.senderName, color:m.senderColor || '#666' } : null);
+    const peerBase = contactById(m.senderId) || (m.senderName ? { name:m.senderName, color:m.senderColor || '#666' } : null);
+    const peer = peerBase ? { ...peerBase, id:peerBase.id || m.senderId, avatar:peerBase.avatar || m.senderAvatar || '' } : null;
     const row = document.createElement('div');
     row.className = 'msg-row' + (mine ? ' me' : '');
     row.id = 'msg-' + m.id;
     let inner = '';
-    if (!mine && peer) inner += `<span class="avatar" style="background:${peer.color}">${initials(peer.name)}</span>`;
+    if (!mine && peer) inner += avatarHTML(peer);
     let bubbleContent;
     if (m.recalled) bubbleContent = '<i>🚫 Tin nhắn đã thu hồi</i>';
     else if (m.type === 'image') bubbleContent = `<img src="${m.image}" alt="ảnh">` + (m.text ? `<div style="margin-top:6px">${esc(m.text).replace(/\n/g,'<br>')}</div>` : '');
@@ -713,7 +734,7 @@ function sendText(text, type='text', extra={}){
   const peer = contactById(activePeerId);
   if (peer?.deleted) return toast('🚫 Tài khoản này đã bị xoá — toàn bộ đoạn chat đã bị xoá');
   const msg = {
-    id:uid(), senderId:me.id, senderName:me.name, senderColor:me.color, senderHandle:me.username, type, text:text||'', time:Date.now(),
+    id:uid(), senderId:me.id, senderName:me.name, senderColor:me.color, senderAvatar:me.avatar || '', senderHandle:me.username, type, text:text||'', time:Date.now(),
     status: 'sent',
     reactions:{}, deletedFor:[], replyToId: replyToMsg?.id || null, ...extra
   };
@@ -914,7 +935,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeContex
 /* ---------- BroadcastChannel: chat người thật giữa các tab ---------- */
 function broadcastPresence(){
   if (!me) return;
-  bc?.postMessage({ type:'presence', userId:me.id, name:me.name });
+  bc?.postMessage({ type:'presence', userId:me.id, name:me.name, handle:me.username, color:me.color, avatar:me.avatar || '', cover:me.cover || '', bio:me.bio || '' });
 }
 if (bc){
   bc.onmessage = ev => {
@@ -923,6 +944,9 @@ if (bc){
     if (d.type === 'presence'){
       if (d.userId === me.id) return;
       realLastSeen[d.userId] = Date.now();
+      { const lu = users.find(u => u.id === d.userId);
+        if (lu){ if (d.name) lu.name = d.name; if ('avatar' in d) lu.avatar = d.avatar || ''; if ('cover' in d) lu.cover = d.cover || ''; if ('bio' in d) lu.bio = d.bio || ''; saveJSON(K.users, users); }
+        else if ('avatar' in d || 'cover' in d || 'bio' in d) saveRemoteUser({ fromId:d.userId, handle:d.handle, name:d.name, color:d.color, avatar:d.avatar, cover:d.cover, bio:d.bio }); }
       renderOnlineRow(); renderChatList();
       if (activePeerId === d.userId) updatePeerStatus();
       return;
@@ -987,7 +1011,7 @@ window.onScreenshotDetected = function(){
 let mqttClient = null, mqttConnected = false, lastTypingSent = 0;
 const RELAY_URL = 'wss://broker.hivemq.com:8884/mqtt';
 const RT = 'chatx1';
-function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, ...extra }; }
+function relayMsg(kind, extra = {}){ return { kind, fromId:me.id, handle:me.username, name:me.name, color:me.color, avatar:me.avatar || '', cover:me.cover || '', bio:me.bio || '', ...extra }; }
 function pairTopic(h1, h2){ return RT + '/c/' + [String(h1||'').toLowerCase(), String(h2||'').toLowerCase()].sort().join('~'); }
 function userTopic(h){ return RT + '/u/' + String(h||'').toLowerCase(); }
 function setRelayStatus(t){ const el = $('#relayStatus'); if (el) el.textContent = t; }
@@ -1029,7 +1053,7 @@ function saveRemoteUser(p){
   if (!p || !p.fromId || p.fromId === me.id) return;
   if (users.some(u => u.id === p.fromId)) return;
   const prev = remoteUsers[p.fromId] || {};
-  remoteUsers[p.fromId] = { ...prev, id:p.fromId, name:p.name || prev.name || p.handle || 'Bạn bè', username:p.handle || prev.username || '', color:p.color || prev.color || '#666', isRemote:true };
+  remoteUsers[p.fromId] = { ...prev, id:p.fromId, name:p.name || prev.name || p.handle || 'Bạn bè', username:p.handle || prev.username || '', color:p.color || prev.color || '#666', avatar:('avatar' in p ? (p.avatar || '') : (prev.avatar || '')), cover:('cover' in p ? (p.cover || '') : (prev.cover || '')), bio:('bio' in p ? (p.bio || '') : (prev.bio || '')), isRemote:true };
   saveJSON(K.remote, remoteUsers);
 }
 function publishPresence(){
@@ -1231,7 +1255,7 @@ function gPublish(gid, kind, extra = {}, opts = {}){
 function saveGroups(){ saveJSON(K.groups, groupsDB); }
 function savePosts(){ saveJSON(K.groupPosts, postsDB); }
 function normalizeMember(m){
-  return { handle:String(m?.handle || '').toLowerCase(), name:m?.name || m?.handle || 'Thành viên', color:m?.color || '#666' };
+  return { handle:String(m?.handle || '').toLowerCase(), name:m?.name || m?.handle || 'Thành viên', color:m?.color || '#666', avatar:m?.avatar || '' };
 }
 function publicGroup(g){
   return { id:g.id, name:g.name, logo:g.logo || '', color:g.color, code:g.code, owner:g.owner,
@@ -1253,7 +1277,7 @@ function clearRetained(topic){
 function mergeMembers(g, incMembers){
   incMembers.forEach(m => {
     const ex = g.members.find(x => x.handle === m.handle);
-    if (ex){ ex.name = m.name; ex.color = m.color; }
+    if (ex){ ex.name = m.name; ex.color = m.color; ex.avatar = m.avatar || ex.avatar || ''; }
     else g.members.push({ ...m });
   });
 }
@@ -1365,9 +1389,9 @@ function refreshGroupHeader(g){
   if (!g || activePeerId !== groupPid(g.id)) return;
   const av = $('#peerAvatar'), ta = $('#typingAvatar');
   av.innerHTML = g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name));
-  av.style.background = g.color;
+  av.style.background = g.color; delete av.dataset.avatarUser; av.title = '';
   ta.innerHTML = g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name));
-  ta.style.background = g.color;
+  ta.style.background = g.color; delete ta.dataset.avatarUser; ta.title = '';
   $('#peerName').textContent = g.name;
 }
 function inviteUserToGroup(g, handle){
@@ -1415,6 +1439,37 @@ function compressImageFile(file, maxDim, cb){
   reader.readAsDataURL(file);
 }
 
+function compressCropImageFile(file, outW, outH, cb){
+  if (!file) return cb('');
+  const reader = new FileReader();
+  reader.onload = () => {
+    let done = false;
+    const finish = v => { if (!done){ done = true; cb(v); } };
+    const fallback = setTimeout(() => finish(reader.result), 2000);
+    try {
+      const img = new Image();
+      img.onload = () => {
+        clearTimeout(fallback);
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = outW; canvas.height = outH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('no ctx');
+          const targetRatio = outW / outH, srcRatio = img.width / Math.max(1, img.height);
+          let sw = img.width, sh = img.height, sx = 0, sy = 0;
+          if (srcRatio > targetRatio){ sw = Math.round(img.height * targetRatio); sx = Math.round((img.width - sw) / 2); }
+          else { sh = Math.round(img.width / targetRatio); sy = Math.round((img.height - sh) / 2); }
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+          finish(canvas.toDataURL('image/jpeg', 0.82));
+        } catch(e){ finish(reader.result); }
+      };
+      img.onerror = () => { clearTimeout(fallback); finish(reader.result); };
+      img.src = reader.result;
+    } catch(e){ clearTimeout(fallback); finish(reader.result); }
+  };
+  reader.onerror = () => cb('');
+  reader.readAsDataURL(file);
+}
 function mergePosts(gid, incoming){
   if (!incoming || !incoming.length) return;
   postsDB[gid] = postsDB[gid] || [];
@@ -1452,7 +1507,7 @@ function openGroupConversation(grpId){
   const mi = $('#msgInput');
   if (mi) mi.placeholder = '💬 Nhắn tin vào nhóm...';
   const pma = $('#postMeAvatar');
-  if (pma){ pma.textContent = initials(me.name); pma.style.background = me.color; }
+  if (pma) paintAvatar(pma, me);
   updatePeerStatus();
   applyGroupTab();
   renderChatList();
@@ -1467,7 +1522,7 @@ function grpPickRowHTML(c, cls, withStar){
   const h = String(c.username || '').toLowerCase();
   return `<label class="grp-pick-row">
     <input type="checkbox" class="${cls}" data-handle="${esc(h)}" data-name="${esc(c.name)}" data-color="${esc(c.color || '#666')}">
-    <span class="avatar sm" style="background:${esc(c.color || '#666')}">${esc(initials(c.name))}</span>
+    ${avatarHTML(c, 'sm')}
     <span class="fmain"><b>${esc(c.name)}</b><small>@${esc(c.username)}</small></span>
     ${withStar ? `<button type="button" class="grp-star-btn" data-handle="${esc(h)}" title="Đặt làm quản trị viên nhóm ☆">☆</button>` : ''}
   </label>`;
@@ -1487,12 +1542,12 @@ function createGroupFromUI(){
   if (name.length < 2) return toast('Hãy đặt tên nhóm (ít nhất 2 ký tự) nhé');
   const checked = $$('#grpCreateMembers .grp-member-check:checked');
   const starred = new Set($$('#grpCreateMembers .grp-star-btn.on').map(b => b.dataset.handle));
-  const members = [{ handle:myHandle(), name:me.name, color:me.color }];
+  const members = [{ handle:myHandle(), name:me.name, color:me.color, avatar:me.avatar || '' }];
   const admins = [];
   checked.forEach(cb => {
     const h = cb.dataset.handle.toLowerCase();
     if (!h || members.some(m => m.handle === h)) return;
-    members.push({ handle:h, name:cb.dataset.name || h, color:cb.dataset.color || '#666' });
+    members.push({ handle:h, name:cb.dataset.name || h, color:cb.dataset.color || '#666', avatar:contactByHandle(h)?.avatar || '' });
     if (starred.has(h)) admins.push(h);
   });
   const g = { id:uid(), name, logo:createGroupLogoData || '', color:COLORS[Math.floor(Math.random() * COLORS.length)],
@@ -1531,7 +1586,7 @@ function joinGroupByCode(codeRaw){
     applyGroupSnapshot(meta, meta.owner, false);
     const g = groupsDB[gid];
     if (!g) return toast('Không tìm thấy nhóm với mã này');
-    if (!g.members.some(m => m.handle === myHandle())) g.members.push({ handle:myHandle(), name:me.name, color:me.color });
+    if (!g.members.some(m => m.handle === myHandle())) g.members.push({ handle:myHandle(), name:me.name, color:me.color, avatar:me.avatar || '' });
     g.updatedAt = Date.now();
     saveGroups();
     subscribeGroup(gid);
@@ -1569,6 +1624,7 @@ function renderGroupInfo(gid){
   const membersHtml = g.members.map(m => {
     const r = roleOf(g, m.handle);
     const isMe = m.handle === myHandle();
+    const mc = contactByHandle(m.handle);
     const badge = r === 'owner' ? '👑 Chủ nhóm' : r === 'admin' ? '⭐ Quản trị viên' : 'Thành viên';
     let acts = '';
     if (!isMe){
@@ -1581,13 +1637,14 @@ function renderGroupInfo(gid){
         acts += `<button data-gact="kick" data-handle="${esc(m.handle)}" class="danger-link">⛔ Mời ra khỏi nhóm</button>`;
       }
     }
-    return `<div class="grp-member-row"><span class="avatar sm" style="background:${esc(m.color)}">${esc(initials(m.name))}</span><span class="fmain"><b>${esc(m.name)}${isMe ? ' (bạn)' : ''}</b><small>@${esc(m.handle)} · ${badge}</small></span><span class="grp-member-acts">${acts}</span></div>`;
+    return `<div class="grp-member-row">${avatarHTML({ id:isMe ? '' : (mc?.id || ''), name:m.name, color:m.color, avatar:mc?.avatar || m.avatar || '' }, 'sm')}<span class="fmain"><b>${esc(m.name)}${isMe ? ' (bạn)' : ''}</b><small>@${esc(m.handle)} · ${badge}</small></span><span class="grp-member-acts">${acts}</span></div>`;
   }).join('');
   $('#giBody').innerHTML = `
     <div class="grp-logo-big" style="background:${esc(g.color)}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : esc(initials(g.name))}</div>
     <div class="grp-name-row"><b>${esc(g.name)}</b>${canManage ? '<button class="icon-btn" data-gact="rename" title="Đổi tên nhóm">✏️</button>' : ''}</div>
     <p class="modal-note" style="text-align:center;margin-top:2px">👥 ${g.members.length} thành viên · Bạn là: <b>${role === 'owner' ? '👑 Chủ nhóm' : role === 'admin' ? '⭐ Quản trị viên' : 'Thành viên'}</b></p>
     ${canManage ? '<button class="info-action" data-gact="logo">🖼️ Đổi logo nhóm</button>' : ''}
+    <button class="info-action" data-gact="pin">${isPinnedPeer(groupPid(gid)) ? '📌 Đã ghim nhóm — bấm để bỏ ghim' : '📌 Ghim nhóm này lên đầu danh sách'}</button>
     <label>🔑 Mã mời vào nhóm — chia sẻ cho bạn bè ở bất cứ đâu</label>
     <div class="grp-code">${esc(g.code)}</div>
     <div class="grp-code-row"><button class="btn-primary small" data-gact="copy-code">📋 Sao chép mã mời</button>${role === 'owner' ? '<button class="btn-primary small" data-gact="regen-code">🔄 Tạo mã mới</button>' : ''}</div>
@@ -1719,7 +1776,7 @@ function addGroupMembersFromUI(){
   checked.forEach(cb => {
     const h = cb.dataset.handle.toLowerCase();
     if (!h || g.members.some(m => m.handle === h)) return;
-    const entry = { handle:h, name:cb.dataset.name || h, color:cb.dataset.color || '#666' };
+    const entry = { handle:h, name:cb.dataset.name || h, color:cb.dataset.color || '#666', avatar:contactByHandle(h)?.avatar || '' };
     g.members.push(entry); added.push(entry);
   });
   if (!added.length) return toast('Những người này đã ở trong nhóm rồi');
@@ -2033,7 +2090,7 @@ function renderPosts(gid){
       const cLiked = !!(cm.reactions || {})[me.id];
       const cCount = Object.keys(cm.reactions || {}).length;
       return `<div class="comment-row">
-        <span class="avatar" style="background:${esc(cm.authorColor || '#666')}">${esc(initials(cm.authorName || '?'))}</span>
+        ${avatarHTML({ id:cm.senderId || '', name:cm.authorName || '?', color:cm.authorColor || '#666', avatar:cm.authorAvatar || contactById(cm.senderId)?.avatar || '' })}
         <div class="comment-body">
           <b>${esc(cm.authorName || cm.authorHandle)}</b>
           <div class="ctext">${esc(cm.text).replace(/\n/g, '<br>')}</div>
@@ -2047,7 +2104,7 @@ function renderPosts(gid){
     }).join('');
     return `<div class="post-card" data-postid="${post.id}">
       <div class="post-head">
-        <span class="avatar" style="background:${esc(post.authorColor || '#666')}">${esc(initials(post.authorName || '?'))}</span>
+        ${avatarHTML({ id:post.senderId || '', name:post.authorName || '?', color:post.authorColor || '#666', avatar:post.authorAvatar || contactById(post.senderId)?.avatar || '' })}
         <div class="post-head-main"><b>${esc(post.authorName || post.authorHandle)}${roleTag}</b><small>${fmtTime(post.time)} · @${esc(post.authorHandle || '')}</small></div>
         ${canDel ? `<button class="post-menu-btn" data-postact="delpost" data-post="${post.id}" title="Xoá bài viết">🗑️</button>` : ''}
       </div>
@@ -2079,7 +2136,7 @@ function submitPost(){
   const gid = grpIdOf(activePeerId);
   const text = $('#postInput').value.trim();
   if (!text && !pendingPostImage) return toast('Hãy viết gì đó hoặc thêm ảnh rồi đăng bài nhé');
-  const post = { id:uid(), authorHandle:myHandle(), authorName:me.name, authorColor:me.color, senderId:me.id,
+  const post = { id:uid(), authorHandle:myHandle(), authorName:me.name, authorColor:me.color, authorAvatar:me.avatar || '', senderId:me.id,
     text, image:pendingPostImage || '', time:Date.now(), reactions:{}, comments:[] };
   postsDB[gid] = postsDB[gid] || [];
   postsDB[gid].push(post);
@@ -2103,7 +2160,7 @@ function submitComment(postId, inputEl){
   if (!text) return;
   const post = (postsDB[gid] || []).find(p => p.id === postId);
   if (!post) return;
-  const comment = { id:uid(), authorHandle:myHandle(), authorName:me.name, authorColor:me.color, senderId:me.id, text, time:Date.now(), reactions:{} };
+  const comment = { id:uid(), authorHandle:myHandle(), authorName:me.name, authorColor:me.color, authorAvatar:me.avatar || '', senderId:me.id, text, time:Date.now(), reactions:{} };
   post.comments = post.comments || [];
   post.comments.push(comment);
   savePosts();
@@ -2277,7 +2334,8 @@ $('#giBody').addEventListener('click', e => {
   const g = groupsDB[gid];
   if (!g) return;
   const act = b.dataset.gact, handle = b.dataset.handle;
-  if (act === 'rename'){ const n = prompt('Tên nhóm mới:', g.name); if (n && n.trim() && n.trim() !== g.name) renameGroup(gid, n.trim()); }
+  if (act === 'pin'){ const nowPinned = togglePinPeer(groupPid(gid)); renderGroupInfo(gid); renderChatList(); toast(nowPinned ? '📌 Đã ghim nhóm lên đầu danh sách' : '📌 Đã bỏ ghim nhóm'); }
+  else if (act === 'rename'){ const n = prompt('Tên nhóm mới:', g.name); if (n && n.trim() && n.trim() !== g.name) renameGroup(gid, n.trim()); }
   else if (act === 'logo') $('#giLogoInput').click();
   else if (act === 'copy-code'){ try { navigator.clipboard?.writeText(g.code); } catch(err){} toast('📋 Đã chép mã mời: ' + g.code + ' — gửi cho bạn bè để họ vào nhóm 🔑'); }
   else if (act === 'regen-code') regenGroupCode(gid);
@@ -2289,13 +2347,118 @@ $('#giBody').addEventListener('click', e => {
   else if (act === 'delete') deleteGroup(gid);
 });
 
+/* ---------- Ghim cuộc trò chuyện + xem hồ sơ khi bấm/đè avatar ---------- */
+function pinnedPeerIds(){
+  if (!me) return [];
+  const arr = loadJSON('chatx_pinned_' + me.id, []);
+  return Array.isArray(arr) ? arr : [];
+}
+function isPinnedPeer(id){ return !!id && pinnedPeerIds().includes(id); }
+function togglePinPeer(id){
+  if (!id || !me) return false;
+  let arr = pinnedPeerIds();
+  const has = arr.includes(id);
+  arr = has ? arr.filter(x => x !== id) : [id, ...arr];
+  saveJSON('chatx_pinned_' + me.id, arr);
+  return !has;
+}
+function refreshPeerProfileActions(c){
+  const friend = isFriend(c.id) && !c.deleted;
+  ['peerProfileChatBtn','peerProfilePinBtn','peerProfileMuteBtn','peerProfileInfoBtn','peerProfileRemoveBtn'].forEach(id => { const el = $('#'+id); if (el) el.classList.toggle('hidden', !friend); });
+  const note = $('#peerProfileNote');
+  if (note){ note.classList.toggle('hidden', friend || c.deleted); note.textContent = c.deleted ? 'Tài khoản này đã bị xoá.' : 'Người này chưa kết bạn với bạn — hãy chấp nhận lời mời ở chuông 🔔 khi họ gửi nhé.'; }
+  const pinBtn = $('#peerProfilePinBtn');
+  if (pinBtn) pinBtn.textContent = isPinnedPeer(c.id) ? '📌 Đã ghim — bấm để bỏ ghim' : '📌 Ghim cuộc trò chuyện này';
+  const muteBtn = $('#peerProfileMuteBtn');
+  if (muteBtn) muteBtn.textContent = mutedPeers().includes(c.id) ? '🔔 Đã tắt — bấm để bật lại thông báo' : '🔕 Tắt thông báo đoạn chat này';
+}
+function openPeerProfile(userId){
+  if (!userId || !me) return;
+  if (isGroupId(userId)) return openGroupInfo(grpIdOf(userId));
+  if (userId === me.id){ $('#meMini').click(); return; }
+  const c = contactById(userId);
+  if (!c || c.isGroup) return;
+  peerProfileUserId = c.id;
+  const cov = $('#peerCover');
+  if (cov){ cov.innerHTML = c.cover ? `<img src="${esc(c.cover)}" alt="">` : '<span class="profile-cover-empty">Chưa có ảnh bìa</span>'; cov.classList.toggle('has-photo', !!c.cover); }
+  paintAvatar($('#peerProfileAvatar'), c, false);
+  $('#peerProfileName').textContent = c.name;
+  $('#peerProfileHandle').textContent = '@' + (c.username || '');
+  $('#peerProfileStatus').textContent = c.deleted ? 'Tài khoản đã bị xoá' : (isOnline(c) ? '● Đang hoạt động' : '● Ngoại tuyến — vẫn nằm trong danh sách bạn bè của bạn');
+  $('#peerProfileBio').textContent = c.bio || 'Chưa có giới thiệu.';
+  refreshPeerProfileActions(c);
+  openModal('peerProfileModal');
+}
+$('#peerProfileChatBtn').onclick = () => { const id = peerProfileUserId; closeModal('peerProfileModal'); if (id) openConversation(id); };
+$('#peerProfilePinBtn').onclick = () => {
+  const id = peerProfileUserId; if (!id) return;
+  const nowPinned = togglePinPeer(id);
+  const c = contactById(id); if (c) refreshPeerProfileActions(c);
+  renderChatList();
+  toast(nowPinned ? '📌 Đã ghim cuộc trò chuyện lên đầu danh sách' : '📌 Đã bỏ ghim cuộc trò chuyện');
+};
+$('#peerProfileMuteBtn').onclick = () => {
+  const id = peerProfileUserId; if (!id) return;
+  let m = mutedPeers();
+  m = m.includes(id) ? m.filter(x => x !== id) : [...m, id];
+  saveJSON('chatx_muted_' + me.id, m);
+  const c = contactById(id); if (c) refreshPeerProfileActions(c);
+  toast(m.includes(id) ? '🔕 Đã tắt thông báo đoạn chat này' : '🔔 Đã bật lại thông báo');
+};
+$('#peerProfileInfoBtn').onclick = () => {
+  const id = peerProfileUserId; closeModal('peerProfileModal');
+  if (!id) return;
+  openConversation(id); fillInfoPanel(); $('#infoPanel').classList.remove('hidden');
+};
+$('#peerProfileRemoveBtn').onclick = () => {
+  const id = peerProfileUserId; if (!id) return;
+  const c = contactById(id); if (!c) return;
+  if (!confirm('Huỷ kết bạn với ' + c.name + '?\n\nToàn bộ đoạn chat với họ sẽ bị XOÁ khỏi máy bạn.')) return;
+  closeModal('peerProfileModal');
+  removeFriend(id);
+  toast('👋 Đã huỷ kết bạn với ' + c.name);
+};
+$('#pinConvBtn').onclick = () => {
+  if (!activePeerId || isGroupId(activePeerId)) return;
+  const nowPinned = togglePinPeer(activePeerId);
+  renderChatList(); fillInfoPanel();
+  toast(nowPinned ? '📌 Đã ghim cuộc trò chuyện lên đầu danh sách' : '📌 Đã bỏ ghim cuộc trò chuyện');
+};
+let avatarPressTimer = null, avatarLongPressed = false;
+function bindAvatarProfileEvents(){
+  document.addEventListener('click', e => {
+    const av = e.target.closest('[data-avatar-user]');
+    if (!av) return;
+    if (avatarLongPressed){ avatarLongPressed = false; e.preventDefault(); e.stopPropagation(); return; }
+    e.preventDefault(); e.stopPropagation();
+    openPeerProfile(av.dataset.avatarUser);
+  }, true);
+  document.addEventListener('pointerdown', e => {
+    const av = e.target.closest('[data-avatar-user]');
+    if (!av) return;
+    avatarLongPressed = false;
+    clearTimeout(avatarPressTimer);
+    const id = av.dataset.avatarUser;
+    avatarPressTimer = setTimeout(() => {
+      avatarLongPressed = true;
+      try { navigator.vibrate && navigator.vibrate(15); } catch(err){}
+      openPeerProfile(id);
+      setTimeout(() => { avatarLongPressed = false; }, 700);
+    }, 450);
+  }, true);
+  ['pointerup','pointercancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(avatarPressTimer), true));
+}
+bindAvatarProfileEvents();
+
 /* ---------- Thông tin hội thoại ---------- */
 function fillInfoPanel(){
   if (isGroupId(activePeerId)) return;
   const c = contactById(activePeerId);
   if (!c) return;
-  $('#infoAvatar').textContent = initials(c.name);
-  $('#infoAvatar').style.background = c.color;
+  paintAvatar($('#infoAvatar'), c);
+  const icov = $('#infoCover');
+  if (icov){ icov.innerHTML = c.cover ? `<img src="${esc(c.cover)}" alt="">` : ''; icov.classList.toggle('has-photo', !!c.cover); }
+  const pinBtn2 = $('#pinConvBtn'); if (pinBtn2) pinBtn2.textContent = isPinnedPeer(c.id) ? '📌 Đã ghim — bấm để bỏ ghim' : '📌 Ghim cuộc trò chuyện này';
   $('#infoName').textContent = c.name;
   $('#infoUsername').textContent = '@' + c.username + ' · người dùng trên máy này';
   $('#infoBio').textContent = c.bio || '';
@@ -2351,7 +2514,7 @@ $('#searchInChatBtn').onclick = () => {
 function openModal(id){ $('#' + id).classList.remove('hidden'); }
 function closeModal(id){ $('#' + id).classList.add('hidden'); }
 $$('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
-['emptyNewBtn','addFriendBtn','fabNewChatBtn'].forEach(id => { const el = $('#'+id); if (el) el.onclick = openFriendModal; });
+['addFriendBtn'].forEach(id => { const el = $('#'+id); if (el) el.onclick = openFriendModal; });
 $('#navChatsBtn').onclick = () => {
   const si = $('#searchInput'); if (si) si.value = '';
   searchQuery = ''; renderChatList();
@@ -2399,6 +2562,31 @@ $('#addByUsernameBtn').onclick = () => {
 };
 
 /* ---------- Trang cá nhân / cài đặt ---------- */
+function renderEditProfilePhotos(){
+  const av = $('#editAvatar'); if (!av) return;
+  av.innerHTML = editAvatarData ? `<img src="${esc(editAvatarData)}" alt="">` : esc(initials(me.name));
+  av.style.background = me.color; delete av.dataset.avatarUser;
+  const cov = $('#editCover');
+  if (cov){ cov.innerHTML = editCoverData ? `<img src="${esc(editCoverData)}" alt="">` : '<span class="profile-cover-empty">Chưa có ảnh bìa</span>'; cov.classList.toggle('has-photo', !!editCoverData); }
+  $('#removeAvatarBtn')?.classList.toggle('hidden', !editAvatarData);
+  $('#removeCoverBtn')?.classList.toggle('hidden', !editCoverData);
+}
+$('#editAvatarBtn').onclick = () => $('#avatarInput').click();
+$('#editAvatar').onclick = () => $('#avatarInput').click();
+$('#editCoverBtn').onclick = () => $('#coverInput').click();
+$('#editCover').onclick = () => $('#coverInput').click();
+$('#avatarInput').onchange = e => {
+  const f = e.target.files[0];
+  if (f) compressCropImageFile(f, 256, 256, url => { editAvatarData = url || ''; renderEditProfilePhotos(); if (url) toast('📷 Đã chọn ảnh đại diện — nhớ bấm Lưu thay đổi nhé'); });
+  e.target.value = '';
+};
+$('#coverInput').onchange = e => {
+  const f = e.target.files[0];
+  if (f) compressCropImageFile(f, 720, 270, url => { editCoverData = url || ''; renderEditProfilePhotos(); if (url) toast('🖼️ Đã chọn ảnh bìa — nhớ bấm Lưu thay đổi nhé'); });
+  e.target.value = '';
+};
+$('#removeAvatarBtn').onclick = () => { editAvatarData = ''; renderEditProfilePhotos(); };
+$('#removeCoverBtn').onclick = () => { editCoverData = ''; renderEditProfilePhotos(); };
 $('#meMini').onclick = () => {
   const anon = me.isAnon || IS_APP;
   $('#editPassword').style.display = anon ? 'none' : '';
@@ -2409,17 +2597,10 @@ $('#meMini').onclick = () => {
   $('#editName').value = me.name;
   $('#editBio').value = me.bio || '';
   $('#editPassword').value = '';
-  editColor = me.color;
+  editAvatarData = me.avatar || '';
+  editCoverData = me.cover || '';
   renderMe();
-  const row = $('#colorRow'); row.innerHTML = '';
-  COLORS.forEach(col => {
-    const d = document.createElement('span');
-    d.className = 'color-dot' + (col === editColor ? ' sel' : '');
-    d.style.background = col;
-    d.onclick = () => { editColor = col; $$('.color-dot').forEach(x => x.classList.remove('sel')); d.classList.add('sel');
-      $('#editAvatar').style.background = col; };
-    row.appendChild(d);
-  });
+  renderEditProfilePhotos();
   openModal('profileModal');
 };
 $('#saveProfileBtn').onclick = () => {
@@ -2429,12 +2610,12 @@ $('#saveProfileBtn').onclick = () => {
   if (pw && pw.length < 6) return toast('Mật khẩu mới phải có ít nhất 6 ký tự');
   const idx = users.findIndex(u => u.id === me.id);
   if (idx >= 0){
-    users[idx].name = name; users[idx].bio = $('#editBio').value.trim(); users[idx].color = editColor;
+    users[idx].name = name; users[idx].bio = $('#editBio').value.trim(); users[idx].avatar = editAvatarData || ''; users[idx].cover = editCoverData || '';
     if (pw) users[idx].pass = hashPass(pw);
   }
   saveJSON(K.users, users);
   me = users.find(u => u.id === me.id) || me;
-  renderMe(); renderChatList(); closeModal('profileModal');
+  renderMe(); renderChatList(); renderOnlineRow(); publishPresence(); closeModal('profileModal');
   toast('✅ Đã lưu thay đổi');
 };
 $('#exportBtn').onclick = () => {
