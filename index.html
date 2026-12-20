@@ -262,8 +262,8 @@
   <div class="modal-card">
     <div class="modal-head"><b>Trang cá nhân &amp; cài đặt</b><button class="icon-btn" data-close="profileModal">✕</button></div>
     <div class="profile-cover-wrap">
-      <div class="profile-cover" id="editCover" title="Bấm để đổi ảnh bìa"><span class="profile-cover-empty">Chưa có ảnh bìa</span></div>
-      <button type="button" class="avatar big profile-avatar-pos profile-avatar-btn" id="editAvatar" title="Bấm để đổi ảnh đại diện">A</button>
+      <div class="profile-cover" id="editCover"><span class="profile-cover-empty">Chưa có ảnh bìa</span></div>
+      <div class="avatar big profile-avatar-pos" id="editAvatar" title="Ảnh đại diện">A</div>
     </div>
     <div class="profile-photo-actions">
       <button type="button" class="btn-primary small" id="editAvatarBtn">📷 Đổi ảnh đại diện</button>
@@ -308,6 +308,26 @@
     <div id="incomingSection"></div>
     <div id="outgoingSection"></div>
     <p class="modal-note" id="notifEmptyNote">Chưa có lời mời nào. Khi ai đó gửi lời mời kết bạn, nó sẽ hiện ở đây để bạn bấm chấp nhận.</p>
+  </div>
+</div>
+
+<div id="imageCropModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b id="cropTitle">Cắt ảnh</b><button class="icon-btn" data-close="imageCropModal">✕</button></div>
+    <div class="crop-stage square" id="cropStage">
+      <img id="cropImg" alt="Ảnh chờ cắt" draggable="false">
+    </div>
+    <div class="crop-controls">
+      <button type="button" class="icon-btn" id="cropZoomOutBtn" title="Thu nhỏ">−</button>
+      <input type="range" id="cropZoom" min="100" max="300" value="100" step="1" aria-label="Độ phóng to thu nhỏ">
+      <button type="button" class="icon-btn" id="cropZoomInBtn" title="Phóng to">+</button>
+      <button type="button" class="icon-btn" id="cropRotateBtn" title="Xoay 90 độ">⟳</button>
+    </div>
+    <p class="modal-note">Kéo ảnh để di chuyển • kéo thanh trượt, bấm +/− hoặc chụm hai ngón để phóng to/thu nhỏ cho vừa khung.</p>
+    <div class="modal-actions crop-actions">
+      <button type="button" class="btn-primary small crop-cancel" id="cropCancelBtn" data-close="imageCropModal">Huỷ</button>
+      <button type="button" class="btn-primary small" id="cropApplyBtn">Dùng ảnh này</button>
+    </div>
   </div>
 </div>
 

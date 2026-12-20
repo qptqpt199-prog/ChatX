@@ -2562,6 +2562,144 @@ $('#addByUsernameBtn').onclick = () => {
 };
 
 /* ---------- Trang cá nhân / cài đặt ---------- */
+/* ---------- Trình cắt ảnh: kéo di chuyển + phóng to/thu nhỏ + xoay, theo đúng khung ---------- */
+let cropState = null;
+function cropStageSize(){
+  const st = $('#cropStage');
+  if (!st || !cropState) return { w:320, h:320 };
+  const rect = st.getBoundingClientRect();
+  return { w: rect.width || 320, h: rect.height || (cropState.mode === 'cover' ? 120 : 320) };
+}
+function cropDims(){
+  const rotSwap = (cropState.rot % 180) !== 0;
+  return { natW:cropState.imgW, natH:cropState.imgH, dispNatW: rotSwap ? cropState.imgH : cropState.imgW, dispNatH: rotSwap ? cropState.imgW : cropState.imgH };
+}
+function clampCropPan(){
+  if (!cropState) return;
+  const { w, h } = cropStageSize();
+  const d = cropDims();
+  cropState.baseScale = Math.max(w / d.dispNatW, h / d.dispNatH);
+  const eff = cropState.baseScale * cropState.factor;
+  const maxX = Math.max(0, (d.dispNatW * eff - w) / 2);
+  const maxY = Math.max(0, (d.dispNatH * eff - h) / 2);
+  cropState.panX = Math.max(-maxX, Math.min(maxX, cropState.panX || 0));
+  cropState.panY = Math.max(-maxY, Math.min(maxY, cropState.panY || 0));
+}
+function renderCropper(){
+  if (!cropState) return;
+  clampCropPan();
+  const { w, h } = cropStageSize();
+  const eff = cropState.baseScale * cropState.factor;
+  const img = $('#cropImg');
+  img.style.width = cropState.imgW + 'px';
+  img.style.height = cropState.imgH + 'px';
+  img.style.transform = `translate(${w/2 + cropState.panX}px,${h/2 + cropState.panY}px) translate(-50%,-50%) rotate(${cropState.rot}deg) scale(${eff})`;
+  const z = $('#cropZoom');
+  if (z) z.value = Math.round(cropState.factor * 100);
+}
+function setCropZoom(f){
+  if (!cropState) return;
+  cropState.factor = Math.max(1, Math.min(3, f || 1));
+  renderCropper();
+}
+function openImageCropper(file, mode, cb){
+  if (!file){ cb(''); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = reader.result;
+    const img = new Image();
+    img.onload = () => {
+      cropState = { mode, cb, dataUrl, imgEl:img, imgW:img.naturalWidth || img.width || 800, imgH:img.naturalHeight || img.height || 600,
+        factor:1, baseScale:1, panX:0, panY:0, rot:0, pointers:new Map(), drag:null, lastDist:0, lastFactor:1 };
+      $('#cropTitle').textContent = mode === 'cover' ? 'Cắt ảnh bìa' : 'Cắt ảnh đại diện';
+      const stage = $('#cropStage');
+      stage.classList.toggle('square', mode !== 'cover');
+      stage.classList.toggle('wide', mode === 'cover');
+      const ci = $('#cropImg');
+      ci.src = dataUrl; ci.style.transform = '';
+      openModal('imageCropModal');
+      requestAnimationFrame(() => renderCropper());
+      setTimeout(() => renderCropper(), 30);
+    };
+    img.onerror = () => cb(dataUrl);
+    img.src = dataUrl;
+  };
+  reader.onerror = () => cb('');
+  reader.readAsDataURL(file);
+}
+function applyImageCrop(){
+  if (!cropState) return;
+  renderCropper();
+  const st = cropState;
+  const outW = st.mode === 'cover' ? 720 : 256;
+  const outH = st.mode === 'cover' ? 270 : 256;
+  let url = st.dataUrl;
+  try {
+    const { w } = cropStageSize();
+    const k = outW / w;
+    const eff = st.baseScale * st.factor;
+    const canvas = document.createElement('canvas');
+    canvas.width = outW; canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('no ctx');
+    ctx.translate(outW/2 + st.panX * k, outH/2 + st.panY * k);
+    ctx.rotate(st.rot * Math.PI / 180);
+    ctx.scale(eff * k, eff * k);
+    ctx.drawImage(st.imgEl, -st.imgW/2, -st.imgH/2, st.imgW, st.imgH);
+    url = canvas.toDataURL('image/jpeg', 0.85);
+  } catch(e){ /* máy không vẽ được canvas thì giữ ảnh gốc */ }
+  closeModal('imageCropModal');
+  cropState = null;
+  if (st.cb) st.cb(url);
+}
+function bindCropperEvents(){
+  const stage = $('#cropStage');
+  if (!stage) return;
+  stage.addEventListener('pointerdown', e => {
+    if (!cropState) return;
+    try { stage.setPointerCapture && stage.setPointerCapture(e.pointerId); } catch(err){}
+    cropState.pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    cropState.drag = { x:e.clientX, y:e.clientY, panX:cropState.panX, panY:cropState.panY };
+    if (cropState.pointers.size === 2){
+      const pts = [...cropState.pointers.values()];
+      cropState.lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      cropState.lastFactor = cropState.factor;
+    }
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!cropState || !cropState.pointers.has(e.pointerId)) return;
+    cropState.pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (cropState.pointers.size === 2 && cropState.lastDist > 0){
+      const pts = [...cropState.pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      setCropZoom((cropState.lastFactor || cropState.factor) * dist / cropState.lastDist);
+    } else if (cropState.drag){
+      cropState.panX = cropState.drag.panX + (e.clientX - cropState.drag.x);
+      cropState.panY = cropState.drag.panY + (e.clientY - cropState.drag.y);
+      renderCropper();
+    }
+  });
+  const endPointer = e => {
+    if (!cropState) return;
+    cropState.pointers.delete(e.pointerId);
+    if (cropState.pointers.size < 2) cropState.lastDist = 0;
+    if (cropState.pointers.size === 0) cropState.drag = null;
+  };
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+  stage.addEventListener('wheel', e => {
+    if (!cropState) return;
+    e.preventDefault();
+    setCropZoom(cropState.factor * (e.deltaY < 0 ? 1.1 : 0.9));
+  }, { passive:false });
+  $('#cropZoom').addEventListener('input', e => setCropZoom(Number(e.target.value) / 100));
+  $('#cropZoomInBtn').onclick = () => setCropZoom((cropState ? cropState.factor : 1) + 0.25);
+  $('#cropZoomOutBtn').onclick = () => setCropZoom((cropState ? cropState.factor : 1) - 0.25);
+  $('#cropRotateBtn').onclick = () => { if (cropState){ cropState.rot = (cropState.rot + 90) % 360; renderCropper(); } };
+  $('#cropApplyBtn').onclick = () => applyImageCrop();
+}
+bindCropperEvents();
 function renderEditProfilePhotos(){
   const av = $('#editAvatar'); if (!av) return;
   av.innerHTML = editAvatarData ? `<img src="${esc(editAvatarData)}" alt="">` : esc(initials(me.name));
@@ -2572,17 +2710,15 @@ function renderEditProfilePhotos(){
   $('#removeCoverBtn')?.classList.toggle('hidden', !editCoverData);
 }
 $('#editAvatarBtn').onclick = () => $('#avatarInput').click();
-$('#editAvatar').onclick = () => $('#avatarInput').click();
 $('#editCoverBtn').onclick = () => $('#coverInput').click();
-$('#editCover').onclick = () => $('#coverInput').click();
 $('#avatarInput').onchange = e => {
   const f = e.target.files[0];
-  if (f) compressCropImageFile(f, 256, 256, url => { editAvatarData = url || ''; renderEditProfilePhotos(); if (url) toast('📷 Đã chọn ảnh đại diện — nhớ bấm Lưu thay đổi nhé'); });
+  if (f) openImageCropper(f, 'avatar', url => { editAvatarData = url || ''; renderEditProfilePhotos(); if (url) toast('📷 Đã chọn ảnh đại diện — nhớ bấm Lưu thay đổi nhé'); });
   e.target.value = '';
 };
 $('#coverInput').onchange = e => {
   const f = e.target.files[0];
-  if (f) compressCropImageFile(f, 720, 270, url => { editCoverData = url || ''; renderEditProfilePhotos(); if (url) toast('🖼️ Đã chọn ảnh bìa — nhớ bấm Lưu thay đổi nhé'); });
+  if (f) openImageCropper(f, 'cover', url => { editCoverData = url || ''; renderEditProfilePhotos(); if (url) toast('🖼️ Đã chọn ảnh bìa — nhớ bấm Lưu thay đổi nhé'); });
   e.target.value = '';
 };
 $('#removeAvatarBtn').onclick = () => { editAvatarData = ''; renderEditProfilePhotos(); };
