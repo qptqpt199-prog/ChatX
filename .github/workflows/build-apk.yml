@@ -1,4 +1,5 @@
 name: Build Android APK
+# Signing keystore is restored from GitHub Secrets (CHATX_KEYSTORE_B64) and SHA256-verified in the restore step.
 
 permissions:
   contents: write
