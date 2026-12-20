@@ -54,6 +54,7 @@ jobs:
       - name: Restore signing keystore (GitHub Secrets preferred)
         env:
           CHATX_KEYSTORE_B64: ${{ secrets.CHATX_KEYSTORE_B64 }}
+          CHATX_KEYSTORE_PASSWORD: ${{ secrets.CHATX_KEYSTORE_PASSWORD }}
         run: |
           KS=android-app/app/chatx-release.keystore
           if [ -n "$CHATX_KEYSTORE_B64" ]; then
@@ -66,11 +67,33 @@ jobs:
             exit 1
           fi
           ls -lh "$KS"
+          EXPECTED_SHA="effcc69454475916ab212456d77df7419b7a2745c20cf315a2618f8a34972f78"
+          ACTUAL_SHA=$(sha256sum "$KS" | cut -d" " -f1)
+          echo "Keystore SHA256: $ACTUAL_SHA"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error title=Keystore tu Secret bi hong::Secret CHATX_KEYSTORE_B64 khong khop ban goc (co the bi dan thieu do dai khi copy tren dien thoai). Hay copy lai TOAN BO chuoi base64 roi dan lai vao Secret."
+            exit 1
+          fi
+          FOUND_PW=""
+          for cand in "$CHATX_KEYSTORE_PASSWORD" "chatx123456"; do
+            [ -z "$cand" ] && continue
+            if keytool -list -keystore "$KS" -storepass "$cand" >/dev/null 2>&1; then
+              FOUND_PW="$cand"
+              break
+            fi
+          done
+          if [ -z "$FOUND_PW" ]; then
+            echo "::error title=Sai mat khau keystore::Ca secret CHATX_KEYSTORE_PASSWORD lan mat khau mac dinh deu khong mo duoc keystore. Hay dat lai CHATX_KEYSTORE_PASSWORD=chatx123456."
+            exit 1
+          fi
+          if [ "$FOUND_PW" != "$CHATX_KEYSTORE_PASSWORD" ]; then
+            echo "::warning title=Mat khau Secret chua dung::Secret CHATX_KEYSTORE_PASSWORD chua khop keystore, workflow da tu dung mat khau dung de build tiep. Nen sua lai Secret cho khop."
+          fi
+          echo "CHATX_KEYSTORE_PASSWORD=$FOUND_PW" >> "$GITHUB_ENV"
+          echo "Keystore san sang (da kiem tra SHA256 + mat khau)."
 
       - name: Build debug APK
         working-directory: android-app
-        env:
-          CHATX_KEYSTORE_PASSWORD: ${{ secrets.CHATX_KEYSTORE_PASSWORD || 'chatx123456' }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK
