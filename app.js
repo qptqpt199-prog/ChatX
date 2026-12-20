@@ -384,10 +384,13 @@ function purgeOrphanConversations(){
 }
 
 /* ---------- Vào app ---------- */
+const ICON_MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const ICON_SUN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+function setThemeIcon(isDark){ $('#themeBtn').innerHTML = isDark ? ICON_SUN : ICON_MOON; }
 function applyTheme(){
   const t = localStorage.getItem('chatx_theme_' + me.id) || 'light';
   if (t === 'dark') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
-  $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+  setThemeIcon(t === 'dark');
 }
 function enterApp(user){
   me = user;
@@ -438,7 +441,7 @@ $('#themeBtn').onclick = () => {
   const dark = document.documentElement.dataset.theme === 'dark';
   if (dark) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = 'dark';
   localStorage.setItem('chatx_theme_' + me.id, dark ? 'light' : 'dark');
-  $('#themeBtn').textContent = dark ? '🌙' : '☀️';
+  setThemeIcon(!dark);
 };
 
 /* ---------- Danh sách chat ---------- */

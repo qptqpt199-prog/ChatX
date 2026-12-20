@@ -85,6 +85,7 @@ Chỉ có một thư viện đóng gói sẵn trong `vendor/mqtt.min.js` (mqtt.j
 
 ## 📱 Bản APK Android — app bí mật ẩn danh
 
+- **1.2.0 Interface**: làm mới toàn bộ giao diện theo hướng hiện đại tối giản — font **Be Vietnam Pro** nhúng sẵn (thư mục `fonts/`, chạy cả trên máy/WebView cũ), icon vector SVG đồng bộ thay emoji ở các nút chính, gộp cụm nút Kết bạn/Tạo nhóm/Mã nhóm thành một hàng gọn, đưa logo **NTTL STUDIO** vào màn hình nhập tên, bỏ gradient/bóng nặng cho phẳng và thoáng hơn. Đây là bước chuẩn bị để sau này chuyển dần từng phần sang native.
 - **1.1.2**: sửa lỗi gửi lời mời tới chính mình và lỗi không hiện thông báo kết bạn khi người nhận tắt app/mất mạng (lời mời qua relay được lưu QoS 1 + retained, mở app lại vẫn thấy 🔔); thêm màn hình mở đầu logo **NTTL STUDIO** khoảng 3 giây kiểu Unity; thêm bản **Used Items** cho Android 5.0–7.x; ẩn toàn bộ thanh cuộn, chỉ vuốt tay. Cập nhật trực tiếp lên cùng một Release `android-v1.0`.
 - **1.0.1**: bỏ toàn bộ bot và liên hệ mẫu — app chỉ còn người dùng thật. Cập nhật trực tiếp lên cùng một Release `android-v1.0` (không tạo release mới). Từ đợt build này APK dùng **một chữ ký cố định** (`android-app/app/chatx-release.keystore`, mật khẩu nằm trong `app/build.gradle`) và mã gói mới `vn.chatx.secret` (thay cho `vn.chatx.app` của các bản đầu dùng chữ ký debug tạm ngẫu nhiên của CI) — bản mới cài đặt như app riêng, không xung đột với bản cũ; các lần cập nhật sau đó cài đè trực tiếp được.
 
