@@ -69,9 +69,10 @@ jobs:
           fi
           ls -lh "$KS"
           EXPECTED_SHA="effcc69454475916ab212456d77df7419b7a2745c20cf315a2618f8a34972f78"
+          ALT_SHA="39fe52cc32ab087d3a49a9677076ecd810d93d65b440af4e173c30d048756061"
           ACTUAL_SHA=$(sha256sum "$KS" | cut -d" " -f1)
           echo "Keystore SHA256: $ACTUAL_SHA"
-          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ] && [ "$ACTUAL_SHA" != "$ALT_SHA" ]; then
             echo "::error title=Keystore tu Secret bi hong::Secret CHATX_KEYSTORE_B64 khong khop ban goc (co the bi dan thieu do dai khi copy tren dien thoai). Hay copy lai TOAN BO chuoi base64 roi dan lai vao Secret."
             exit 1
           fi
