@@ -69,7 +69,7 @@ vi: {
   disbandedToast:'🗑️ Đã giải tán nhóm "{name}" — xoá sạch ở máy mọi người', leftGroupToast:'👋 Đã rời nhóm "{name}"',
   phGroupMessage:'💬 Nhắn tin vào nhóm...', noFriendsInGroup:'Chưa có bạn bè nào — cứ tạo nhóm, rồi gửi mã mời 🔑 cho mọi người vào sau nhé.',
   postsEmpty:'📝 Chưa có bài viết nào trong nhóm.<br>Hãy là người đầu tiên đăng bài!',
-  likeBtn:'❤️ Thích', commentBtn:'💬 Bình luận', phWriteComment:'💬 Viết bình luận... (Enter gửi)', sendCommentT:'Gửi bình luận', aiTab:'Gimon AI', aiSettings:'⚙️ Cài đặt Gimon AI', aiStatusLine:'Trợ lý AI · trả lời ngắn gọn', aiPh:'Hỏi Gimon AI...', aiCallName:'Tên gọi AI', aiCallNamePh:'VD: Gimon', aiToken:'Token Groq của bạn (tuỳ chọn)', aiSave:'Lưu', aiClearToken:'Xoá token riêng', aiSettingsHint:'Có token riêng thì Gimon AI gọi bằng token của bạn, không tốn lượt chung. Tên gọi là tên bạn gõ @ để gọi AI trong nhóm và bình luận.', aiUsage:'🤖 AI hôm nay: {used}/{limit} lượt', aiThinking:'🤖 Gimon AI đang trả lời...', aiLimitDay:'🤖 Hết lượt AI hôm nay (tối đa 25 lượt/ngày) — mai quay lại nhé!', aiLimitMin:'🤖 Chậm lại chút nhé — tối đa 5 lượt/phút.', aiNoKey:'🤖 Chưa có token AI nào — thêm token Groq trong nút ⚙️ ở khu AI, hoặc báo chủ app cấu hình thêm.', aiErr:'🤖 Gimon AI gặp lỗi, thử lại sau chút nhé.',
+  likeBtn:'❤️ Thích', commentBtn:'💬 Bình luận', phWriteComment:'💬 Viết bình luận... (Enter gửi)', sendCommentT:'Gửi bình luận', aiTab:'Gimon AI', aiWelcomeSub:'Chào bạn! Gõ tin nhắn bên dưới để hỏi Gimon AI bất cứ điều gì — trả lời ngắn gọn như một trợ lý. Trong nhóm và bình luận, gõ @ rồi chọn Gimon để gọi AI trả lời.', aiSettings:'⚙️ Cài đặt Gimon AI', aiStatusLine:'Trợ lý AI · trả lời ngắn gọn', aiPh:'Hỏi Gimon AI...', aiCallName:'Tên gọi AI', aiCallNamePh:'VD: Gimon', aiToken:'Token Groq của bạn (tuỳ chọn)', aiSave:'Lưu', aiClearToken:'Xoá token riêng', aiSettingsHint:'Có token riêng thì Gimon AI gọi bằng token của bạn, không tốn lượt chung. Tên gọi là tên bạn gõ @ để gọi AI trong nhóm và bình luận.', aiUsage:'🤖 AI hôm nay: {used}/{limit} lượt', aiThinking:'🤖 Gimon AI đang trả lời...', aiLimitDay:'🤖 Hết lượt AI hôm nay (tối đa 25 lượt/ngày) — mai quay lại nhé!', aiLimitMin:'🤖 Chậm lại chút nhé — tối đa 5 lượt/phút.', aiNoKey:'🤖 Chưa có token AI nào — thêm token Groq trong nút ⚙️ ở khu AI, hoặc báo chủ app cấu hình thêm.', aiErr:'🤖 Gimon AI gặp lỗi, thử lại sau chút nhé.',
   deletePostT:'Xoá bài viết', deleteComment:'🗑️ Xoá',
   deletePostConfirm:'Xoá bài viết này? Toàn bộ bình luận dưới bài cũng xoá theo, không hoàn tác được.', deleteCommentConfirm:'Xoá bình luận này?',
   relayLocal:'💾 Lưu trên máy này', relayUnavailable:'🌐 Relay: không khả dụng', relayConnected:'🌐 Relay qua mạng: đã kết nối',
@@ -153,7 +153,7 @@ en: {
   disbandedToast:'🗑️ Group "{name}" disbanded — wiped on everyone\'s device', leftGroupToast:'👋 Left group "{name}"',
   phGroupMessage:'💬 Message the group...', noFriendsInGroup:'No friends yet — create the group anyway and send the invite code 🔑 to people later.',
   postsEmpty:'📝 No posts in this group yet.<br>Be the first to post!',
-  likeBtn:'❤️ Like', commentBtn:'💬 Comment', phWriteComment:'💬 Write a comment... (Enter to send)', sendCommentT:'Send comment', aiTab:'Gimon AI', aiSettings:'⚙️ Gimon AI settings', aiStatusLine:'AI assistant · short answers', aiPh:'Ask Gimon AI...', aiCallName:'AI call name', aiCallNamePh:'E.g. Gimon', aiToken:'Your Groq token (optional)', aiSave:'Save', aiClearToken:'Remove my token', aiSettingsHint:'With your own token, Gimon AI calls using your token and does not consume shared quota. The call name is what you type after @ to summon the AI in groups and comments.', aiUsage:'🤖 AI today: {used}/{limit} uses', aiThinking:'🤖 Gimon AI is replying...', aiLimitDay:'🤖 Out of AI uses today (max 25/day) — come back tomorrow!', aiLimitMin:'🤖 Slow down a bit — max 5 uses per minute.', aiNoKey:'🤖 No AI token yet — add a Groq token via the ⚙️ button in the AI area, or ask the app owner to configure it.', aiErr:'🤖 Gimon AI hit an error, please try again shortly.',
+  likeBtn:'❤️ Like', commentBtn:'💬 Comment', phWriteComment:'💬 Write a comment... (Enter to send)', sendCommentT:'Send comment', aiTab:'Gimon AI', aiWelcomeSub:'Hi there! Type below to ask Gimon AI anything — short assistant-style answers. In groups and comments, type @ and pick Gimon to summon the AI.', aiSettings:'⚙️ Gimon AI settings', aiStatusLine:'AI assistant · short answers', aiPh:'Ask Gimon AI...', aiCallName:'AI call name', aiCallNamePh:'E.g. Gimon', aiToken:'Your Groq token (optional)', aiSave:'Save', aiClearToken:'Remove my token', aiSettingsHint:'With your own token, Gimon AI calls using your token and does not consume shared quota. The call name is what you type after @ to summon the AI in groups and comments.', aiUsage:'🤖 AI today: {used}/{limit} uses', aiThinking:'🤖 Gimon AI is replying...', aiLimitDay:'🤖 Out of AI uses today (max 25/day) — come back tomorrow!', aiLimitMin:'🤖 Slow down a bit — max 5 uses per minute.', aiNoKey:'🤖 No AI token yet — add a Groq token via the ⚙️ button in the AI area, or ask the app owner to configure it.', aiErr:'🤖 Gimon AI hit an error, please try again shortly.',
   deletePostT:'Delete post', deleteComment:'🗑️ Delete',
   deletePostConfirm:'Delete this post? All its comments will be deleted too. This cannot be undone.', deleteCommentConfirm:'Delete this comment?',
   relayLocal:'💾 Stored on this device', relayUnavailable:'🌐 Relay: unavailable', relayConnected:'🌐 Relay: connected',
@@ -237,7 +237,7 @@ zh: {
   disbandedToast:'🗑️ 已解散群聊“{name}”——已在所有人的设备上删除', leftGroupToast:'👋 已退出群聊“{name}”',
   phGroupMessage:'💬 给群里发消息...', noFriendsInGroup:'还没有好友——先创建群聊，之后把邀请码 🔑 发给其他人即可。',
   postsEmpty:'📝 群里还没有帖子。<br>来发第一篇吧！',
-  likeBtn:'❤️ 点赞', commentBtn:'💬 评论', phWriteComment:'💬 写评论...（回车发送）', sendCommentT:'发送评论', aiTab:'Gimon AI', aiSettings:'⚙️ Gimon AI 设置', aiStatusLine:'AI 助手 · 简短回复', aiPh:'向 Gimon AI 提问...', aiCallName:'AI 名称', aiCallNamePh:'如：Gimon', aiToken:'您的 Groq 令牌（可选）', aiSave:'保存', aiClearToken:'删除我的令牌', aiSettingsHint:'使用您自己的令牌时，Gimon AI 将使用您的令牌，不消耗公共额度。名称是您在群组和评论中输入 @ 后召唤 AI 的名字。', aiUsage:'🤖 AI 今日已用：{used}/{limit} 次', aiThinking:'🤖 Gimon AI 正在回复...', aiLimitDay:'🤖 今日 AI 次数已用完（每天最多 25 次）— 明天再来吧！', aiLimitMin:'🤖 慢一点 — 每分钟最多 5 次。', aiNoKey:'🤖 尚未配置 AI 令牌 — 请在 AI 区域的 ⚙️ 按钮中添加 Groq 令牌，或联系应用作者配置。', aiErr:'🤖 Gimon AI 出错了，请稍后再试。',
+  likeBtn:'❤️ 点赞', commentBtn:'💬 评论', phWriteComment:'💬 写评论...（回车发送）', sendCommentT:'发送评论', aiTab:'Gimon AI', aiWelcomeSub:'你好！在下方输入即可向 Gimon AI 提问任何问题 — 简短的助手式回答。在群组和评论中输入 @ 并选择 Gimon 即可召唤 AI。', aiSettings:'⚙️ Gimon AI 设置', aiStatusLine:'AI 助手 · 简短回复', aiPh:'向 Gimon AI 提问...', aiCallName:'AI 名称', aiCallNamePh:'如：Gimon', aiToken:'您的 Groq 令牌（可选）', aiSave:'保存', aiClearToken:'删除我的令牌', aiSettingsHint:'使用您自己的令牌时，Gimon AI 将使用您的令牌，不消耗公共额度。名称是您在群组和评论中输入 @ 后召唤 AI 的名字。', aiUsage:'🤖 AI 今日已用：{used}/{limit} 次', aiThinking:'🤖 Gimon AI 正在回复...', aiLimitDay:'🤖 今日 AI 次数已用完（每天最多 25 次）— 明天再来吧！', aiLimitMin:'🤖 慢一点 — 每分钟最多 5 次。', aiNoKey:'🤖 尚未配置 AI 令牌 — 请在 AI 区域的 ⚙️ 按钮中添加 Groq 令牌，或联系应用作者配置。', aiErr:'🤖 Gimon AI 出错了，请稍后再试。',
   deletePostT:'删除帖子', deleteComment:'🗑️ 删除',
   deletePostConfirm:'删除这篇帖子吗？其下全部评论也会一并删除，无法撤销。', deleteCommentConfirm:'删除这条评论吗？',
   relayLocal:'💾 保存在本机', relayUnavailable:'🌐 中继：不可用', relayConnected:'🌐 中继：已连接',
@@ -321,7 +321,7 @@ hi: {
   disbandedToast:'🗑️ समूह "{name}" भंग किया गया — हर किसी के डिवाइस से मिटा दिया गया', leftGroupToast:'👋 समूह "{name}" छोड़ा गया',
   phGroupMessage:'💬 समूह को संदेश भेजें...', noFriendsInGroup:'अभी कोई दोस्त नहीं — फिर भी समूह बना लें, बाद में इनवाइट कोड 🔑 सबको भेज दें।',
   postsEmpty:'📝 इस समूह में अभी कोई पोस्ट नहीं है।<br>पहली पोस्ट आप ही करें!',
-  likeBtn:'❤️ पसंद', commentBtn:'💬 टिप्पणी', phWriteComment:'💬 टिप्पणी लिखें... (Enter भेजें)', sendCommentT:'टिप्पणी भेजें', aiTab:'Gimon AI', aiSettings:'⚙️ Gimon AI सेटिंग्स', aiStatusLine:'AI सहायक · छोटे जवाब', aiPh:'Gimon AI से पूछें...', aiCallName:'AI का नाम', aiCallNamePh:'जैसे: Gimon', aiToken:'आपका Groq टोकन (वैकल्पिक)', aiSave:'सहेजें', aiClearToken:'मेरा टोकन हटाएँ', aiSettingsHint:'अपने टोकन के साथ Gimon AI आपके टोकन से कॉल करता है और साझा कोटा खर्च नहीं होता। नाम वह है जो आप समूहों और टिप्पणियों में AI को बुलाने के लिए @ के बाद लिखते हैं।', aiUsage:'🤖 आज AI उपयोग: {used}/{limit} बार', aiThinking:'🤖 Gimon AI जवाब दे रहा है...', aiLimitDay:'🤖 आज के AI उपयोग पूरे हो गए (अधिकतम 25/दिन) — कल फिर आएँ!', aiLimitMin:'🤖 थोड़ा धीरे — प्रति मिनट अधिकतम 5 बार।', aiNoKey:'🤖 अभी कोई AI टोकन नहीं — AI क्षेत्र में ⚙️ बटन से Groq टोकन जोड़ें, या ऐप स्वामी से कहें।', aiErr:'🤖 Gimon AI में त्रुटि हुई, थोड़ी देर बाद फिर कोशिश करें।',
+  likeBtn:'❤️ पसंद', commentBtn:'💬 टिप्पणी', phWriteComment:'💬 टिप्पणी लिखें... (Enter भेजें)', sendCommentT:'टिप्पणी भेजें', aiTab:'Gimon AI', aiWelcomeSub:'नमस्ते! Gimon AI से कुछ भी पूछने के लिए नीचे लिखें — छोटे सहायक-शैली के जवाब। समूहों और टिप्पणियों में @ लिखकर Gimon चुनें।', aiSettings:'⚙️ Gimon AI सेटिंग्स', aiStatusLine:'AI सहायक · छोटे जवाब', aiPh:'Gimon AI से पूछें...', aiCallName:'AI का नाम', aiCallNamePh:'जैसे: Gimon', aiToken:'आपका Groq टोकन (वैकल्पिक)', aiSave:'सहेजें', aiClearToken:'मेरा टोकन हटाएँ', aiSettingsHint:'अपने टोकन के साथ Gimon AI आपके टोकन से कॉल करता है और साझा कोटा खर्च नहीं होता। नाम वह है जो आप समूहों और टिप्पणियों में AI को बुलाने के लिए @ के बाद लिखते हैं।', aiUsage:'🤖 आज AI उपयोग: {used}/{limit} बार', aiThinking:'🤖 Gimon AI जवाब दे रहा है...', aiLimitDay:'🤖 आज के AI उपयोग पूरे हो गए (अधिकतम 25/दिन) — कल फिर आएँ!', aiLimitMin:'🤖 थोड़ा धीरे — प्रति मिनट अधिकतम 5 बार।', aiNoKey:'🤖 अभी कोई AI टोकन नहीं — AI क्षेत्र में ⚙️ बटन से Groq टोकन जोड़ें, या ऐप स्वामी से कहें।', aiErr:'🤖 Gimon AI में त्रुटि हुई, थोड़ी देर बाद फिर कोशिश करें।',
   deletePostT:'पोस्ट हटाएं', deleteComment:'🗑️ हटाएं',
   deletePostConfirm:'यह पोस्ट हटाएं? इसकी सारी टिप्पणियाँ भी हट जाएँगी। यह वापस नहीं आएगा।', deleteCommentConfirm:'यह टिप्पणी हटाएं?',
   relayLocal:'💾 इसी डिवाइस पर सेव', relayUnavailable:'🌐 रिले: उपलब्ध नहीं', relayConnected:'🌐 रिले: जुड़ा हुआ',
@@ -3653,7 +3653,8 @@ function aiPrivateMsgs(){
 function aiSavePrivateMsgs(a){ saveJSON('chatx_ai_msgs_' + aiUid(), a.slice(-200)); }
 function renderAiMessages(){
   const box = $('#aiMessages'); if (!box) return;
-  box.innerHTML = aiPrivateMsgs().map(m => {
+  const _aim = aiPrivateMsgs();
+  box.innerHTML = (_aim.length ? '' : `<div class="ai-welcome"><img src="icon.png" alt=""><b>${esc(aiCallName())}</b><p>${esc(t('aiWelcomeSub'))}</p></div>`) + _aim.map(m => {
     if (m.role === 'user'){
       return `<div class="msg-row me"><div class="bubble-wrap"><div class="bubble">${esc(m.text).replace(/\n/g,'<br>')}</div><div class="msg-meta"><span>${fmtTime(m.time)}</span></div></div></div>`;
     }
@@ -3686,6 +3687,12 @@ async function sendAiPrivate(){
   }
   aiBusy = false; setAiStatus('');
   aiSavePrivateMsgs(msgs); renderAiMessages(); updateAiUsageBar();
+}
+function exitAiToChats(){
+  hideAiView(); hideMention();
+  $('#appScreen').classList.remove('mobile-chat');
+  if (activePeerId) $('#chatView').classList.remove('hidden'); else $('#emptyChat').classList.remove('hidden');
+  const nb = $('#navChatsBtn'); if (nb) nb.classList.add('active');
 }
 function hideAiView(){
   const av = $('#aiView'); if (av) av.classList.add('hidden');
@@ -3782,6 +3789,7 @@ function attachAiMention(input){
 }
 /* Gắn dây cho Gimon AI */
 $('#aiTabBtn').onclick = openAiView;
+$('#aiBackBtn').onclick = exitAiToChats;
 $('#aiSendBtn').onclick = sendAiPrivate;
 const aiInputEl = $('#aiInput');
 if (aiInputEl){
@@ -3806,9 +3814,11 @@ $('#aiSaveBtn').onclick = () => {
 };
 $('#aiClearTokenBtn').onclick = () => { const t2 = $('#aiTokenInput'); if (t2) t2.value = ''; };
 attachAiMention($('#msgInput'));
+$('#msgInput').addEventListener('focusout', () => setTimeout(hideMention, 180));
 const postsListEl2 = $('#postsList');
 if (postsListEl2){
   postsListEl2.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('comment-input')) handleMentionInput(e.target); });
+  postsListEl2.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('comment-input')) setTimeout(hideMention, 180); });
 }
 const mentionPopupEl = $('#mentionPopup');
 if (mentionPopupEl){

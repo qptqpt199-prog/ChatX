@@ -146,13 +146,13 @@ jobs:
           TAG=android-v1.0
           cp "$APK" ChatX.apk
           cp "$LEGACY_APK" ChatX-UsedItems-Android-cu.apk
-          NOTES="ChatX Android APK v1.3.4. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
+          NOTES="ChatX Android APK v1.3.5. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" ChatX.apk --clobber
             gh release upload "$TAG" ChatX-UsedItems-Android-cu.apk --clobber
-            gh release edit "$TAG" --title "ChatX Android APK v1.3.4 (mới nhất)" --notes "$NOTES"
+            gh release edit "$TAG" --title "ChatX Android APK v1.3.5 (mới nhất)" --notes "$NOTES"
           else
-            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.4" --notes "$NOTES"
+            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.5" --notes "$NOTES"
           fi
           ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk
       - name: Commit APK back to branch
@@ -166,7 +166,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "APK khong doi, bo qua commit"
           else
-            git commit -m "Add built ChatX.apk v1.3.4 [skip ci]"
+            git commit -m "Add built ChatX.apk v1.3.5 [skip ci]"
             git push origin HEAD:${{ github.ref_name }}
           fi
           ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk

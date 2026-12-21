@@ -454,7 +454,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,[tabindex]:fo
 select{font-family:inherit}
 
 /* FU33 Gimon AI */
-.ai-view{display:flex;flex-direction:column;height:100%;flex:1;min-height:0}
+.ai-view{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .ai-view.hidden{display:none}
 .ai-avatar{background:#fff;overflow:hidden}
 .ai-messages{flex:1;min-height:0}
@@ -468,3 +468,9 @@ select{font-family:inherit}
 .mention-item img{width:30px;height:30px;border-radius:50%;object-fit:cover}
 .mention-meta{display:flex;flex-direction:column;line-height:1.25;min-width:0}
 .mention-meta small{color:#8a8f98;font-size:11.5px}
+.ai-welcome{margin:auto;text-align:center;padding:24px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px}
+.ai-welcome img{width:84px;height:84px;border-radius:24px;object-fit:cover}
+.ai-welcome b{color:var(--text);font-size:17px}
+.ai-welcome p{margin:0;font-size:13px;line-height:1.5;max-width:300px}
+.bottom-nav-item{font-size:11.5px}
+.bottom-nav-item>span:last-child{white-space:nowrap}
