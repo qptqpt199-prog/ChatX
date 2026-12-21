@@ -48,6 +48,28 @@ jobs:
           cp vendor/mqtt.min.js android-app/app/src/main/assets/www/vendor/
           ls -lh android-app/app/src/main/assets/www/ android-app/app/src/main/assets/www/vendor/
 
+      - name: Generate AI config from GitHub Secrets
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, json
+          keys = []
+          for n in ['GROQ_API_KEY_1','GROQ_API_KEY_2','GROQ_API_KEY_3','GROQ_API_KEY_4','GROQ_API_KEY']:
+              v = os.environ.get(n, '').strip()
+              if v and v not in keys:
+                  keys.append(v)
+          model = os.environ.get('GROQ_MODEL', '').strip() or 'openai/gpt-oss-120b'
+          js = 'window.GROQ_KEYS=' + json.dumps(keys) + ';\nwindow.GROQ_MODEL=' + json.dumps(model) + ';\n'
+          open('android-app/app/src/main/assets/www/ai-config.js', 'w').write(js)
+          print('AI config:', len(keys), 'token(s), model', model)
+          PYEOF
+
       - name: Generate Gradle wrapper
         working-directory: android-app
         run: gradle wrapper --gradle-version 8.7 --distribution-type bin
@@ -119,13 +141,13 @@ jobs:
           TAG=android-v1.0
           cp "$APK" ChatX.apk
           cp "$LEGACY_APK" ChatX-UsedItems-Android-cu.apk
-          NOTES="ChatX Android APK v1.3.3. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
+          NOTES="ChatX Android APK v1.3.4. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" ChatX.apk --clobber
             gh release upload "$TAG" ChatX-UsedItems-Android-cu.apk --clobber
-            gh release edit "$TAG" --title "ChatX Android APK v1.3.3 (mới nhất)" --notes "$NOTES"
+            gh release edit "$TAG" --title "ChatX Android APK v1.3.4 (mới nhất)" --notes "$NOTES"
           else
-            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.3" --notes "$NOTES"
+            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.4" --notes "$NOTES"
           fi
           ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk
       - name: Commit APK back to branch
@@ -139,7 +161,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "APK khong doi, bo qua commit"
           else
-            git commit -m "Add built ChatX.apk v1.3.3 [skip ci]"
+            git commit -m "Add built ChatX.apk v1.3.4 [skip ci]"
             git push origin HEAD:${{ github.ref_name }}
           fi
           ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk

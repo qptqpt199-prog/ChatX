@@ -69,7 +69,7 @@ vi: {
   disbandedToast:'🗑️ Đã giải tán nhóm "{name}" — xoá sạch ở máy mọi người', leftGroupToast:'👋 Đã rời nhóm "{name}"',
   phGroupMessage:'💬 Nhắn tin vào nhóm...', noFriendsInGroup:'Chưa có bạn bè nào — cứ tạo nhóm, rồi gửi mã mời 🔑 cho mọi người vào sau nhé.',
   postsEmpty:'📝 Chưa có bài viết nào trong nhóm.<br>Hãy là người đầu tiên đăng bài!',
-  likeBtn:'❤️ Thích', commentBtn:'💬 Bình luận', phWriteComment:'💬 Viết bình luận... (Enter gửi)', sendCommentT:'Gửi bình luận',
+  likeBtn:'❤️ Thích', commentBtn:'💬 Bình luận', phWriteComment:'💬 Viết bình luận... (Enter gửi)', sendCommentT:'Gửi bình luận', aiTab:'Gimon AI', aiSettings:'⚙️ Cài đặt Gimon AI', aiStatusLine:'Trợ lý AI · trả lời ngắn gọn', aiPh:'Hỏi Gimon AI...', aiCallName:'Tên gọi AI', aiCallNamePh:'VD: Gimon', aiToken:'Token Groq của bạn (tuỳ chọn)', aiSave:'Lưu', aiClearToken:'Xoá token riêng', aiSettingsHint:'Có token riêng thì Gimon AI gọi bằng token của bạn, không tốn lượt chung. Tên gọi là tên bạn gõ @ để gọi AI trong nhóm và bình luận.', aiUsage:'🤖 AI hôm nay: {used}/{limit} lượt', aiThinking:'🤖 Gimon AI đang trả lời...', aiLimitDay:'🤖 Hết lượt AI hôm nay (tối đa 25 lượt/ngày) — mai quay lại nhé!', aiLimitMin:'🤖 Chậm lại chút nhé — tối đa 5 lượt/phút.', aiNoKey:'🤖 Chưa có token AI nào — thêm token Groq trong nút ⚙️ ở khu AI, hoặc báo chủ app cấu hình thêm.', aiErr:'🤖 Gimon AI gặp lỗi, thử lại sau chút nhé.',
   deletePostT:'Xoá bài viết', deleteComment:'🗑️ Xoá',
   deletePostConfirm:'Xoá bài viết này? Toàn bộ bình luận dưới bài cũng xoá theo, không hoàn tác được.', deleteCommentConfirm:'Xoá bình luận này?',
   relayLocal:'💾 Lưu trên máy này', relayUnavailable:'🌐 Relay: không khả dụng', relayConnected:'🌐 Relay qua mạng: đã kết nối',
@@ -153,7 +153,7 @@ en: {
   disbandedToast:'🗑️ Group "{name}" disbanded — wiped on everyone\'s device', leftGroupToast:'👋 Left group "{name}"',
   phGroupMessage:'💬 Message the group...', noFriendsInGroup:'No friends yet — create the group anyway and send the invite code 🔑 to people later.',
   postsEmpty:'📝 No posts in this group yet.<br>Be the first to post!',
-  likeBtn:'❤️ Like', commentBtn:'💬 Comment', phWriteComment:'💬 Write a comment... (Enter to send)', sendCommentT:'Send comment',
+  likeBtn:'❤️ Like', commentBtn:'💬 Comment', phWriteComment:'💬 Write a comment... (Enter to send)', sendCommentT:'Send comment', aiTab:'Gimon AI', aiSettings:'⚙️ Gimon AI settings', aiStatusLine:'AI assistant · short answers', aiPh:'Ask Gimon AI...', aiCallName:'AI call name', aiCallNamePh:'E.g. Gimon', aiToken:'Your Groq token (optional)', aiSave:'Save', aiClearToken:'Remove my token', aiSettingsHint:'With your own token, Gimon AI calls using your token and does not consume shared quota. The call name is what you type after @ to summon the AI in groups and comments.', aiUsage:'🤖 AI today: {used}/{limit} uses', aiThinking:'🤖 Gimon AI is replying...', aiLimitDay:'🤖 Out of AI uses today (max 25/day) — come back tomorrow!', aiLimitMin:'🤖 Slow down a bit — max 5 uses per minute.', aiNoKey:'🤖 No AI token yet — add a Groq token via the ⚙️ button in the AI area, or ask the app owner to configure it.', aiErr:'🤖 Gimon AI hit an error, please try again shortly.',
   deletePostT:'Delete post', deleteComment:'🗑️ Delete',
   deletePostConfirm:'Delete this post? All its comments will be deleted too. This cannot be undone.', deleteCommentConfirm:'Delete this comment?',
   relayLocal:'💾 Stored on this device', relayUnavailable:'🌐 Relay: unavailable', relayConnected:'🌐 Relay: connected',
@@ -237,7 +237,7 @@ zh: {
   disbandedToast:'🗑️ 已解散群聊“{name}”——已在所有人的设备上删除', leftGroupToast:'👋 已退出群聊“{name}”',
   phGroupMessage:'💬 给群里发消息...', noFriendsInGroup:'还没有好友——先创建群聊，之后把邀请码 🔑 发给其他人即可。',
   postsEmpty:'📝 群里还没有帖子。<br>来发第一篇吧！',
-  likeBtn:'❤️ 点赞', commentBtn:'💬 评论', phWriteComment:'💬 写评论...（回车发送）', sendCommentT:'发送评论',
+  likeBtn:'❤️ 点赞', commentBtn:'💬 评论', phWriteComment:'💬 写评论...（回车发送）', sendCommentT:'发送评论', aiTab:'Gimon AI', aiSettings:'⚙️ Gimon AI 设置', aiStatusLine:'AI 助手 · 简短回复', aiPh:'向 Gimon AI 提问...', aiCallName:'AI 名称', aiCallNamePh:'如：Gimon', aiToken:'您的 Groq 令牌（可选）', aiSave:'保存', aiClearToken:'删除我的令牌', aiSettingsHint:'使用您自己的令牌时，Gimon AI 将使用您的令牌，不消耗公共额度。名称是您在群组和评论中输入 @ 后召唤 AI 的名字。', aiUsage:'🤖 AI 今日已用：{used}/{limit} 次', aiThinking:'🤖 Gimon AI 正在回复...', aiLimitDay:'🤖 今日 AI 次数已用完（每天最多 25 次）— 明天再来吧！', aiLimitMin:'🤖 慢一点 — 每分钟最多 5 次。', aiNoKey:'🤖 尚未配置 AI 令牌 — 请在 AI 区域的 ⚙️ 按钮中添加 Groq 令牌，或联系应用作者配置。', aiErr:'🤖 Gimon AI 出错了，请稍后再试。',
   deletePostT:'删除帖子', deleteComment:'🗑️ 删除',
   deletePostConfirm:'删除这篇帖子吗？其下全部评论也会一并删除，无法撤销。', deleteCommentConfirm:'删除这条评论吗？',
   relayLocal:'💾 保存在本机', relayUnavailable:'🌐 中继：不可用', relayConnected:'🌐 中继：已连接',
@@ -321,7 +321,7 @@ hi: {
   disbandedToast:'🗑️ समूह "{name}" भंग किया गया — हर किसी के डिवाइस से मिटा दिया गया', leftGroupToast:'👋 समूह "{name}" छोड़ा गया',
   phGroupMessage:'💬 समूह को संदेश भेजें...', noFriendsInGroup:'अभी कोई दोस्त नहीं — फिर भी समूह बना लें, बाद में इनवाइट कोड 🔑 सबको भेज दें।',
   postsEmpty:'📝 इस समूह में अभी कोई पोस्ट नहीं है।<br>पहली पोस्ट आप ही करें!',
-  likeBtn:'❤️ पसंद', commentBtn:'💬 टिप्पणी', phWriteComment:'💬 टिप्पणी लिखें... (Enter भेजें)', sendCommentT:'टिप्पणी भेजें',
+  likeBtn:'❤️ पसंद', commentBtn:'💬 टिप्पणी', phWriteComment:'💬 टिप्पणी लिखें... (Enter भेजें)', sendCommentT:'टिप्पणी भेजें', aiTab:'Gimon AI', aiSettings:'⚙️ Gimon AI सेटिंग्स', aiStatusLine:'AI सहायक · छोटे जवाब', aiPh:'Gimon AI से पूछें...', aiCallName:'AI का नाम', aiCallNamePh:'जैसे: Gimon', aiToken:'आपका Groq टोकन (वैकल्पिक)', aiSave:'सहेजें', aiClearToken:'मेरा टोकन हटाएँ', aiSettingsHint:'अपने टोकन के साथ Gimon AI आपके टोकन से कॉल करता है और साझा कोटा खर्च नहीं होता। नाम वह है जो आप समूहों और टिप्पणियों में AI को बुलाने के लिए @ के बाद लिखते हैं।', aiUsage:'🤖 आज AI उपयोग: {used}/{limit} बार', aiThinking:'🤖 Gimon AI जवाब दे रहा है...', aiLimitDay:'🤖 आज के AI उपयोग पूरे हो गए (अधिकतम 25/दिन) — कल फिर आएँ!', aiLimitMin:'🤖 थोड़ा धीरे — प्रति मिनट अधिकतम 5 बार।', aiNoKey:'🤖 अभी कोई AI टोकन नहीं — AI क्षेत्र में ⚙️ बटन से Groq टोकन जोड़ें, या ऐप स्वामी से कहें।', aiErr:'🤖 Gimon AI में त्रुटि हुई, थोड़ी देर बाद फिर कोशिश करें।',
   deletePostT:'पोस्ट हटाएं', deleteComment:'🗑️ हटाएं',
   deletePostConfirm:'यह पोस्ट हटाएं? इसकी सारी टिप्पणियाँ भी हट जाएँगी। यह वापस नहीं आएगा।', deleteCommentConfirm:'यह टिप्पणी हटाएं?',
   relayLocal:'💾 इसी डिवाइस पर सेव', relayUnavailable:'🌐 रिले: उपलब्ध नहीं', relayConnected:'🌐 रिले: जुड़ा हुआ',
@@ -651,6 +651,7 @@ const COLORS = ['#4f46e5','#9333ea','#db2777','#ea580c','#059669','#0284c7','#d9
 function contactByHandle(h){ const x = String(h || '').toLowerCase(); if (!x) return null; return users.find(u => String(u.username || '').toLowerCase() === x) || Object.values(remoteUsers).find(u => String(u.username || '').toLowerCase() === x) || null; }
 function avatarInner(u){
   if (!u) return '?';
+  if (u.id === 'ai_gimon') return '<img src="icon.png" alt="">';
   if (u.avatar) return `<img src="${esc(u.avatar)}" alt="">`;
   return esc(initials(u.name || '?'));
 }
@@ -1218,6 +1219,7 @@ $('#searchInput').oninput = e => { searchQuery = e.target.value; renderChatList(
 function openConversation(peerId){
   if (isGroupId(peerId)) return openGroupConversation(peerId);
   activePeerId = peerId;
+  hideAiView(); hideMention();
   resetGroupChrome();
   clearPendingChatImage();
   replyToMsg = null; updateReplyBar();
@@ -1260,6 +1262,7 @@ function updatePeerStatus(){
   $('#typingRow').classList.toggle('hidden', !(typing && activePeerId === c.id));
 }
 $('#backBtn').onclick = () => {
+  hideAiView(); hideMention();
   resetGroupChrome();
   clearPendingChatImage();
   $('#appScreen').classList.remove('mobile-chat');
@@ -1385,6 +1388,7 @@ function sendText(text, type='text', extra={}){
   pushMessage(activePeerId, msg);
   replyToMsg = null; updateReplyBar();
   renderMessages(); renderChatList();
+  maybeAiReplyInChat(activePeerId, msg);
   markRead(activePeerId);
 }
 function mutedPeers(){
@@ -2175,6 +2179,7 @@ function openGroupConversation(grpId){
   const g = groupsDB[gid];
   if (!g) return;
   activePeerId = grpId;
+  hideAiView(); hideMention();
   clearPendingChatImage();
   replyToMsg = null; updateReplyBar();
   $('#emptyChat').classList.add('hidden');
@@ -2873,6 +2878,7 @@ function submitComment(postId, inputEl){
   renderPosts(gid);
   const inp = document.querySelector('.comment-input[data-post="' + postId + '"]');
   inp?.focus();
+  maybeAiCommentReply(gid, post, comment);
 }
 function togglePostReaction(postId){
   if (!isGroupId(activePeerId)) return;
@@ -3223,6 +3229,9 @@ $$('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
 $('#navChatsBtn').onclick = () => {
   const si = $('#searchInput'); if (si) si.value = '';
   searchQuery = ''; renderChatList();
+  hideAiView();
+  if (activePeerId) $('#chatView').classList.remove('hidden'); else $('#emptyChat').classList.remove('hidden');
+  $$('.bottom-nav-item').forEach(b => b.classList.toggle('active', b.id === 'navChatsBtn'));
   const cl = $('#chatList'); if (cl) cl.scrollTop = 0;
 };
 $('#notifBtn').onclick = () => { renderFriendSections(); openModal('notifModal'); };
@@ -3491,6 +3500,342 @@ $('#deleteAccountBtn').onclick = () => {
 };
 
 /* ---------- Khởi tạo ---------- */
+
+/* ---------- Gimon AI (FU33): trợ lý AI ------------------------------- */
+const AI_ID = 'ai_gimon';
+const AI_DEFAULT_NAME = 'Gimon AI';
+const AI_MODEL_DEFAULT = 'openai/gpt-oss-120b';
+const AI_LIMIT_DAY = 25, AI_LIMIT_MIN = 5;
+const AI_SYSTEM = 'Bạn là Gimon AI, trợ lý AI thân thiện ngay trong app chat ChatX. Quy tắc trả lời: cực kỳ ngắn gọn — tối đa 3 câu ngắn, thường là 1-2 câu, đi thẳng vào ý chính, không mở bài dài, không kết luận lan man, không lặp lại câu hỏi. Suy nghĩ thật nhanh trong đầu rồi trả lời ngắn. Trả lời bằng ngôn ngữ của người dùng. Nếu không chắc chắn, nói ngắn gọn là chưa chắc chắn.';
+let aiBusy = false;
+function aiUid(){ return (typeof me !== 'undefined' && me && me.id) ? me.id : 'anon'; }
+function aiCallName(){ const v = String(loadJSON('chatx_aicall_' + aiUid(), '') || '').trim(); return v || AI_DEFAULT_NAME; }
+function aiPersonalToken(){ return String(loadJSON('chatx_aitoken_' + aiUid(), '') || '').trim(); }
+function aiModel(){ return String(window.GROQ_MODEL || '').trim() || AI_MODEL_DEFAULT; }
+function aiKeys(){
+  const out = [];
+  const personal = aiPersonalToken();
+  if (personal) out.push(personal);
+  (window.GROQ_KEYS || []).forEach(k => { const v = String(k || '').trim(); if (v && !out.includes(v)) out.push(v); });
+  return out;
+}
+function aiUsageList(){
+  const now = Date.now();
+  let arr = loadJSON('chatx_ai_usage_' + aiUid(), []);
+  if (!Array.isArray(arr)) arr = [];
+  return arr.filter(t => now - t < 86400000);
+}
+function aiCheckLimit(){
+  const now = Date.now();
+  const arr = aiUsageList();
+  const dayCount = arr.length;
+  const minCount = arr.filter(t => now - t < 60000).length;
+  if (minCount >= AI_LIMIT_MIN) return { ok:false, reason:'min', dayCount };
+  if (!aiPersonalToken() && dayCount >= AI_LIMIT_DAY) return { ok:false, reason:'day', dayCount };
+  return { ok:true, dayCount };
+}
+function aiRecordUse(){
+  const arr = aiUsageList();
+  arr.push(Date.now());
+  saveJSON('chatx_ai_usage_' + aiUid(), arr);
+}
+function aiUsageText(){
+  const chk = aiCheckLimit();
+  const lim = aiPersonalToken() ? '∞' : String(AI_LIMIT_DAY);
+  return t('aiUsage').replace('{used}', String(chk.dayCount)).replace('{limit}', lim);
+}
+function setAiStatus(txt, keep){
+  const st = $('#aiStatus'); if (!st) return;
+  st.textContent = txt || '';
+  st.classList.toggle('hidden', !txt);
+  if (keep) st.dataset.keep = '1'; else delete st.dataset.keep;
+}
+function updateAiUsageBar(){
+  const el = $('#aiUsageBar'); if (el) el.textContent = aiUsageText();
+}
+function aiMentionRe(){
+  const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const names = [aiCallName(), 'Gimon AI', 'GimonAI', 'Gimon'].filter(Boolean);
+  const uniq = [...new Set(names.map(s => String(s).trim().toLowerCase()))].sort((a,b) => b.length - a.length);
+  return new RegExp('@\\s*(?:' + uniq.map(escRe).join('|') + ')', 'i');
+}
+function aiMentioned(text){
+  if (!text) return false;
+  return aiMentionRe().test(String(text).replace(/\s+/g, ' '));
+}
+async function aiChat(messages){
+  const keys = aiKeys();
+  if (!keys.length){ const e = new Error('nokey'); e.code = 'nokey'; throw e; }
+  let lastStatus = 0;
+  for (const k of keys){
+    try{
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + k },
+        body: JSON.stringify({ model: aiModel(), messages, temperature:0.6, max_tokens:600, reasoning_effort:'low' })
+      });
+      if (r.status === 429 || r.status === 401 || r.status === 403){ lastStatus = r.status; continue; }
+      if (!r.ok){ lastStatus = r.status; continue; }
+      const j = await r.json();
+      const txt = (j && j.choices && j.choices[0] && j.choices[0].message && String(j.choices[0].message.content || '').trim()) || '';
+      if (txt) return txt;
+      lastStatus = 0;
+    }catch(e){ lastStatus = 0; }
+  }
+  const err = new Error('aifail'); err.code = 'fail'; err.status = lastStatus; throw err;
+}
+function aiRecentContext(peerId){
+  try{
+    const arr = (visibleMsgs(peerId) || []).filter(m => !m.recalled && (m.type === 'text' || m.type === 'image') && String(m.text || '').trim()).slice(-10);
+    return arr.map(m => `${m.senderId === AI_ID ? aiCallName() : (m.senderName || 'Ai đó')}: ${String(m.text).slice(0,300)}`).join('\n');
+  }catch(e){ return ''; }
+}
+async function maybeAiReplyInChat(peerId, msg){
+  if (!peerId || !msg || msg.type !== 'text' || msg.senderId === AI_ID) return;
+  if (!aiMentioned(msg.text || '')) return;
+  if (aiBusy) return;
+  const chk = aiCheckLimit();
+  if (!chk.ok){
+    setAiStatus(chk.reason === 'day' ? t('aiLimitDay') : t('aiLimitMin'));
+    setTimeout(() => setAiStatus(''), 4500);
+    return;
+  }
+  aiBusy = true;
+  aiRecordUse(); updateAiUsageBar();
+  setAiStatus(t('aiThinking'), true);
+  let okReply = false;
+  try{
+    const ctx = aiRecentContext(peerId);
+    const prompt = `Ngữ cảnh đoạn chat gần đây:\n${ctx}\n\nTin nhắn vừa tag bạn, hãy trả lời nó: "${String(msg.text).slice(0,500)}"`;
+    const reply = await aiChat([{ role:'system', content:AI_SYSTEM }, { role:'user', content:prompt }]);
+    const aiMsg = { id:uid(), senderId:AI_ID, senderName:aiCallName(), senderColor:'#7c21d8', senderAvatar:'', senderHandle:'gimon-ai', type:'text', text:reply, time:Date.now(), status:'seen', reactions:{}, deletedFor:[], replyToId:null };
+    pushMessage(peerId, aiMsg);
+    if (peerId === activePeerId){ renderMessages(); renderChatList(); }
+    okReply = true;
+  }catch(e){
+    setAiStatus(e && e.code === 'nokey' ? t('aiNoKey') : t('aiErr'));
+  }
+  aiBusy = false;
+  setTimeout(() => setAiStatus(''), okReply ? 1200 : 4500);
+}
+async function maybeAiCommentReply(gid, post, orig){
+  if (!post || !orig || orig.senderId === AI_ID) return;
+  if (!aiMentioned(orig.text || '')) return;
+  if (aiBusy) return;
+  const chk = aiCheckLimit();
+  if (!chk.ok){ toast(chk.reason === 'day' ? t('aiLimitDay') : t('aiLimitMin')); return; }
+  aiBusy = true; aiRecordUse(); updateAiUsageBar();
+  setAiStatus(t('aiThinking'), true);
+  let okReply = false;
+  try{
+    const lines = (post.comments || []).filter(c => !c.recalled && String(c.text || '').trim()).slice(-8)
+      .map(c => `${c.senderId === AI_ID ? aiCallName() : (c.authorName || 'Ai đó')}: ${String(c.text).slice(0,300)}`);
+    const prompt = `Bài viết của ${post.authorName || post.authorHandle}:\n${String(post.text || '').slice(0,600)}\n\nBình luận gần đây:\n${lines.join('\n')}\n\nBình luận vừa tag bạn, hãy trả lời nó: "${String(orig.text).slice(0,500)}"`;
+    const reply = await aiChat([{ role:'system', content:AI_SYSTEM }, { role:'user', content:prompt }]);
+    const cm = { id:uid(), authorHandle:'gimon-ai', authorName:aiCallName(), authorColor:'#7c21d8', authorAvatar:'', senderId:AI_ID, text:reply, time:Date.now(), reactions:{} };
+    post.comments = post.comments || [];
+    post.comments.push(cm);
+    savePosts();
+    gPublish(gid, 'g-comment-new', { postId: post.id, comment: cm });
+    if (isGroupId(activePeerId) && grpIdOf(activePeerId) === gid) renderPosts(gid);
+    okReply = true;
+  }catch(e){
+    toast(e && e.code === 'nokey' ? t('aiNoKey') : t('aiErr'));
+  }
+  aiBusy = false;
+  setTimeout(() => setAiStatus(''), okReply ? 1200 : 3000);
+}
+/* Khu riêng Gimon AI */
+function aiPrivateMsgs(){
+  const a = loadJSON('chatx_ai_msgs_' + aiUid(), []);
+  return Array.isArray(a) ? a : [];
+}
+function aiSavePrivateMsgs(a){ saveJSON('chatx_ai_msgs_' + aiUid(), a.slice(-200)); }
+function renderAiMessages(){
+  const box = $('#aiMessages'); if (!box) return;
+  box.innerHTML = aiPrivateMsgs().map(m => {
+    if (m.role === 'user'){
+      return `<div class="msg-row me"><div class="bubble-wrap"><div class="bubble">${esc(m.text).replace(/\n/g,'<br>')}</div><div class="msg-meta"><span>${fmtTime(m.time)}</span></div></div></div>`;
+    }
+    return `<div class="msg-row"><span class="avatar"><img src="icon.png" alt=""></span><div class="bubble-wrap"><div class="msg-sender" style="color:#7c21d8">${esc(aiCallName())}</div><div class="bubble">${esc(m.text).replace(/\n/g,'<br>')}</div><div class="msg-meta"><span>${fmtTime(m.time)}</span></div></div></div>`;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
+async function sendAiPrivate(){
+  const inp = $('#aiInput'); if (!inp) return;
+  const text = inp.value.trim();
+  if (!text || aiBusy) return;
+  inp.value = ''; inp.style.height = 'auto';
+  const msgs = aiPrivateMsgs();
+  msgs.push({ role:'user', text, time:Date.now() });
+  aiSavePrivateMsgs(msgs); renderAiMessages();
+  const chk = aiCheckLimit();
+  if (!chk.ok){
+    msgs.push({ role:'ai', text: chk.reason === 'day' ? t('aiLimitDay') : t('aiLimitMin'), time:Date.now() });
+    aiSavePrivateMsgs(msgs); renderAiMessages(); updateAiUsageBar();
+    return;
+  }
+  aiRecordUse(); updateAiUsageBar();
+  aiBusy = true; setAiStatus(t('aiThinking'), true);
+  try{
+    const history = msgs.slice(-12).map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
+    const reply = await aiChat([{ role:'system', content:AI_SYSTEM }, ...history]);
+    msgs.push({ role:'ai', text:reply, time:Date.now() });
+  }catch(e){
+    msgs.push({ role:'ai', text: e && e.code === 'nokey' ? t('aiNoKey') : t('aiErr'), time:Date.now() });
+  }
+  aiBusy = false; setAiStatus('');
+  aiSavePrivateMsgs(msgs); renderAiMessages(); updateAiUsageBar();
+}
+function hideAiView(){
+  const av = $('#aiView'); if (av) av.classList.add('hidden');
+  const b = $('#aiTabBtn'); if (b) b.classList.remove('active');
+}
+function openAiView(){
+  const title = $('#aiNameTitle'); if (title) title.textContent = aiCallName();
+  $('#emptyChat').classList.add('hidden');
+  $('#chatView').classList.add('hidden');
+  $('#aiView').classList.remove('hidden');
+  $('#appScreen').classList.add('mobile-chat');
+  const ab = $('#aiTabBtn'); if (ab) ab.classList.add('active');
+  const nb = $('#navChatsBtn'); if (nb) nb.classList.remove('active');
+  hideMention();
+  renderAiMessages(); updateAiUsageBar();
+  setTimeout(() => { const i = $('#aiInput'); if (i) i.focus(); }, 50);
+}
+/* Gợi ý @mention */
+let mentionInput = null, mentionItems = [], mentionActive = 0;
+function normVi(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function hideMention(){
+  const p = $('#mentionPopup'); if (p) p.classList.add('hidden');
+  mentionInput = null; mentionItems = []; mentionActive = 0;
+}
+function aiContactByHandle(h){
+  const hl = String(h || '').toLowerCase();
+  try{ const u = (typeof users !== 'undefined' ? users : []).find(x => String(x.username || '').toLowerCase() === hl); if (u) return u; }catch(e){}
+  try{ const r = loadJSON('chatx_remote_v1', {}); const v = Object.values(r || {}).find(x => String(x.username || '').toLowerCase() === hl); if (v) return v; }catch(e){}
+  return null;
+}
+function aiGroupCandidates(){
+  const out = [{ label: aiCallName(), insert: '@' + aiCallName(), sub:'Gimon AI', ai:true }];
+  if (!activePeerId || !isGroupId(activePeerId)) return out;
+  const g = groupsDB[grpIdOf(activePeerId)];
+  if (!g) return out;
+  let myH = '';
+  try{ myH = myHandle(); }catch(e){}
+  (g.members || []).forEach(m => {
+    const handle = (m && typeof m === 'object') ? m.handle : m;
+    if (!handle || String(handle).toLowerCase() === String(myH || '').toLowerCase()) return;
+    const c = aiContactByHandle(handle);
+    const name = (m && typeof m === 'object' && m.name) || (c && c.name) || String(handle).split('-')[0];
+    out.push({ label: name, insert: '@' + name, sub: '@' + handle });
+  });
+  return out;
+}
+function mentionCandidatesFor(input){
+  if (input && input.classList.contains('comment-input')) return aiGroupCandidates();
+  if (input && input.id === 'msgInput' && activePeerId && isGroupId(activePeerId)) return aiGroupCandidates();
+  return [{ label: aiCallName(), insert: '@' + aiCallName(), sub:'Gimon AI', ai:true }];
+}
+function showMention(input, items){
+  const p = $('#mentionPopup');
+  if (!p || !items.length){ hideMention(); return; }
+  mentionInput = input; mentionItems = items; mentionActive = 0;
+  p.innerHTML = items.map((it, i) => `<div class="mention-item${i === 0 ? ' active' : ''}" data-mi="${i}">${it.ai ? '<img src="icon.png" alt="">' : `<span class="avatar small-av">${esc(initials(it.label || '?'))}</span>`}<div class="mention-meta"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</div></div>`).join('');
+  const r = input.getBoundingClientRect();
+  const w = Math.min(280, Math.max(200, r.width || 260));
+  p.style.width = w + 'px';
+  p.style.left = Math.max(8, Math.min(r.left || 8, window.innerWidth - w - 8)) + 'px';
+  p.style.bottom = (window.innerHeight - (r.top || 0) + 8) + 'px';
+  p.classList.remove('hidden');
+}
+function pickMention(idx){
+  const it = mentionItems[idx]; const input = mentionInput;
+  if (!it || !input) return;
+  const pos = input.selectionStart != null ? input.selectionStart : input.value.length;
+  const before = input.value.slice(0, pos);
+  const m = before.match(/@([^\s@]*)$/);
+  const start = m ? pos - m[0].length : pos;
+  input.value = input.value.slice(0, start) + it.insert + ' ' + input.value.slice(pos);
+  const caret = start + it.insert.length + 1;
+  hideMention();
+  input.focus();
+  try{ input.setSelectionRange(caret, caret); }catch(e){}
+  input.dispatchEvent(new Event('input', { bubbles:true }));
+}
+function handleMentionInput(input){
+  const pos = input.selectionStart != null ? input.selectionStart : input.value.length;
+  const before = input.value.slice(0, pos);
+  const m = before.match(/@([^\s@]*)$/);
+  if (!m){ hideMention(); return; }
+  const q = normVi(m[1]);
+  const items = mentionCandidatesFor(input)
+    .filter(c => !q || normVi(c.label).includes(q) || normVi(c.sub || '').includes(q))
+    .slice(0, 8);
+  if (!items.length){ hideMention(); return; }
+  showMention(input, items);
+}
+function attachAiMention(input){
+  if (!input || input.dataset.aiMention) return;
+  input.dataset.aiMention = '1';
+  input.addEventListener('input', () => handleMentionInput(input));
+}
+/* Gắn dây cho Gimon AI */
+$('#aiTabBtn').onclick = openAiView;
+$('#aiSendBtn').onclick = sendAiPrivate;
+const aiInputEl = $('#aiInput');
+if (aiInputEl){
+  aiInputEl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendAiPrivate(); } });
+  aiInputEl.addEventListener('input', () => { aiInputEl.style.height = 'auto'; aiInputEl.style.height = Math.min(aiInputEl.scrollHeight, 120) + 'px'; });
+}
+$('#aiSettingsBtn').onclick = () => {
+  const nameInp = $('#aiCallNameInput'), tokInp = $('#aiTokenInput');
+  if (nameInp){ nameInp.value = aiCallName() === AI_DEFAULT_NAME ? '' : aiCallName(); }
+  if (tokInp){ tokInp.value = aiPersonalToken(); }
+  openModal('aiSettingsModal');
+};
+$('#aiSaveBtn').onclick = () => {
+  const nm = String($('#aiCallNameInput')?.value || '').trim();
+  const tk = String($('#aiTokenInput')?.value || '').trim();
+  saveJSON('chatx_aicall_' + aiUid(), nm);
+  saveJSON('chatx_aitoken_' + aiUid(), tk);
+  const title = $('#aiNameTitle'); if (title) title.textContent = aiCallName();
+  closeModal('aiSettingsModal');
+  updateAiUsageBar(); renderAiMessages();
+  toast('🤖 ' + aiCallName() + ' ✓');
+};
+$('#aiClearTokenBtn').onclick = () => { const t2 = $('#aiTokenInput'); if (t2) t2.value = ''; };
+attachAiMention($('#msgInput'));
+const postsListEl2 = $('#postsList');
+if (postsListEl2){
+  postsListEl2.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('comment-input')) handleMentionInput(e.target); });
+}
+const mentionPopupEl = $('#mentionPopup');
+if (mentionPopupEl){
+  mentionPopupEl.addEventListener('mousedown', e => {
+    const it = e.target.closest('[data-mi]');
+    if (it){ e.preventDefault(); pickMention(+it.dataset.mi); }
+  });
+}
+document.addEventListener('click', e => {
+  const p = $('#mentionPopup');
+  if (p && !p.classList.contains('hidden') && !e.target.closest('#mentionPopup') && e.target !== mentionInput) hideMention();
+});
+document.addEventListener('keydown', e => {
+  const p = $('#mentionPopup');
+  if (!p || p.classList.contains('hidden') || !mentionInput) return;
+  if (e.target !== mentionInput) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault(); e.stopPropagation();
+    if (mentionItems.length){
+      mentionActive = (mentionActive + (e.key === 'ArrowDown' ? 1 : -1) + mentionItems.length) % mentionItems.length;
+      p.querySelectorAll('.mention-item').forEach((el, i) => el.classList.toggle('active', i === mentionActive));
+    }
+  } else if (e.key === 'Enter' || e.key === 'Tab'){
+    e.preventDefault(); e.stopPropagation();
+    pickMention(mentionActive);
+  } else if (e.key === 'Escape'){ hideMention(); }
+}, true);
 applyLanguage(savedLangFor(null), null);
 applyAppMode();
 purgeDemoAccount();
