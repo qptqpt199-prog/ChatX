@@ -50,6 +50,11 @@ jobs:
 
       - name: Generate AI config from GitHub Secrets
         env:
+          AI_TOKEN: ${{ secrets.AI_TOKEN }}
+          AI_TOKEN_1: ${{ secrets.AI_TOKEN_1 }}
+          AI_TOKEN_2: ${{ secrets.AI_TOKEN_2 }}
+          AI_TOKEN_3: ${{ secrets.AI_TOKEN_3 }}
+          AI_TOKEN_4: ${{ secrets.AI_TOKEN_4 }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
           GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
@@ -60,7 +65,7 @@ jobs:
           python3 - <<'PYEOF'
           import os, json
           keys = []
-          for n in ['GROQ_API_KEY_1','GROQ_API_KEY_2','GROQ_API_KEY_3','GROQ_API_KEY_4','GROQ_API_KEY']:
+          for n in ['AI_TOKEN_1','AI_TOKEN_2','AI_TOKEN_3','AI_TOKEN_4','AI_TOKEN','GROQ_API_KEY_1','GROQ_API_KEY_2','GROQ_API_KEY_3','GROQ_API_KEY_4','GROQ_API_KEY']:
               v = os.environ.get(n, '').strip()
               if v and v not in keys:
                   keys.append(v)
