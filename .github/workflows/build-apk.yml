@@ -1,0 +1,172 @@
+name: Build Android APK
+# Signing keystore is restored from GitHub Secrets (CHATX_KEYSTORE_B64) and SHA256-verified in the restore step.
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+    paths:
+      - "android-app/**"
+      - "index.html"
+      - "style.css"
+      - "app.js"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-34 build-tools;34.0.0"
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Sync web app into APK assets
+        run: |
+          mkdir -p android-app/app/src/main/assets/www/vendor android-app/app/src/main/assets/www/fonts
+          cp index.html style.css app.js icon.png nttl-studio-logo-transparent.png android-app/app/src/main/assets/www/
+          cp fonts/*.woff2 android-app/app/src/main/assets/www/fonts/
+          cp vendor/mqtt.min.js android-app/app/src/main/assets/www/vendor/
+          ls -lh android-app/app/src/main/assets/www/ android-app/app/src/main/assets/www/vendor/
+
+      - name: Generate AI config from GitHub Secrets
+        env:
+          AI_TOKEN: ${{ secrets.AI_TOKEN }}
+          AI_TOKEN_1: ${{ secrets.AI_TOKEN_1 }}
+          AI_TOKEN_2: ${{ secrets.AI_TOKEN_2 }}
+          AI_TOKEN_3: ${{ secrets.AI_TOKEN_3 }}
+          AI_TOKEN_4: ${{ secrets.AI_TOKEN_4 }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          GROQ_API_KEY_4: ${{ secrets.GROQ_API_KEY_4 }}
+          GROQ_MODEL: ${{ secrets.GROQ_MODEL }}
+        run: |
+          python3 - <<'PYEOF'
+          import os, json
+          keys = []
+          for n in ['AI_TOKEN_1','AI_TOKEN_2','AI_TOKEN_3','AI_TOKEN_4','AI_TOKEN','GROQ_API_KEY_1','GROQ_API_KEY_2','GROQ_API_KEY_3','GROQ_API_KEY_4','GROQ_API_KEY']:
+              v = os.environ.get(n, '').strip()
+              if v and v not in keys:
+                  keys.append(v)
+          model = os.environ.get('GROQ_MODEL', '').strip() or 'openai/gpt-oss-120b'
+          js = 'window.GROQ_KEYS=' + json.dumps(keys) + ';\nwindow.GROQ_MODEL=' + json.dumps(model) + ';\n'
+          open('android-app/app/src/main/assets/www/ai-config.js', 'w').write(js)
+          print('AI config:', len(keys), 'token(s), model', model)
+          PYEOF
+
+      - name: Generate Gradle wrapper
+        working-directory: android-app
+        run: gradle wrapper --gradle-version 8.7 --distribution-type bin
+
+      - name: Restore signing keystore (GitHub Secrets preferred)
+        env:
+          CHATX_KEYSTORE_B64: ${{ secrets.CHATX_KEYSTORE_B64 }}
+          CHATX_KEYSTORE_PASSWORD: ${{ secrets.CHATX_KEYSTORE_PASSWORD }}
+        run: |
+          KS=android-app/app/chatx-release.keystore
+          if [ -n "$CHATX_KEYSTORE_B64" ]; then
+            echo "$CHATX_KEYSTORE_B64" | base64 -d > "$KS"
+            echo "Da khoi phuc keystore tu GitHub Secrets"
+          elif [ -f "$KS" ]; then
+            echo "Tam dung keystore trong repo (chuyen sang Secrets khi co cau hinh)"
+          else
+            echo "::error::Khong co keystore va chua co secret CHATX_KEYSTORE_B64 - dung build de tranh ky bang khoa moi"
+            exit 1
+          fi
+          ls -lh "$KS"
+          EXPECTED_SHA="39fe52cc32ab087d3a49a9677076ecd810d93d65b440af4e173c30d048756061"
+          ACTUAL_SHA=$(sha256sum "$KS" | cut -d" " -f1)
+          echo "Keystore SHA256: $ACTUAL_SHA"
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error title=Keystore tu Secret bi hong::Secret CHATX_KEYSTORE_B64 khong khop ban goc (co the bi dan thieu do dai khi copy tren dien thoai). Hay copy lai TOAN BO chuoi base64 roi dan lai vao Secret."
+            exit 1
+          fi
+          FOUND_PW=""
+          for cand in "$CHATX_KEYSTORE_PASSWORD"; do
+            [ -z "$cand" ] && continue
+            if keytool -list -keystore "$KS" -storepass "$cand" >/dev/null 2>&1; then
+              FOUND_PW="$cand"
+              break
+            fi
+          done
+          if [ -z "$FOUND_PW" ]; then
+            echo "::error title=Sai mat khau keystore::Secret CHATX_KEYSTORE_PASSWORD khong mo duoc keystore. Hay kiem tra lai gia tri Secret."
+            exit 1
+          fi
+          echo "CHATX_KEYSTORE_PASSWORD=$FOUND_PW" >> "$GITHUB_ENV"
+          echo "Keystore san sang (da kiem tra SHA256 + mat khau)."
+
+      - name: Build debug APK
+        working-directory: android-app
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK
+        run: |
+          ls -Rlh android-app/app/build/outputs/apk/
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging android-app/app/build/outputs/apk/standard/debug/app-standard-debug.apk | head -30
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging android-app/app/build/outputs/apk/usedItems/debug/app-usedItems-debug.apk | head -30
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChatX-APK
+          path: |
+            android-app/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+            android-app/app/build/outputs/apk/usedItems/debug/app-usedItems-debug.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          APK=android-app/app/build/outputs/apk/standard/debug/app-standard-debug.apk
+          LEGACY_APK=android-app/app/build/outputs/apk/usedItems/debug/app-usedItems-debug.apk
+          TAG=android-v1.0
+          cp "$APK" ChatX.apk
+          cp "$LEGACY_APK" ChatX-UsedItems-Android-cu.apk
+          NOTES="ChatX Android APK v1.3.5. ChatX.apk: ban chinh cho Android 8.0 tro len. ChatX-UsedItems-Android-cu.apk: ban Used Items cho Android cu 5.0-7.x (may co dai). Dang nhap khong mat khau, chi can nhap ten; app bi mat an danh, go app la mat het du lieu (allowBackup=false)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ChatX.apk --clobber
+            gh release upload "$TAG" ChatX-UsedItems-Android-cu.apk --clobber
+            gh release edit "$TAG" --title "ChatX Android APK v1.3.5 (mới nhất)" --notes "$NOTES"
+          else
+            gh release create "$TAG" ChatX.apk ChatX-UsedItems-Android-cu.apk --title "ChatX Android APK v1.3.5" --notes "$NOTES"
+          fi
+          ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk
+      - name: Commit APK back to branch
+        if: github.ref_type == 'branch'
+        run: |
+          cp android-app/app/build/outputs/apk/standard/debug/app-standard-debug.apk ChatX.apk
+          cp android-app/app/build/outputs/apk/usedItems/debug/app-usedItems-debug.apk ChatX-UsedItems-Android-cu.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ChatX.apk ChatX-UsedItems-Android-cu.apk
+          if git diff --cached --quiet; then
+            echo "APK khong doi, bo qua commit"
+          else
+            git commit -m "Add built ChatX.apk v1.3.5 [skip ci]"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+          ls -lh ChatX.apk ChatX-UsedItems-Android-cu.apk

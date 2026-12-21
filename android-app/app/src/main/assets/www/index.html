@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>ChatX — Nhắn tin qua mạng, lưu trên máy bạn</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/roboto-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="authScreen">
+  <div class="auth-left">
+    <div class="auth-brand"><div class="logo">X</div><span>ChatX</span></div>
+    <h1>Nói chuyện với mọi người,<br>ngay trên trình duyệt của bạn.</h1>
+    <p>Đăng nhập, nhắn tin qua mạng theo thời gian thực (mở 2 tab / 2 trình duyệt trên cùng máy để chat với nhau), gửi ảnh, thả cảm xúc, gọi thoại — toàn bộ dữ liệu được lưu thẳng trên máy khách, không gửi lên máy chủ nào.</p>
+    <ul class="auth-feats">
+      <li>💬 Nhắn tin thời gian thực qua BroadcastChannel</li>
+      <li>🕶️ Vào app ẩn danh chỉ bằng một cái tên — không mật khẩu</li>
+      <li>📱 Có bản APK Android: xoá app là mất hết, như app nhắn tin bí mật</li>
+      <li>🖼️ Gửi ảnh, emoji, tin nhắn thoại, trả lời &amp; cảm xúc</li>
+      <li>💾 Tắt trang mở lại vẫn còn nguyên cuộc trò chuyện</li>
+    </ul>
+    <div class="auth-demo-note">
+      👉 Chưa có tài khoản? Bấm <b>“Vào ẩn danh”</b> bên phải — chỉ cần nhập tên, không mật khẩu.<br>
+      Muốn nhắn với bạn bè: mỗi người tạo tài khoản trên cùng máy/trình duyệt, kết bạn bằng mã @username rồi mới nhắn được.
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <img class="brand-logo" src="nttl-studio-logo-transparent.png" alt="NTTL STUDIO">
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" data-i18n="login">Đăng nhập</button>
+        <button id="tabRegister" class="auth-tab" data-i18n="register">Đăng ký</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <h2 data-i18n="welcomeBack">Chào mừng trở lại 👋</h2>
+        <label data-i18n="username">Tên đăng nhập</label>
+        <input id="loginUsername" type="text" placeholder="Ví dụ: demo" autocomplete="username" required>
+        <label data-i18n="password">Mật khẩu</label>
+        <div class="pass-wrap"><input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required><button type="button" class="eye" data-eye="loginPassword">👁️</button></div>
+        <button class="btn-primary" type="submit" data-i18n="login">Đăng nhập</button>
+        <button class="btn-demo" id="showAnonBtn" type="button" data-i18n="anonLogin">🕶️ Vào ẩn danh — không cần mật khẩu, chỉ cần nhập tên</button>
+        <p class="auth-err" id="loginErr"></p>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <h2 data-i18n="createAccountTitle">Tạo tài khoản mới ✨</h2>
+        <label data-i18n="fullName">Họ và tên</label>
+        <input id="regName" type="text" data-i18n-ph="phExampleName" placeholder="Ví dụ: Trần Văn Bình" required>
+        <label data-i18n="username">Tên đăng nhập</label>
+        <input id="regUsername" type="text" data-i18n-ph="phMin3" placeholder="Ít nhất 3 ký tự" autocomplete="username" required>
+        <label data-i18n="password">Mật khẩu</label>
+        <div class="pass-wrap"><input id="regPassword" type="password" data-i18n-ph="phMin6" placeholder="Ít nhất 6 ký tự" autocomplete="new-password" required><button type="button" class="eye" data-eye="regPassword">👁️</button></div>
+        <label data-i18n="bioOptional">Giới thiệu ngắn (tuỳ chọn)</label>
+        <input id="regBio" type="text" data-i18n-ph="phBioExample" placeholder="Sinh viên, thích cà phê ☕" maxlength="80">
+        <button class="btn-primary" type="submit" data-i18n="createAccount">Tạo tài khoản</button>
+        <p class="auth-err" id="regErr"></p>
+      </form>
+
+      <form id="anonForm" class="auth-form hidden">
+        <h2 data-i18n="anonTitle">🕶️ Tạo danh tính ẩn danh</h2>
+        <p class="auth-form-sub" data-i18n="anonDesc">Không cần mật khẩu, email hay số điện thoại. Chỉ cần một cái tên bạn muốn người khác thấy — mã ẩn danh sẽ được tạo tự động và mọi thứ chỉ lưu trên máy này.</p>
+        <label data-i18n="yourName">Tên của bạn</label>
+        <input id="anonName" type="text" data-i18n-ph="phAnonName" placeholder="Ví dụ: Bóng Ma, Mèo Đen, Người Lạ..." maxlength="30" autocomplete="off" required>
+        <button class="btn-primary" type="submit" data-i18n="startNoPass">✨ Bắt đầu — không cần mật khẩu</button>
+        <p class="auth-err" id="anonErr"></p>
+        <button type="button" id="backToLoginBtn" class="link-btn" data-i18n="backToPassword">← Quay lại đăng nhập bằng mật khẩu</button>
+        <p class="auth-local-note" data-i18n="secretNote">⚠️ App bí mật kiểu "xoá là mất hết": gỡ cài đặt app (hoặc xoá dữ liệu trình duyệt) là danh tính và toàn bộ cuộc trò chuyện biến mất vĩnh viễn, không khôi phục được.</p>
+      </form>
+
+      <p class="auth-local-note" data-i18n="localNote">🔒 Tài khoản &amp; tin nhắn chỉ lưu trong trình duyệt trên máy này (localStorage). Xoá dữ liệu trình duyệt sẽ xoá luôn dữ liệu ChatX.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appScreen" class="hidden">
+  <aside id="sidebar">
+    <div class="side-head wa-head">
+      <button type="button" class="me-mini wa-brand" id="meMini" title="Trang cá nhân & cài đặt" data-i18n-title="profileSettings">
+        <span class="avatar wa-me-avatar" id="meAvatar">A</span>
+        <span class="wa-brand-text"><span class="wa-word">ChatX</span><span id="meStatus" class="wa-handle">Đang hoạt động</span></span>
+        <span id="meName" class="sr-only">...</span>
+      </button>
+      <div class="side-head-btns wa-head-btns">
+        <button id="notifBtn" class="icon-btn friend-btn" title="Thông báo kết bạn" data-i18n-title="friendNotifs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="friendBadge" class="friend-badge hidden">0</span></button>
+        <button id="themeBtn" class="icon-btn" title="Đổi giao diện sáng / tối" data-i18n-title="themeToggle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><input id="searchInput" type="text" data-i18n-ph="phSearch" placeholder="Tìm kiếm">
+    </div>
+
+    <div id="onlineRow" class="online-row"></div>
+
+    <div class="side-label" data-i18n="allChats">Tất cả cuộc trò chuyện</div>
+    <div id="chatList" class="chat-list"></div>
+
+    <div class="side-foot">
+      <span class="local-badge" id="relayStatus">💾 Lưu trên máy này</span>
+      <button id="logoutBtn2" class="link-btn">Đăng xuất</button>
+    </div>
+
+
+    <nav class="bottom-nav" aria-label="Điều hướng chính">
+      <button type="button" class="bottom-nav-item active" id="navChatsBtn"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span data-i18n="chatsTab">Đoạn chat</span></button>
+      <button type="button" class="bottom-nav-item" id="addFriendBtn"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><span data-i18n="friendsTab">Kết bạn</span></button>
+      <button type="button" class="bottom-nav-item" id="createGroupBtn"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span data-i18n="createGroupTab">Tạo nhóm</span></button>
+      <button type="button" class="bottom-nav-item" id="joinGroupBtn"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.8 12.2 9.7-9.7"/><path d="m15.5 7.5 3 3L22 7"/></svg></span><span data-i18n="joinGroupTab">Mã nhóm</span></button>
+      <button type="button" class="bottom-nav-item" id="aiTabBtn"><span class="bottom-nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8L5.3 9.7l4.8-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></span><span data-i18n="aiTab">Gimon AI</span></button>
+    </nav>
+  </aside>
+
+  <main id="chatPane">
+    <div id="emptyChat">
+      <div class="empty-inner">
+        <img class="empty-logo-img" src="nttl-studio-logo-transparent.png" alt="NTTL STUDIO">
+        <h2 data-i18n="welcomeChatX">Chào mừng đến với ChatX</h2>
+        <p data-i18n="emptyChatDesc">Hãy bấm <b>Kết bạn</b> ở thanh dưới, nhập mã <b>@username</b> của bạn bè và đợi họ chấp nhận — sau khi trở thành bạn bè mới nhắn tin được. Hoặc bấm <b>Tạo nhóm</b> ở thanh dưới để lập nhóm chat chung như Facebook, có quản trị viên và mã mời 🔑.</p>
+      </div>
+    </div>
+
+    <div id="chatView" class="hidden">
+      <div class="chat-head">
+        <button id="backBtn" class="icon-btn back-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
+        <div class="avatar-wrap"><div class="avatar" id="peerAvatar">?</div><span class="dot" id="peerDot"></span></div>
+        <div class="chat-head-info" id="peerInfoBtn" title="Xem thông tin" data-i18n-title="viewInfoT">
+          <b id="peerName">...</b><span id="peerStatus">Đang hoạt động</span>
+        </div>
+        <div class="chat-head-btns">
+          <button class="icon-btn" id="infoBtn" title="Thông tin hội thoại" data-i18n-title="chatInfoT"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></button>
+        </div>
+      </div>
+
+      <div id="grpTabBar" class="grp-tabbar hidden">
+        <button id="grpTabChat" class="grp-tab" data-i18n="groupChatTab">💬 Chat tổng</button>
+        <button id="grpTabPosts" class="grp-tab" data-i18n="postsTab">📝 Bài viết</button>
+      </div>
+
+      <div id="messages" class="messages"></div>
+      <div id="typingRow" class="typing-row hidden"><div class="avatar small-av" id="typingAvatar">?</div><div class="typing-bubble"><span></span><span></span><span></span></div></div>
+
+      <div id="replyBar" class="reply-bar hidden">
+        <div><small data-i18n="replyingTo">Đang trả lời</small><b id="replyText"></b></div>
+        <button id="cancelReply" class="icon-btn">✕</button>
+      </div>
+
+      <div id="pendingImageBar" class="pending-image-bar hidden">
+        <img id="pendingImageThumb" alt="Ảnh sắp gửi">
+        <div class="pending-image-meta"><b data-i18n="imageSelected">Ảnh đã chọn</b><small id="pendingImageName"></small><span data-i18n="tapSendImage">Bấm Gửi để gửi ảnh này</span></div>
+        <button type="button" class="icon-btn pending-remove" id="removePendingImageBtn" title="Bỏ ảnh đã chọn" data-i18n-title="removeImageT">✕</button>
+      </div>
+      <div id="aiStatus" class="ai-status hidden"></div>
+      <div class="composer">
+        <button class="icon-btn" id="emojiBtn" title="Emoji" data-i18n-title="emojiT"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
+        <button class="icon-btn" id="imageBtn" title="Gửi ảnh" data-i18n-title="sendImageT"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></button>
+        <input type="file" id="imageInput" accept="image/*" hidden>
+        <textarea id="msgInput" rows="1" data-i18n-ph="phTypeMessage" placeholder="Nhắn tin..."></textarea>
+        <button class="icon-btn" id="micBtn" title="Ghi âm" data-i18n-title="recordT"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg></button>
+        <button id="sendBtn" class="send-btn" title="Gửi" data-i18n-title="sendT"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+      </div>
+      <div id="emojiPicker" class="emoji-picker hidden"></div>
+
+      <div id="postsPane" class="hidden">
+        <div class="post-composer">
+          <div class="avatar" id="postMeAvatar">?</div>
+          <div class="post-composer-main">
+            <textarea id="postInput" rows="2" data-i18n-ph="phPost" placeholder="💬 Đăng bài vào nhóm... (Enter để đăng, Shift+Enter xuống dòng)"></textarea>
+            <img id="postImagePreview" class="post-img-preview hidden" alt="">
+            <div class="post-composer-row">
+              <button id="postImageBtn" type="button" class="post-attach-btn" data-i18n="addImage">🖼️ Thêm ảnh</button>
+              <input type="file" id="postImageInput" accept="image/*" hidden>
+              <span class="post-composer-spacer"></span>
+              <button id="postSubmitBtn" class="btn-primary small" data-i18n="publishPost">📝 Đăng bài</button>
+            </div>
+          </div>
+        </div>
+        <div id="postsList" class="posts-list"></div>
+      </div>
+    </div>
+    <div id="aiView" class="hidden ai-view">
+      <div class="chat-head">
+        <button id="aiBackBtn" class="icon-btn back-btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
+        <div class="avatar ai-avatar"><img src="icon.png" alt=""></div>
+        <div class="chat-head-info"><b id="aiNameTitle">Gimon AI</b><span data-i18n="aiStatusLine">Trợ lý AI · trả lời ngắn gọn</span></div>
+        <div class="chat-head-btns"><button class="icon-btn" id="aiSettingsBtn" title="Cài đặt AI" data-i18n-title="aiSettings">⚙️</button></div>
+      </div>
+      <div id="aiMessages" class="messages ai-messages"></div>
+      <div id="aiUsageBar" class="ai-usage"></div>
+      <div class="composer ai-composer">
+        <textarea id="aiInput" rows="1" data-i18n-ph="aiPh" placeholder="Hỏi Gimon AI..."></textarea>
+        <button id="aiSendBtn" class="send-btn" title="Gửi"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+      </div>
+    </div>
+  </main>
+
+  <aside id="infoPanel" class="hidden">
+    <div class="info-head"><b data-i18n="information">Thông tin</b><button class="icon-btn" id="closeInfo">✕</button></div>
+    <div class="info-cover" id="infoCover"></div>
+    <div class="info-profile">
+      <div class="avatar big" id="infoAvatar">?</div>
+      <b id="infoName">...</b>
+      <span id="infoUsername"></span>
+      <p id="infoBio"></p>
+    </div>
+    <div class="info-section"><b data-i18n="sharedImages">Ảnh đã gửi trong đoạn chat</b><div id="sharedImages" class="shared-images"></div></div>
+    <div class="info-section">
+      <b data-i18n="utilities">Tiện ích</b>
+      <button class="info-action" id="searchInChatBtn" data-i18n="searchInChat">🔍 Tìm trong đoạn chat</button>
+      <button class="info-action" id="muteBtn" data-i18n="muteChat">🔕 Tắt thông báo đoạn chat này</button>
+      <button class="info-action" id="pinConvBtn" data-i18n="pinChat">📌 Ghim cuộc trò chuyện này</button>
+      <button class="info-action danger" id="removeFriendBtn" data-i18n="unfriend">👋 Huỷ kết bạn</button>
+      <button class="info-action danger" id="clearConvBtn" data-i18n="clearChat">🗑️ Xoá toàn bộ tin nhắn với người này</button>
+    </div>
+    <p class="info-note" data-i18n="infoNoteStored">Tin nhắn được lưu trong localStorage của trình duyệt này và đồng bộ tức thì sang các tab đang mở (BroadcastChannel).</p>
+  </aside>
+</div>
+
+
+<!-- Create group modal -->
+<div id="createGroupModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="createGroupNew">👥 Tạo nhóm mới</b><button class="icon-btn" data-close="createGroupModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0" data-i18n="createGroupDesc">Tạo nhóm như Facebook: đặt tên, chọn logo, mời bạn bè và chọn <b>quản trị viên</b> (bấm ☆). Tạo xong sẽ có <b>mã mời 🔑</b> — gửi mã cho bất kỳ ai, họ nhập mã là vào nhóm ngay, không cần kết bạn trước.</p>
+    <div class="grp-logo-row">
+      <div class="avatar big" id="grpCreateLogoPreview">👥</div>
+      <button class="btn-primary small" id="grpCreateLogoBtn" type="button" data-i18n="chooseGroupLogo">🖼️ Chọn logo nhóm</button>
+      <input type="file" id="grpCreateLogoInput" accept="image/*" hidden>
+    </div>
+    <label data-i18n="groupName">Tên nhóm</label>
+    <input id="grpCreateName" type="text" maxlength="60" data-i18n-ph="phGroupName" placeholder="Ví dụ: Lớp 12A, Hội ăn uống, Team game...">
+    <label data-i18n="groupFriendsLabel">Bạn bè trong nhóm — tick chọn để thêm ngay</label>
+    <div id="grpCreateMembers" class="grp-pick-list"></div>
+    <p class="modal-note" data-i18n="groupStarNote">☆ = đặt người này làm <b>quản trị viên</b> (đổi tên/logo, thêm hoặc mời thành viên ra...). Bạn là chủ nhóm 👑. Không chọn ai cũng tạo được — vào nhóm bằng mã mời sau.</p>
+    <div class="modal-actions"><button class="btn-primary small" id="doCreateGroupBtn" data-i18n="createGroupBtn">👥 Tạo nhóm</button></div>
+  </div>
+</div>
+
+<!-- Join group by invite code modal -->
+<div id="joinGroupModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="joinGroupTitle">🔑 Vào nhóm bằng mã mời</b><button class="icon-btn" data-close="joinGroupModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0" data-i18n="joinGroupDesc">Nhập mã mời do chủ nhóm gửi (ví dụ <b>AB12CD</b>) — vào nhóm ngay lập tức, không cần kết bạn trước với bất kỳ ai trong nhóm.</p>
+    <label data-i18n="inviteCodeLabel">Mã mời nhóm</label>
+    <div class="add-row"><input id="joinGroupCode" type="text" maxlength="12" data-i18n-ph="phInviteCode" placeholder="Mã 6 ký tự..." style="text-transform:uppercase"><button class="btn-primary small" id="doJoinGroupBtn" data-i18n="joinGroupBtn">Vào nhóm</button></div>
+  </div>
+</div>
+
+<!-- Group info modal -->
+<div id="groupInfoModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="groupInfoTitle">👥 Thông tin nhóm</b><button class="icon-btn" data-close="groupInfoModal">✕</button></div>
+    <div id="giBody"></div>
+    <input type="file" id="giLogoInput" accept="image/*" hidden>
+  </div>
+</div>
+
+<!-- Add members to group modal -->
+<div id="addGroupMembersModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="addMembersTitle">➕ Thêm thành viên vào nhóm</b><button class="icon-btn" data-close="addGroupMembersModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0" data-i18n="addMembersDesc">Tick chọn bạn bè để thêm vào nhóm. Họ ở bất cứ đâu cũng nhận được lời mời vào nhóm.</p>
+    <div id="gamList" class="grp-pick-list"></div>
+    <div class="modal-actions"><button class="btn-primary small" id="doAddGroupMembersBtn" data-i18n="addToGroup">Thêm vào nhóm</button></div>
+  </div>
+</div>
+
+<!-- Profile / Settings modal -->
+<div id="profileModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="profileSettings">Trang cá nhân &amp; cài đặt</b><button class="icon-btn" data-close="profileModal">✕</button></div>
+    <div class="profile-cover-wrap">
+      <div class="profile-cover" id="editCover"><span class="profile-cover-empty" data-i18n="noCover">Chưa có ảnh bìa</span></div>
+      <div class="avatar big profile-avatar-pos" id="editAvatar" title="Ảnh đại diện" data-i18n-title="avatarT">A</div>
+    </div>
+    <div class="profile-photo-actions">
+      <button type="button" class="btn-primary small" id="editAvatarBtn" data-i18n="changeAvatar">📷 Đổi ảnh đại diện</button>
+      <button type="button" class="btn-primary small" id="editCoverBtn" data-i18n="changeCover">🖼️ Đổi ảnh bìa</button>
+      <button type="button" class="link-btn hidden" id="removeAvatarBtn" data-i18n="removeAvatar">Xoá ảnh đại diện</button>
+      <button type="button" class="link-btn hidden" id="removeCoverBtn" data-i18n="removeCover">Xoá ảnh bìa</button>
+    </div>
+    <input type="file" id="avatarInput" accept="image/*" hidden>
+    <input type="file" id="coverInput" accept="image/*" hidden>
+    <label data-i18n="fullName">Họ và tên</label><input id="editName" type="text">
+    <label data-i18n="bioLabel">Giới thiệu</label><input id="editBio" type="text" maxlength="120" data-i18n-ph="phBio" placeholder="Vài dòng về bạn...">
+    <span id="anonProfileNote" class="modal-note hidden">🕶️ Bạn đang dùng <b>danh tính ẩn danh</b> — không có mật khẩu. Tên đăng nhập của bạn là <b id="anonHandle">@...</b>. Xoá app là mọi thứ mất hết, đây là tính năng chứ không phải lỗi 😉</span>
+    <label id="editPassLabel" data-i18n="newPasswordOptional">Mật khẩu mới (để trống nếu không đổi)</label><input id="editPassword" type="password" data-i18n-ph="phMin6" placeholder="Ít nhất 6 ký tự">
+    <label data-i18n="language">Ngôn ngữ</label>
+    <select id="langSelect" class="lang-select">
+      <option value="vi">Tiếng Việt</option>
+      <option value="en">English</option>
+      <option value="zh">中文（简体）</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn-primary small" id="saveProfileBtn" data-i18n="saveChanges">Lưu thay đổi</button>
+    </div>
+    <hr>
+    <div class="setting-rows">
+      <button class="info-action" id="exportBtn" data-i18n="exportData">⬇️ Xuất toàn bộ dữ liệu của tôi (JSON)</button>
+      <button class="info-action" id="notifyBtn" data-i18n="browserNotifs">🔔 Bật thông báo trình duyệt</button>
+      <button class="info-action danger" id="deleteAccountBtn" data-i18n="deleteAccount">⚠️ Xoá tài khoản &amp; dữ liệu của tôi</button>
+      <button class="info-action" id="logoutBtn" data-i18n="logout">🚪 Đăng xuất</button>
+    </div>
+    <p class="modal-note" style="text-align:center;margin-top:12px">📧 Tác giả: <b>qptqpt199@gmail.com</b><br>Muốn mua lại xin liên hệ Gmail trên 💌</p>
+  </div>
+</div>
+
+<!-- New chat modal -->
+<div id="newChatModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="addFriendTitle">➕ Kết bạn</b><button class="icon-btn" data-close="newChatModal">✕</button></div>
+    <p class="modal-note" style="margin-top:0" data-i18n="addFriendDesc">Nhập mã <b>@username</b> của người kia và gửi lời mời. Bên kia sẽ nhận được <b>thông báo 🔔</b> — họ bấm chấp nhận là hai người nhắn tin được, ở bất cứ đâu.</p>
+    <label data-i18n="friendCodeLabel">Mã @username của bạn bè</label>
+    <div class="add-row"><input id="addUsername" type="text" data-i18n-ph="phFriendCode" placeholder="@ten-1234"><button class="btn-primary small" id="addByUsernameBtn" data-i18n="sendInvite">Gửi lời mời</button></div>
+    <p class="modal-note" data-i18n="yourCodeHint">💡 Mã của bạn nằm ngay dưới tên mình ở cột bên trái (ví dụ <b>@bong-ma-4821</b>) — gửi mã đó cho bạn bè để họ kết bạn với bạn.</p>
+  </div>
+</div>
+
+<div id="notifModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="friendNotifsTitle">🔔 Thông báo kết bạn</b><button class="icon-btn" data-close="notifModal">✕</button></div>
+    <div id="incomingSection"></div>
+    <div id="outgoingSection"></div>
+    <p class="modal-note" id="notifEmptyNote" data-i18n="noInvites">Chưa có lời mời nào. Khi ai đó gửi lời mời kết bạn, nó sẽ hiện ở đây để bạn bấm chấp nhận.</p>
+  </div>
+</div>
+
+<div id="imageCropModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b id="cropTitle" data-i18n="cropImage">Cắt ảnh</b><button class="icon-btn" data-close="imageCropModal">✕</button></div>
+    <div class="crop-stage square" id="cropStage">
+      <img id="cropImg" alt="Ảnh chờ cắt" draggable="false">
+    </div>
+    <div class="crop-controls">
+      <button type="button" class="icon-btn" id="cropZoomOutBtn" title="Thu nhỏ" data-i18n-title="zoomOutT">−</button>
+      <input type="range" id="cropZoom" min="100" max="300" value="100" step="1" aria-label="Độ phóng to thu nhỏ" data-i18n-aria="zoomAria">
+      <button type="button" class="icon-btn" id="cropZoomInBtn" title="Phóng to" data-i18n-title="zoomInT">+</button>
+      <button type="button" class="icon-btn" id="cropRotateBtn" title="Xoay 90 độ" data-i18n-title="rotateT">⟳</button>
+    </div>
+    <p class="modal-note" data-i18n="cropHint">Kéo ảnh để di chuyển • kéo thanh trượt, bấm +/− hoặc chụm hai ngón để phóng to/thu nhỏ cho vừa khung.</p>
+    <div class="modal-actions crop-actions">
+      <button type="button" class="btn-primary small crop-cancel" id="cropCancelBtn" data-close="imageCropModal" data-i18n="cancel">Huỷ</button>
+      <button type="button" class="btn-primary small" id="cropApplyBtn" data-i18n="useThisImage">Dùng ảnh này</button>
+    </div>
+  </div>
+</div>
+
+<div id="peerProfileModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="viewProfile">Xem hồ sơ</b><button class="icon-btn" data-close="peerProfileModal">✕</button></div>
+    <div class="profile-cover-wrap">
+      <div class="profile-cover" id="peerCover"><span class="profile-cover-empty" data-i18n="noCover">Chưa có ảnh bìa</span></div>
+      <div class="avatar big profile-avatar-pos" id="peerProfileAvatar">?</div>
+    </div>
+    <div class="peer-profile-main">
+      <b id="peerProfileName">...</b>
+      <span id="peerProfileHandle">@...</span>
+      <span id="peerProfileStatus"></span>
+      <p id="peerProfileBio"></p>
+    </div>
+    <div class="peer-profile-actions">
+      <button type="button" class="btn-primary small" id="peerProfileChatBtn" data-i18n="messageBtn">💬 Nhắn tin</button>
+      <button type="button" class="info-action" id="peerProfilePinBtn" data-i18n="pinChat">📌 Ghim cuộc trò chuyện này</button>
+      <button type="button" class="info-action" id="peerProfileMuteBtn" data-i18n="muteChat">🔕 Tắt thông báo đoạn chat này</button>
+      <button type="button" class="info-action" id="peerProfileInfoBtn" data-i18n="openChatInfo">ℹ️ Mở thông tin đoạn chat</button>
+      <button type="button" class="info-action danger" id="peerProfileRemoveBtn" data-i18n="unfriend">👋 Huỷ kết bạn</button>
+    </div>
+    <p class="modal-note hidden" id="peerProfileNote"></p>
+  </div>
+</div>
+
+<div id="imageModal" class="modal hidden"><div class="lightbox-card"><img id="lightboxImg" class="lightbox-img" alt="ảnh toàn màn hình"></div></div>
+<div id="contextMenu" class="context-menu hidden"></div>
+<div id="toasts"></div>
+
+<div id="aiSettingsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><b data-i18n="aiSettings">⚙️ Cài đặt Gimon AI</b><button class="icon-btn" data-close="aiSettingsModal">✕</button></div>
+    <label data-i18n="aiCallName">Tên gọi AI</label>
+    <input id="aiCallNameInput" type="text" maxlength="24" data-i18n-ph="aiCallNamePh" placeholder="Gimon AI">
+    <label data-i18n="aiToken">Token Groq của bạn (tuỳ chọn)</label>
+    <input id="aiTokenInput" type="text" placeholder="gsk_..." autocomplete="off">
+    <p class="modal-note" data-i18n="aiSettingsHint">Có token riêng thì Gimon AI gọi bằng token của bạn, không tốn lượt chung. Tên gọi là tên bạn gõ @ để gọi AI trong nhóm và bình luận.</p>
+    <div class="modal-actions">
+      <button type="button" class="link-btn" id="aiClearTokenBtn" data-i18n="aiClearToken">Xoá token riêng</button>
+      <button type="button" class="btn-primary small" id="aiSaveBtn" data-i18n="aiSave">Lưu</button>
+    </div>
+  </div>
+</div>
+<div id="mentionPopup" class="mention-popup hidden"></div>
+<script src="vendor/mqtt.min.js"></script>
+<script src="ai-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
