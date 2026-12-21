@@ -3814,6 +3814,18 @@ $('#aiSaveBtn').onclick = () => {
 };
 $('#aiClearTokenBtn').onclick = () => { const t2 = $('#aiTokenInput'); if (t2) t2.value = ''; };
 attachAiMention($('#msgInput'));
+(function buildAiEmoji(){
+  const p = $('#aiEmojiPicker'); if (!p) return;
+  EMOJIS.forEach(em => {
+    const b = document.createElement('button');
+    b.textContent = em; b.type = 'button';
+    b.onclick = () => { const i = $('#aiInput'); if (i){ i.value += em; i.focus(); i.dispatchEvent(new Event('input', { bubbles:true })); } };
+    p.appendChild(b);
+  });
+})();
+const aiEmojiBtnEl = $('#aiEmojiBtn');
+if (aiEmojiBtnEl) aiEmojiBtnEl.onclick = e => { e.stopPropagation(); $('#aiEmojiPicker').classList.toggle('hidden'); };
+document.addEventListener('click', e => { if (!e.target.closest('#aiEmojiPicker') && !e.target.closest('#aiEmojiBtn')) $('#aiEmojiPicker')?.classList.add('hidden'); });
 $('#msgInput').addEventListener('focusout', () => setTimeout(hideMention, 180));
 const postsListEl2 = $('#postsList');
 if (postsListEl2){
